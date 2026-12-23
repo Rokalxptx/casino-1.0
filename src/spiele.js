@@ -11,7 +11,7 @@ const muss = (ok, text) => { if (!ok) throw new Fehler(text); };
 /** max gilt nur für Nachsetzer: Beim Mitgehen darf mehr dazukommen als der Grundeinsatz. */
 export function einsatz(p, cent, max = O.MAX_BET) {
   muss(Number.isSafeInteger(cent) && cent >= O.MIN_BET, 'Mindesteinsatz ist 1 €.');
-  muss(cent <= max, 'Mehr als 100.000.000 € nimmt der Tisch nicht an.');
+  muss(cent <= max, `Mehr als ${(max / 100).toLocaleString('de-DE')} € nimmt der Tisch nicht an.`);
   muss(cent <= p.bal, 'So viel Geld hast du nicht.');
   p.bal -= cent;
 }
@@ -80,7 +80,7 @@ export function rouletteSumme(w) {
   muss(wetten.length <= 49, 'Ungültiger Einsatz.');
   let summe = 0;
   for (const [k, c] of wetten) {
-    muss(Object.hasOwn(O.ROULETTE, k) && Number.isSafeInteger(c) && c >= O.MIN_BET && c <= O.MAX_BET, 'Ungültiger Einsatz.');
+    muss(Object.hasOwn(O.ROULETTE, k) && Number.isSafeInteger(c) && c >= O.MIN_BET && c <= O.MAX_ROULETTE, 'Ungültiger Einsatz.');
     summe += c;
   }
   return summe;
@@ -101,7 +101,7 @@ export function rouletteEnde(p, wetten, zahl) {
 function roulette(p, d) {
   const summe = rouletteSumme(d.wetten);
   muss(summe, 'Setz erst etwas auf den Tisch.');
-  einsatz(p, summe);
+  einsatz(p, summe, O.MAX_ROULETTE);
   return rouletteEnde(p, d.wetten, randInt(37));
 }
 
@@ -370,18 +370,32 @@ function busCash(p) {
 }
 
 /* ---------- Rubbellose ---------- */
+const mische = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = randInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const zieh = (a) => a[randInt(a.length)];
+/** So kann sich ein Gewinn auf mehrere getroffene Zahlen verteilen, in Hundertsteln. */
+const TEILUNG = [[100], [50, 50], [25, 75], [20, 30, 50], [10, 40, 50]];
 function los(p, d) {
   muss(Object.hasOwn(O.LOSE, d.los), 'Dieses Los gibt es nicht.');
-  const { preis, plan } = O.LOSE[d.los];
+  const { preis, plan, art } = O.LOSE[d.los];
   einsatz(p, preis);
   let z = randInt(1_000_000), mult = 0;
   for (const [m, n] of plan) { if (z < n) { mult = m; break; } z -= n; }
-  // Der Gewinn steht dreimal auf dem Los, alle anderen Beträge höchstens zweimal.
-  const felder = mult ? [mult, mult, mult] : [];
-  const topf = plan.flatMap(([m]) => (m === mult ? [] : [m, m]));
-  while (felder.length < 9) felder.push(topf.splice(randInt(topf.length), 1)[0]);
-  for (let i = 8; i > 0; i--) { const j = randInt(i + 1); [felder[i], felder[j]] = [felder[j], felder[i]]; }
-  return { felder: felder.map((m) => m * preis), treffer: mult ? mult * preis : 0, ...ende(p, 'los', preis, mult * preis) };
+  // Der Gewinn steht jetzt fest. Ab hier geht es nur noch darum, was auf dem Los steht.
+  const schein = { los: d.los, treffer: mult * preis }, mal = art === 'mal' || art === 'alles';
+  if (mal) schein.mal = zieh(O.LOS_MAL.filter((f) => !mult || mult % f === 0));
+  const grund = mult / (schein.mal || 1);
+  if (art === 'zahlen' || art === 'alles') {
+    const topf = mische(Array.from({ length: 49 }, (_, i) => i + 1)), cent = grund * preis;
+    schein.glueck = topf.splice(0, 3);
+    const teile = mult ? zieh(TEILUNG.filter((t) => t.every((x) => (cent * x) % 10_000 === 0))) : [];
+    schein.felder = mische(Array.from({ length: 9 }, (_, i) => (i < teile.length ? { z: schein.glueck[i], c: (cent * teile[i]) / 100 } : { z: topf[i], c: zieh(plan)[0] * preis })));
+  } else {
+    // Der Gewinn steht dreimal auf dem Los, alles andere höchstens zweimal.
+    const rest = mische(plan.flatMap(([m]) => (m === grund ? [] : [m, m])));
+    const felder = mische([...(mult ? [grund, grund, grund] : []), ...rest].slice(0, 9));
+    schein.felder = felder.map((m) => (art === 'symbol' ? plan.findIndex(([x]) => x === m) : m * preis));
+  }
+  return { ...schein, ...ende(p, 'los', preis, mult * preis) };
 }
 
 /* ---------- Kisten ---------- */

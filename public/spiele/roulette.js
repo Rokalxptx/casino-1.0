@@ -1,10 +1,10 @@
 import { $, $$, avatar, bau, bild, chipReihe, html, dauer, einfach, geld, komma, merke, plus, setzLeiste, ton, warte, zahl, zuViel } from '../ui.js';
-import { KESSEL, ROT, ROULETTE } from '../odds.js';
+import { KESSEL, MAX_ROULETTE, ROT, ROULETTE } from '../odds.js';
 import { buehne3d, klemme } from '../drei/buehne.js';
 import { kugelFarbe } from '../design.js';
 
 const AUSSEN = [['tief', '1–18'], ['gerade', 'Gerade'], ['rot', 'Rot'], ['schwarz', 'Schwarz'], ['ungerade', 'Ungerade'], ['hoch', '19–36']];
-export const kurz = (c) => (c >= 1e8 ? komma(c / 1e8).replace(/,00$/, '') + 'M' : c >= 1e5 ? String(+(c / 1e5).toFixed(1)).replace('.', ',') + 'k' : zahl(c / 100));
+export const kurz = (c) => (c >= 1e11 ? komma(c / 1e11).replace(/,00$/, '') + ' Mrd' : c >= 1e8 ? komma(c / 1e8).replace(/,00$/, '') + 'M' : c >= 1e5 ? String(+(c / 1e5).toFixed(1)).replace('.', ',') + 'k' : zahl(c / 100));
 const TAU = Math.PI * 2;
 
 /* Höhe der Lauffläche je Abstand zur Mitte, passend zum Modell in drei/modelle.js. */
@@ -117,7 +117,7 @@ export default function (el, ctx) {
       const c = wetten[f.dataset.k], j = $('.jeton', f);
       if (!c) j?.remove(); else if (j) j.textContent = kurz(c); else f.append(bau(html`<span class="jeton">${kurz(c)}</span>`));
     });
-    chip = chipReihe($('.chips', el), ctx, chip);
+    chip = chipReihe($('.chips', el), ctx, chip, MAX_ROULETTE);
     const s = summe();
     $('.info', el).textContent = alle ? 'Alle setzen auf denselben Tisch, eine Kugel entscheidet für jeden.' : ''; $('.info', el).hidden = !alle; leicht();
     if (alle) { const ich = mein(), andere = ctx.ich.tisch.e.length > (ich ? 1 : 0); $('[data-t=dreh]', el).textContent = dreht ? 'Die Kugel rollt' : ich?.bereit && !offen ? 'Warte auf die anderen' : andere ? 'Ich bin bereit' : 'Kugel rollen lassen'; } else $('[data-t=dreh]', el).textContent = s ? `${geld(s)} setzen und drehen` : 'Tipp auf ein Feld';
@@ -186,7 +186,7 @@ export default function (el, ctx) {
     if (!x || dreht || 'e' in x.dataset) return;
     if ('m' in x.dataset) { if (offen) schicke(); alle = x.dataset.m === 'alle'; merke('tisch', x.dataset.m); wetten = {}; verlauf = []; ton.chip(); kugeln(alle ? ctx.ich.tisch.kugeln : ctx.ich.kugel); return zeige(); }
     if (alle && rest() < 500 && !x.dataset.c) return ctx.meldung('Nichts geht mehr.');
-    const lege = (neu) => { const nein = zuViel(summe(neu), ctx.ich.bal + (alle ? mein()?.cent || 0 : 0)); if (nein) return ctx.meldung(nein); verlauf.push({ ...wetten }); wetten = neu; ton.chip(); };
+    const lege = (neu) => { const nein = zuViel(summe(neu), ctx.ich.bal + (alle ? mein()?.cent || 0 : 0), MAX_ROULETTE); if (nein) return ctx.meldung(nein); verlauf.push({ ...wetten }); wetten = neu; ton.chip(); };
     if (x.dataset.c) { chip = +x.dataset.c; ton.chip(); }
     else if (x.dataset.k) lege({ ...wetten, [x.dataset.k]: (wetten[x.dataset.k] || 0) + chip * 100 });
     else if (x.dataset.t === 'leer') { verlauf.push({ ...wetten }); wetten = {}; }

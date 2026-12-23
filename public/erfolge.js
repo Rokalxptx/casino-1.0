@@ -68,6 +68,7 @@ export const ERFOLGE = {
   lotto: E('Lottofee', 'Triff bei Keno 6 Zahlen', 'spiel/keno', spiel('keno', (r) => r.treffer >= 6)),
   dreibein: E('Außenseiter', 'Gewinn mit Dreibein beim Pferderennen', 'spiel/rennen', spiel('rennen', (r) => r.netto > 0 && r.platz?.[0] === 5)),
   rubbel: E('Goldener Daumen', 'Rubbel mindestens das 100-Fache frei', 'spiel/los', spiel('los', (r) => mult(r) >= 100)),
+  groessenwahn: E('Größenwahn', 'Rubbel ein Los für 100.000 €', 'teil/barren', spiel('los', (r) => r.los === 'groesse')),
   ausbruch: E('Ausbruch', 'Hol dir die Freispiele bei Vulkan', 'spiel/vulkan', spiel('vulkan', (r) => r.spins?.length > 1)),
   lava: E('Heiß gelaufen', 'Hol bei Vulkan das 50-Fache', 'symbol/maske', spiel('vulkan', (r) => r.mult >= 50)),
   welle5: E('Kettenreaktion', 'Fünf Wellen in einer Drehung bei Vulkan', 'symbol/vulkan', spiel('vulkan', (r) => r.spins?.some((s) => s.wellen.length >= 5))),

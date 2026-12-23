@@ -103,9 +103,8 @@ test('Geld geht nie verloren: Kontobewegung = Netto jeder Runde', () => {
     for (let f = 0; p.mines && f < 4; f++) probe('mines.auf', { feld: f });
     if (p.mines) probe('mines.cash', {});
     probe('slot5', { einsatz: 777 });
-    const l = probe('los', { los: ['klee', 'schatz', 'teppich', 'wahnsinn'][i % 4] });
-    const dreier = [...new Set(l.felder)].filter((x) => l.felder.filter((y) => y === x).length >= 3);
-    assert.deepEqual(dreier, l.treffer ? [l.treffer] : []);
+    const l = probe('los', { los: Object.keys(O.LOSE)[i % 12] });
+    assert.equal(losWert(l), l.treffer, l.los);
     assert.equal(l.zurueck, l.treffer);
     probe('kiste', { kiste: ['hinterhof', 'neon', 'tresor', 'drachen'][i % 4] });
     assert.equal(new Set(probe('rennen', { einsatz: 777, pferd: i % 6 }).platz).size, 6);
@@ -125,6 +124,16 @@ test('Geld geht nie verloren: Kontobewegung = Netto jeder Runde', () => {
     }
   }
 });
+
+/** Liest ein Los so, wie es ein Mensch tut: nur nach dem, was draufsteht. */
+function losWert({ los, felder, glueck, mal = 1 }) {
+  const { art, plan, preis } = O.LOSE[los];
+  assert.equal(felder.length, 9);
+  if (glueck) { assert.equal(new Set(felder.map((f) => f.z)).size, 9); return mal * felder.reduce((s, f) => s + (glueck.includes(f.z) ? f.c : 0), 0); }
+  const dreier = [...new Set(felder)].filter((x) => felder.filter((y) => y === x).length >= 3);
+  assert.ok(dreier.length < 2);
+  return !dreier.length ? 0 : art === 'symbol' ? plan[dreier[0]][0] * preis : mal * dreier[0];
+}
 
 test('Cent-Bruchteile werden fair ausgelost', () => {
   let s = 0; const n = 200_000;
@@ -146,7 +155,7 @@ test('Häufigkeiten im Spiel passen zu den Chancen (Simulation)', () => {
   const nah = (ist, soll, was) => assert.ok(Math.abs(ist - soll) < 5 * Math.sqrt((soll * (1 - soll)) / n), `${was}: ${ist} statt ${soll}`);
   nah(quote('rennen', { einsatz: 100, pferd: 4 }, (r) => r.platz[0] === 4), 0.09, 'Pferd');
   nah(quote('wuerfel', { einsatz: 100, chance: 20, hoch: true }, (r) => r.ok), 0.2, 'Würfel');
-  nah(quote('los', { los: 'klee' }, (r) => r.treffer), 0.284713, 'Los');
+  nah(quote('los', { los: 'klee' }, (r) => r.treffer), O.LOSE.klee.plan.reduce((s, [, n]) => s + n, 0) / 1e6, 'Los');
   nah(quote('kiste', { kiste: 'neon' }, (r) => O.KISTE_STUFE[r.ding] === 1), 0.1598, 'Kiste');
   nah(quote('roulette', { wetten: { n0: 100 } }, (r) => r.zahl === 0), 1 / 37, 'Zero');
 });

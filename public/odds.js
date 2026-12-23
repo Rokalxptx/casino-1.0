@@ -5,6 +5,8 @@
 export const START = 10_000_00;
 export const MIN_BET = 1_00;
 export const MAX_BET = 100_000_000_00;
+/** Beim Roulette darf mehr auf den Tisch. */
+export const MAX_ROULETTE = 1_000_000_000_00;
 /** Höchster Gewinn einer Runde und höchster Kontostand. Darüber rechnet JavaScript nicht mehr centgenau. */
 export const MAX_GEWINN = 5e15, MAX_BAL = 9e15;
 
@@ -180,12 +182,24 @@ export function busChance(tipp, vorher) {
 }
 
 /* ---------- Rubbellose: Stück je 1.000.000 Lose ---------- */
+// drei: drei gleiche Beträge. symbol: drei gleiche Symbole, jedes steht für eine Zeile im Plan. zahlen: Glückszahl getroffen, Betrag daneben gewonnen. mal: drei gleiche Beträge mal Faktor. alles: Glückszahlen und Faktor.
 export const LOSE = {
-  klee: { name: 'Glücksklee', preis: 5_00, plan: [[1, 150000], [2, 90000], [5, 30000], [10, 12000], [50, 2400], [500, 300], [10000, 13]] },
-  schatz: { name: 'Schatztruhe', preis: 50_00, plan: [[1, 120000], [2, 100000], [4, 40000], [10, 14000], [25, 4800], [100, 1200], [1000, 140]] },
-  teppich: { name: 'Roter Teppich', preis: 500_00, plan: [[0.5, 200000], [1, 150000], [2, 100000], [5, 40000], [20, 7500], [100, 1000], [1000, 100]] },
-  wahnsinn: { name: 'Totaler Wahnsinn', preis: 5000_00, plan: [[1, 100000], [2, 150000], [5, 60000], [10, 15000], [50, 1500], [100, 500], [500, 50]] },
+  pfand: { name: 'Pfandbon', preis: 2_00, art: 'drei', plan: [[1, 250000], [2, 90000], [5, 30000], [10, 12000], [25, 4000], [100, 1000], [2500, 40]], spruch: 'Dafür hast du zehn Flaschen gesammelt.' },
+  klee: { name: 'Glücksklee', preis: 5_00, art: 'drei', plan: [[1, 150000], [2, 90000], [5, 30000], [10, 12000], [50, 2400], [500, 300], [10000, 13]], spruch: 'Vier Blätter, null Garantie.' },
+  sieben: { name: 'Heiße Sieben', preis: 20_00, art: 'zahlen', plan: [[1, 162230], [2, 80000], [4, 40000], [10, 15000], [20, 5000], [100, 900], [1000, 100], [7777, 10]], spruch: 'Heiß ist hier vor allem der Verlust.' },
+  schatz: { name: 'Schatztruhe', preis: 50_00, art: 'symbol', plan: [[1, 120000], [2, 100000], [4, 40000], [10, 14000], [25, 4800], [100, 1200], [1000, 140]], spruch: 'Der Schatz ist dein Geld. War es mal.' },
+  bombe: { name: 'Bombenstimmung', preis: 100_00, art: 'mal', plan: [[1, 125000], [2, 90000], [5, 40000], [10, 15000], [30, 4000], [100, 1000], [500, 150], [2500, 20]], spruch: 'Dein Konto hat gleich auch einen Knall.' },
+  teppich: { name: 'Roter Teppich', preis: 500_00, art: 'drei', plan: [[0.5, 200000], [1, 150000], [2, 100000], [5, 40000], [20, 7500], [100, 1000], [1000, 100]], spruch: 'Alle schauen zu, wie du verlierst.' },
+  rausch: { name: 'Goldrausch', preis: 1000_00, art: 'zahlen', plan: [[1, 120000], [2, 90000], [5, 45000], [10, 14000], [25, 4000], [100, 1000], [500, 150], [3000, 20]], spruch: 'Reich wurde damals nur, wer Schaufeln verkauft hat.' },
+  wahnsinn: { name: 'Totaler Wahnsinn', preis: 5000_00, art: 'mal', plan: [[1, 100000], [2, 150000], [5, 60000], [10, 15000], [50, 1500], [100, 500], [500, 50]], spruch: 'Der Name ist auch die Diagnose.' },
+  fieber: { name: 'Diamantenfieber', preis: 10000_00, art: 'symbol', plan: [[1, 125000], [2, 110000], [5, 45000], [10, 16000], [25, 4000], [100, 900], [1000, 80]], spruch: 'Fieber senkt man normalerweise.' },
+  krone: { name: 'Kronjuwelen', preis: 25000_00, art: 'zahlen', plan: [[1, 150000], [2, 100000], [4, 50000], [10, 18000], [25, 4000], [100, 900], [500, 100], [2000, 15]], spruch: 'Majestät geruhen, Miete zu verbrennen.' },
+  vulkan: { name: 'Vulkanausbruch', preis: 50000_00, art: 'mal', plan: [[1, 130000], [2, 110000], [5, 40000], [10, 16000], [30, 4000], [100, 1000], [500, 80], [2000, 15]], spruch: 'Hier verbrennt nur einer, und zwar du.' },
+  groesse: { name: 'Größenwahn', preis: 100000_00, art: 'alles', plan: [[1, 100000], [2, 120000], [5, 45000], [10, 16000], [30, 3500], [100, 900], [500, 80], [5000, 8]], spruch: 'Ein Neuwagen zum Rubbeln. Dein Bankberater weint.' },
 };
+/** Bilder für die Lose mit Symbolen, vom kleinsten zum größten Gewinn. */
+export const LOS_SYMBOLE = ['zitrone', 'kirsche', 'glocke', 'topas', 'saphir', 'rubin', 'diamant'];
+export const LOS_MAL = [1, 2, 3, 5, 10, 20, 50];
 
 /* ---------- Kisten: Fundraten wie bei CS:GO ---------- */
 // 79,92 % / 15,98 % / 3,2 % / 0,64 % / 0,26 %, verteilt auf 3 + 2 + 2 + 2 + 2 Gegenstände, je 10.000 Kisten.

@@ -6,7 +6,7 @@ import { stufe } from '../public/level.js';
 import { festtag, standVon, zaehle } from '../public/aufgaben.js';
 import { ERFOLGE } from '../public/erfolge.js';
 import { STICHEL, ZURUFE } from '../public/sprueche.js';
-import { MAX_BAL, MAX_BET, kistenWert } from '../public/odds.js';
+import { MAX_BAL, MAX_BET, MAX_ROULETTE, kistenWert } from '../public/odds.js';
 import { randGross, randInt } from './rng.js';
 import { AKTIONEN, Fehler, bjDarf, crashEnde, crashPruefen, einsatz, ende, hiloSicht, imSpiel, rouletteEnde, rouletteSumme } from './spiele.js';
 import { Arena } from './arena.js';
@@ -285,7 +285,7 @@ export class Casino {
     if (d.nr !== this.tisch.nr) throw new Fehler('Nichts geht mehr. Die Kugel rollt schon.');
     const w = { ...d.wetten }, summe = rouletteSumme(w), alt = p.tisch;
     p.bal += alt?.bet || 0;
-    try { if (summe) einsatz(p, summe); } catch (e) { p.bal -= alt?.bet || 0; throw e; }
+    try { if (summe) einsatz(p, summe, MAX_ROULETTE); } catch (e) { p.bal -= alt?.bet || 0; throw e; }
     p.tisch = summe ? { bet: summe, w, t: alt?.t || now } : null;
     this.store.save(p);
     if (!this.tischTeile().length) this.setzeTisch({ ende: null });

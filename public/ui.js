@@ -126,12 +126,12 @@ export function einsatzFeld(ctx) {
 
 /* ---------- Chips ---------- */
 /** Zeichnet die Chips passend zum Vermögen und gibt den gewählten zurück. */
-export function chipReihe(el, ctx, chip) {
+export function chipReihe(el, ctx, chip, max = MAX_BET) {
   const v = ctx.ich.bal + (ctx.ich.imSpiel || 0);
-  const l = v >= 10_000_000_00 ? [1e3, 1e4, 1e5, 1e6, 1e7, 1e8] : v >= 250_000_00 ? [100, 1000, 5000, 25000, 1e5, 5e5] : v >= 25_000_00 ? [10, 100, 500, 1000, 5000, 25000] : v >= 1_000_00 ? [10, 50, 100, 500, 1000, 5000] : [1, 5, 10, 50, 100, 500];
+  const l = v >= MAX_BET && max > MAX_BET ? [1e4, 1e5, 1e6, 1e7, 1e8, 1e9] : v >= 10_000_000_00 ? [1e3, 1e4, 1e5, 1e6, 1e7, 1e8] : v >= 250_000_00 ? [100, 1000, 5000, 25000, 1e5, 5e5] : v >= 25_000_00 ? [10, 100, 500, 1000, 5000, 25000] : v >= 1_000_00 ? [10, 50, 100, 500, 1000, 5000] : [1, 5, 10, 50, 100, 500];
   if (el.dataset.satz !== String(l)) {
     el.dataset.satz = l;
-    el.innerHTML = l.map((c) => html`<button role="radio" class="chip c${c}" data-c="${c}">${c >= 1e6 ? c / 1e6 + 'M' : c >= 1000 ? c / 1000 + 'k' : c}</button>`).join('');
+    el.innerHTML = l.map((c) => html`<button role="radio" class="chip c${c}" data-c="${c}">${c >= 1e9 ? c / 1e9 + ' Mrd' : c >= 1e6 ? c / 1e6 + 'M' : c >= 1000 ? c / 1000 + 'k' : c}</button>`).join('');
   }
   if (!l.includes(chip)) chip = l[2];
   $$('.chip', el).forEach((x) => { x.setAttribute('aria-checked', +x.dataset.c === chip); x.classList.toggle('teuer', +x.dataset.c * 100 > ctx.ich.bal); });
@@ -149,7 +149,7 @@ export function einfach(el, wo, belegt) {
   mal(); return mal;
 }
 /** Warum diese Chips nicht gehen, oder nichts. */
-export const zuViel = (summe, bal) => (summe > bal ? 'So viel Geld hast du nicht. Nimm einen kleineren Chip.' : summe > MAX_BET ? 'Mehr als 100.000.000 € pro Runde nimmt der Tisch nicht an.' : '');
+export const zuViel = (summe, bal, max = MAX_BET) => (summe > bal ? 'So viel Geld hast du nicht. Nimm einen kleineren Chip.' : summe > max ? `Mehr als ${zahl(max / 100)} € pro Runde nimmt der Tisch nicht an.` : '');
 
 /** Rückfrage im Spiel statt confirm(). */
 export function frage(titel, text, knopf) {

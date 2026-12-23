@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Casino, vermoegen } from '../src/casino.js';
-import { KISTEN } from '../public/odds.js';
+import { KISTEN, MAX_BET, MAX_ROULETTE } from '../public/odds.js';
 import { kaempfe } from '../src/spiele.js';
 
 const T = Date.parse('2026-12-23T12:00:00Z');
@@ -30,4 +30,12 @@ test('Gegeneinander: Genau der Gewinner bekommt das Geld', () => {
     for (let q = 0; q < 40 && c.arena.kaempfe.length; q++) for (const [j, p] of [a, b].entries()) if (c.arena.kaempfe.length && c.arena.kaempfe[0].p[p.id].length < c.arena.kaempfe[0].runden) netto[j] += c.spiele(p, 'wuerfel', { einsatz: 100, chance: 50 }, t).result.netto;
     const post = a.kpost.filter((m) => m.art === 'ende').pop(), e = post.s === post.t ? 0 : post.s > post.t ? x : -x; assert.deepEqual([a.bal - vor[0] - netto[0], b.bal - vor[1] - netto[1]], [e, -e]); assert.equal(a.einlage, 0); assert.equal(b.einlage, 0); a.kpost = []; b.kpost = [];
   }
+});
+test('Roulette nimmt bis zu einer Milliarde an, allein und am Tisch für alle', () => {
+  const [c, [a, b]] = neu(2), M = MAX_ROULETTE; let t = T + 1e6;
+  assert.equal(M, 1e11);
+  for (let i = 0; i < 200; i++) { a.bal = 1e13; const r = c.spiele(a, 'roulette', { wetten: { n7: M / 2, rot: M / 2 } }, t).result; assert.equal(a.bal, 1e13 + r.netto); assert.ok(Number.isSafeInteger(a.bal)); }
+  assert.throws(() => c.spiele(a, 'roulette', { wetten: { rot: M + 100 } }, t)); assert.throws(() => c.spiele(a, 'roulette', { wetten: { rot: M, tief: 100 } }, t), /1\.000\.000\.000 €/);
+  a.bal = b.bal = 1e13; c.spiele(a, 'tisch.setz', { wetten: { rot: M }, nr: c.tisch.nr }, t); c.spiele(b, 'tisch.setz', { wetten: { schwarz: M }, nr: c.tisch.nr }, t); assert.equal(a.bal, 1e13 - M);
+  assert.throws(() => c.spiele(a, 'wuerfel', { einsatz: MAX_BET + 100, chance: 50 }, t), /100\.000\.000 €/);
 });

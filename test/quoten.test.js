@@ -62,7 +62,7 @@ test('Ride the Bus: Chance mal Auszahlung ist bei jedem Tipp 1, Chancen stimmen'
 test('Rubbellose: eine Million Lose zahlen genau ihren Preis aus', () => {
   for (const [k, l] of Object.entries(O.LOSE)) {
     assert.equal(l.plan.reduce((s, [m, n]) => s + m * n, 0), 1_000_000, k);
-    assert.ok(l.plan.length >= 7, k);
+    assert.ok(l.plan.length >= 7, k); if (l.art === 'symbol') assert.equal(l.plan.length, O.LOS_SYMBOLE.length);
     for (const [m] of l.plan) assert.ok(Number.isInteger(m * l.preis));
   }
 });
