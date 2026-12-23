@@ -1,4 +1,4 @@
-import { $, $$, bau, bild, html, dauer, geld, komma, ton, warte, zahl } from '../ui.js';
+import { $, $$, avatar, bau, bild, html, dauer, geld, komma, merke, plus, ton, warte, zahl } from '../ui.js';
 import { KESSEL, ROT, ROULETTE } from '../odds.js';
 import { buehne3d, klemme } from '../drei/buehne.js';
 import { kugelFarbe } from '../design.js';
@@ -34,11 +34,15 @@ function plan(fach, T) {
 
 export default function (el, ctx) {
   let wetten = {}, letzte = {}, verlauf = [], chip = 100, dreht = false, b = null, kessel, weg = false, still = 0;
+  // Gemeinsamer Tisch: offen = eigene Chips, die der Server noch nicht kennt; ziel = Annahmeschluss
+  let alle = !!ctx.ich.tisch.e.length || merke('tisch') === 'alle', offen = false, schickt = false, sendezeit = 0, ziel = 0;
+  const mein = () => ctx.ich.tisch.e.find((x) => x.id === ctx.ich.id);
   const zahlFeld = (n) => html`<button class="z ${ROT.has(n) ? 'rot' : 'schwarz'}" data-k="n${n}" style="--s:${Math.ceil(n / 3)};--z:${3 - ((n - 1) % 3)}" aria-label="${n}, ${ROT.has(n) ? 'rot' : 'schwarz'}">${n}</button>`;
   el.append(bau(html`<div class="tisch">
     <div class="buehne">
       <div class="kesselplatz">${bild('spiel/roulette', 'Roulettekessel')}<output class="zahl" hidden></output></div>
       <ol class="verlauf" aria-label="Letzte Zahlen"></ol>
+      <p class="uhr" hidden><b></b><i></i></p>
       <div class="tableau">
         <button class="z null" data-k="n0">0</button>
         ${Array.from({ length: 36 }, (_, i) => zahlFeld(i + 1))}
@@ -48,6 +52,8 @@ export default function (el, ctx) {
       </div>
     </div>
     <div class="pult">
+      <div class="wahl tischwahl" role="radiogroup" aria-label="Tisch"><button role="radio" data-m="">Allein</button><button role="radio" data-m="alle">Mit allen <i></i></button></div>
+      <section class="runde" hidden><ol class="leute"></ol></section>
       <div class="chips" role="radiogroup" aria-label="Chip wählen">${CHIPS.map((c) => html`<button role="radio" class="chip c${c}" data-c="${c}">${c >= 1000 ? c / 1000 + 'k' : c}</button>`)}</div>
       <p class="info">Chip wählen, Felder antippen, drehen.</p>
       <div class="knoepfe">
@@ -57,15 +63,70 @@ export default function (el, ctx) {
       </div>
     </div></div>`));
   const summe = (w = wetten) => Object.values(w).reduce((x, y) => x + y, 0);
+  /** Tisch für alle: Uhr, Mitspieler und deren Chips auf den Feldern. */
+  function zeigeTisch() {
+    const t = ctx.ich.tisch, n = t.e.length;
+    $$('.tischwahl button', el).forEach((x) => { x.setAttribute('aria-checked', (x.dataset.m === 'alle') === alle); x.disabled = dreht; });
+    $('.tischwahl i', el).textContent = n || ''; $('.runde', el).hidden = $('.uhr', el).hidden = !alle; $$('.fremd', el).forEach((x) => x.remove());
+    if (!alle || dreht) return;
+    if (!offen && !schickt) { wetten = { ...mein()?.w }; if (!mein()) verlauf = []; }
+    ziel = t.rest == null ? 0 : performance.now() + t.rest;
+    $('.leute', el).innerHTML = n ? t.e.map((x) => html`<li class="${x.id === ctx.ich.id ? 'ich' : ''}">${avatar(x)}<span><b>${x.name}</b><small>${x.bereit ? 'bereit' : 'setzt noch'}</small></span><em>${geld(x.cent)}</em></li>`).join('') : '<li class="leer">Noch keiner am Tisch. Der erste Chip startet die Uhr.</li>';
+    fremde(t.e); tick();
+  }
+  function fremde(l) {
+    const f = {}; for (const x of l) if (x.id !== ctx.ich.id) for (const k in x.w) (f[k] ||= []).push(x);
+    for (const k in f) $(`.z[data-k="${k}"]`, el)?.append(bau(html`<span class="fremd" title="${f[k].map((x) => `${x.name}: ${geld(x.w[k])}`).join(', ')}">${f[k].slice(0, 3).map(avatar)}${f[k].length > 3 ? html`<b>+${f[k].length - 3}</b>` : ''}</span>`));
+  }
+  const rest = () => (ziel ? Math.max(0, ziel - performance.now()) : Infinity);
+  function tick() {
+    if (!alle || dreht) return;
+    const r = rest(), s = Math.ceil(r / 1000), b = $('.uhr b', el), alt = b.textContent;
+    b.textContent = r === Infinity ? 'Wartet auf den ersten Chip' : s ? `Noch ${s} s zum Setzen` : 'Nichts geht mehr';
+    $('.uhr', el).style.setProperty('--u', r === Infinity ? 0 : Math.min(1, r / 20000)); $('.uhr', el).classList.toggle('eilig', s <= 5);
+    if (s && s <= 5 && alt !== b.textContent) ton.tick();
+  }
+  const uhr = setInterval(tick, 200);
+  /** Schickt den eigenen Stand gesammelt an den Tisch, kurz nach dem letzten Chip. */
+  function sende() { offen = true; clearTimeout(sendezeit); sendezeit = setTimeout(schicke, 220); }
+  async function schicke() {
+    clearTimeout(sendezeit); if (!offen || schickt || dreht || weg) return;
+    offen = false; schickt = true;
+    const r = await ctx.zug('tisch.setz', { wetten: { ...wetten }, nr: ctx.ich.tisch.nr }); schickt = false; if (weg) return;
+    if (!r) offen = false; if (!dreht) { ctx.zeigeGeld(); zeige(); } if (offen) return schicke();
+  }
+  async function bereit() {
+    while (offen || schickt) { await schicke(); await warte(40); }
+    if (!mein() || dreht) return;
+    const r = await ctx.zug('tisch.bereit', { nr: ctx.ich.tisch.nr }); if (weg || dreht || r?.gezogen) return;
+    if (r) ton.chip(); ctx.zeigeGeld(); zeige();
+  }
+  /** Eine Kugel für alle: Der Server hat die Zahl gezogen, jeder sieht dieselbe. */
+  async function runde(r) {
+    if (dreht) return;
+    dreht = true; clearTimeout(sendezeit); offen = false; if (r.mein) { wetten = { ...r.teile.find((x) => x.id === ctx.ich.id).w }; letzte = wetten; } else wetten = {};
+    zeige(); fremde(r.teile); $('.uhr b', el).textContent = 'Nichts geht mehr'; $('.uhr', el).style.setProperty('--u', 0); $('.uhr', el).classList.remove('eilig');
+    $('.leute', el).innerHTML = r.teile.map((x) => html`<li class="${x.id === ctx.ich.id ? 'ich' : ''}">${avatar(x)}<span><b>${x.name}</b><small>zittert</small></span><em>${geld(x.cent)}</em></li>`).join('');
+    await rolleAn(r.zahl); if (weg) return;
+    kugeln(ctx.ich.tisch.kugeln[0] === r.zahl ? ctx.ich.tisch.kugeln : [r.zahl, ...ctx.ich.tisch.kugeln]);
+    $('.uhr b', el).textContent = `${r.zahl} ${farbe(r.zahl)}`;
+    $('.leute', el).innerHTML = [...r.teile].sort((a, b) => b.zurueck - b.cent - a.zurueck + a.cent).map((x) => { const n = x.zurueck - x.cent; return html`<li class="${x.id === ctx.ich.id ? 'ich' : ''} ${n > 0 ? 'sieger' : ''}">${avatar(x)}<span><b>${x.name}</b><small>${n > 0 ? 'gewinnt' : n ? 'verliert' : 'kommt raus'}</small></span><em class="${n > 0 ? 'plus' : n ? 'minus' : ''}">${plus(n)}</em></li>`; }).join('');
+    if (r.mein) ctx.fertig(r.mein, `${r.zahl} ${farbe(r.zahl)}`);
+    await warte(dauer(2600)); if (weg) return;
+    wetten = {}; verlauf = []; dreht = false; ctx.zeigeGeld(); zeige();
+  }
+  const farbe = (n) => (n === 0 ? 'Zero' : ROT.has(n) ? 'Rot' : 'Schwarz');
   function zeige() {
+    zeigeTisch();
     $$('.z', el).forEach((f) => {
       const c = wetten[f.dataset.k], j = $('.jeton', f);
       if (!c) j?.remove(); else if (j) j.textContent = kurz(c); else f.append(bau(html`<span class="jeton">${kurz(c)}</span>`));
     });
     $$('.chip', el).forEach((x) => x.setAttribute('aria-checked', +x.dataset.c === chip));
     const s = summe();
-    $('[data-t=dreh]', el).textContent = s ? `${geld(s)} setzen und drehen` : 'Drehen';
-    $('[data-t=dreh]', el).disabled = !s || dreht;
+    $('.info', el).textContent = alle ? 'Alle setzen auf denselben Tisch, eine Kugel entscheidet für jeden.' : 'Chip wählen, Felder antippen, drehen.';
+    if (alle) { const ich = mein(), andere = ctx.ich.tisch.e.length > (ich ? 1 : 0); $('[data-t=dreh]', el).textContent = dreht ? 'Die Kugel rollt' : ich?.bereit && !offen ? 'Warte auf die anderen' : andere ? 'Ich bin bereit' : 'Kugel rollen lassen'; } else $('[data-t=dreh]', el).textContent = s ? `${geld(s)} setzen und drehen` : 'Drehen';
+    $('[data-t=dreh]', el).disabled = !s || dreht || (alle && !offen && !!mein()?.bereit);
     $('[data-t=nochmal]', el).disabled = dreht || !summe(letzte);
     for (const t of ['zurueck', 'leer', 'doppelt']) $(`[data-t=${t}]`, el).disabled = dreht || (!s && t !== 'zurueck') || (t === 'zurueck' && !verlauf.length);
   }
@@ -103,6 +164,14 @@ export default function (el, ctx) {
     const z = b.ziel.clone(), v = 1.15 - 0.06 * T, n = ++still;
     b.spiele((t, dt) => { if (n !== still || weg) return false; const s = klemme((t - 1) / 1.4), g = s * s * (3 - 2 * s); kessel.rotor.rotation.y += dt * Math.max(0.35, v - t * 0.12); kugel(ruhelage, kessel.rotor.rotation.y); b.nah = 0.7 + 0.3 * g; b.ziel.lerpVectors(z, new b.T.Vector3(0, 0.1, 0.35), g); if (t > 2.5) { setTimeout(leerlauf); return false; } return true; });
   }
+  /** Kugel rollen lassen und die Zahl zeigen. */
+  async function rolleAn(nr) {
+    $$('.treffer', el).forEach((x) => x.classList.remove('treffer')); const z = $('.zahl', el); z.hidden = true;
+    if (innerWidth < 1080) $('.kesselplatz', el).scrollIntoView({ block: 'center', behavior: 'smooth' });
+    await rolle(nr); if (weg) return;
+    z.textContent = nr; z.className = 'zahl ' + (nr === 0 ? 'null' : ROT.has(nr) ? 'rot' : 'schwarz'); z.hidden = false;
+    $$('.z', el).forEach((x) => x.classList.toggle('treffer', ROULETTE[x.dataset.k].includes(nr)));
+  }
   async function dreh() {
     dreht = true; zeige();
     $$('.treffer', el).forEach((x) => x.classList.remove('treffer'));
@@ -110,30 +179,29 @@ export default function (el, ctx) {
     const w = { ...wetten }, r = await ctx.zug('roulette', { wetten: w }, summe());
     if (!r) { dreht = false; return zeige(); }
     letzte = w;
-    if (innerWidth < 1080) $('.kesselplatz', el).scrollIntoView({ block: 'center', behavior: 'smooth' });
-    await rolle(r.zahl);
+    await rolleAn(r.zahl);
     if (weg) return;
-    const z = $('.zahl', el);
-    z.textContent = r.zahl; z.className = 'zahl ' + (r.zahl === 0 ? 'null' : ROT.has(r.zahl) ? 'rot' : 'schwarz'); z.hidden = false;
-    $$('.z', el).forEach((x) => x.classList.toggle('treffer', ROULETTE[x.dataset.k].includes(r.zahl)));
     kugeln(ctx.ich.kugel);
     wetten = {}; verlauf = []; dreht = false;
-    ctx.fertig(r, `${r.zahl} ${r.zahl === 0 ? 'Zero' : ROT.has(r.zahl) ? 'Rot' : 'Schwarz'}`);
+    ctx.fertig(r, `${r.zahl} ${farbe(r.zahl)}`);
     zeige();
   }
   el.onclick = (e) => {
     const x = e.target.closest('button');
     if (!x || dreht) return;
-    const lege = (neu) => { if (summe(neu) > ctx.ich.bal) return ctx.meldung('So viel Geld hast du nicht. Nimm einen kleineren Chip.'); verlauf.push({ ...wetten }); wetten = neu; ton.chip(); };
+    if ('m' in x.dataset) { if (offen) schicke(); alle = x.dataset.m === 'alle'; merke('tisch', x.dataset.m); wetten = {}; verlauf = []; ton.chip(); kugeln(alle ? ctx.ich.tisch.kugeln : ctx.ich.kugel); return zeige(); }
+    if (alle && rest() < 500 && !x.dataset.c) return ctx.meldung('Nichts geht mehr.');
+    const lege = (neu) => { if (summe(neu) > ctx.ich.bal + (alle ? mein()?.cent || 0 : 0)) return ctx.meldung('So viel Geld hast du nicht. Nimm einen kleineren Chip.'); verlauf.push({ ...wetten }); wetten = neu; ton.chip(); };
     if (x.dataset.c) { chip = +x.dataset.c; ton.chip(); }
     else if (x.dataset.k) lege({ ...wetten, [x.dataset.k]: (wetten[x.dataset.k] || 0) + chip * 100 });
     else if (x.dataset.t === 'leer') { verlauf.push({ ...wetten }); wetten = {}; }
     else if (x.dataset.t === 'zurueck') wetten = verlauf.pop() || {};
     else if (x.dataset.t === 'nochmal') lege({ ...letzte });
     else if (x.dataset.t === 'doppelt') lege(Object.fromEntries(Object.entries(wetten).map(([k, c]) => [k, c * 2])));
-    else if (x.dataset.t === 'dreh') return dreh();
+    else if (x.dataset.t === 'dreh') return alle ? bereit() : dreh();
+    if (alle && !x.dataset.c) sende();
     zeige();
   };
-  kugeln(ctx.ich.kugel); zeige();
-  return { ende() { weg = true; b?.ende(); } };
+  kugeln(alle ? ctx.ich.tisch.kugeln : ctx.ich.kugel); zeige();
+  return { neu: () => { if (!dreht) zeige(); }, runde, get frei() { return alle && !dreht; }, ende() { if (offen) schicke(); weg = true; clearInterval(uhr); b?.ende(); } };
 }

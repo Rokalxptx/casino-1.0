@@ -8,13 +8,15 @@ import { ERFOLGE } from '../public/erfolge.js';
 import { STICHEL } from '../public/sprueche.js';
 import { MAX_BET, kistenWert } from '../public/odds.js';
 import { randGross, randInt } from './rng.js';
-import { AKTIONEN, Fehler, bjDarf, crashEnde, crashPruefen, einsatz, ende, hiloSicht, imSpiel } from './spiele.js';
+import { AKTIONEN, Fehler, bjDarf, crashEnde, crashPruefen, einsatz, ende, hiloSicht, imSpiel, rouletteEnde, rouletteSumme } from './spiele.js';
 import { mitternacht, montag, plusTage, tag } from './zeit.js';
 
 export { Fehler, crashEnde };
 export const vermoegen = (p) => p.bal + imSpiel(p);
 /** So lange bleibt der gemeinsame Topf offen, sobald zwei Spieler drin sind. */
 export const TOPF_ZEIT = 25_000;
+/** Roulette für alle: so lange darf gesetzt werden, und so lange dreht danach das Rad. */
+export const TISCH_ZEIT = 20_000, TISCH_DREHT = 10_000;
 const HAUS = ['Rüdiger', 'Oma Gerda', 'Der Croupier'];
 const GROSS = 5_000_00, GROSS_RAD = 25_000_00;
 
@@ -28,6 +30,8 @@ export class Casino {
     /** Zeitpunkt der nächsten Ziehung und Runden, die der Worker noch verschicken muss. */
     this.topfEnde = store.get('topfEnde') || null;
     this.runden = [];
+    /** Roulettetisch für alle: laufende Nummer, Annahmeschluss, Ende des letzten Laufs, letzte Zahlen. */
+    this.tisch = store.get('tisch') || { nr: 1, ende: null, frei: 0, kugeln: [] };
   }
 
   finde(name) {
@@ -54,6 +58,7 @@ export class Casino {
     this.players.delete(id);
     this.store.remove(id);
     if (this.topfTeile().length < 2) this.setzeTopfEnde(null);
+    if (!this.tischTeile().length) this.setzeTisch({ ende: null });
     this.feed = this.feed.filter((m) => m.name !== name && m.gegen !== name);
     this.store.set('feed', this.feed);
     this.store.set('tage', (this.store.get('tage') || []).map((t) => ({ ...t, stand: t.stand.filter((p) => p.id !== id) })));
@@ -102,10 +107,10 @@ export class Casino {
 
   /** Führt eine Aktion aus und gibt { result, laut } zurück; laut = Meldung für alle. */
   spiele(p, aktion, daten, now) {
-    const zuZweit = { 'duell.an': 'duellAn', stichel: 'stichle', 'topf.rein': 'topfRein', 'topf.raus': 'topfRaus', 'topf.haus': 'topfHaus' }[aktion];
+    const zuZweit = { 'duell.an': 'duellAn', stichel: 'stichle', 'topf.rein': 'topfRein', 'topf.raus': 'topfRaus', 'topf.haus': 'topfHaus', 'tisch.setz': 'tischSetz', 'tisch.bereit': 'tischBereit' }[aktion];
     if (!zuZweit && !Object.hasOwn(AKTIONEN, aktion)) throw new Fehler('Dieses Spiel gibt es nicht.');
     this.wechsel(now);
-    this.topfPruefen(now);
+    this.pruefe(now);
     const alt = this.crashNachholen(p, now);
     // Kam der Ausstieg zu spät, ist das Ergebnis der gerade beendeten Runde die Antwort.
     if (alt && aktion === 'crash.cash') return { result: alt, laut: true };
@@ -199,7 +204,56 @@ export class Casino {
     const { runde, mein } = this.topfZiehen(teile, now);
     return { result: { ...mein[p.id], ...runde, mein: mein[p.id] }, laut: true };
   }
-  /** Zieht, sobald die Zeit um ist. Läuft per Wecker und vor jeder Aktion. */
+  /* ---------- Roulette für alle ---------- */
+  setzeTisch(x) { this.tisch = { ...this.tisch, ...x }; this.store.set('tisch', this.tisch); }
+  tischTeile() { return [...this.players.values()].filter((p) => p.tisch).sort((a, b) => a.tisch.t - b.tisch.t || (a.id < b.id ? -1 : 1)); }
+  tischSicht(now) {
+    const { nr, ende: e, kugeln } = this.tisch;
+    return { nr, rest: e && Math.max(0, e - now), kugeln, e: this.tischTeile().map((p) => ({ id: p.id, name: p.name, bild: p.bild, w: p.tisch.w, cent: p.tisch.bet, bereit: !!p.tisch.bereit })) };
+  }
+  /** Ersetzt die eigenen Chips auf dem gemeinsamen Tisch. nr verhindert, dass zu späte Chips in der nächsten Runde landen. */
+  tischSetz(p, d, now) {
+    if (d.nr !== this.tisch.nr) throw new Fehler('Nichts geht mehr. Die Kugel rollt schon.');
+    const w = { ...d.wetten }, summe = rouletteSumme(w), alt = p.tisch;
+    p.bal += alt?.bet || 0;
+    try { if (summe) einsatz(p, summe); } catch (e) { p.bal -= alt?.bet || 0; throw e; }
+    p.tisch = summe ? { bet: summe, w, t: alt?.t || now } : null;
+    this.store.save(p);
+    if (!this.tischTeile().length) this.setzeTisch({ ende: null });
+    else if (!this.tisch.ende) this.setzeTisch({ ende: Math.max(now, this.tisch.frei) + TISCH_ZEIT });
+    return { result: { nr: this.tisch.nr }, tisch: true };
+  }
+  /** Sind alle bereit, die gesetzt haben, rollt die Kugel sofort. */
+  tischBereit(p, d, now) {
+    if (d.nr !== this.tisch.nr) throw new Fehler('Nichts geht mehr. Die Kugel rollt schon.');
+    if (!p.tisch) throw new Fehler('Setz erst etwas auf den Tisch.');
+    if (now < this.tisch.frei) throw new Fehler('Die letzte Kugel rollt noch.');
+    p.tisch.bereit = true; this.store.save(p);
+    const los = this.tischTeile().every((q) => q.tisch.bereit);
+    if (los) this.tischZiehen(now);
+    return { result: { gezogen: los }, tisch: true };
+  }
+  /** Eine Kugel, eine Zahl, für jeden dieselbe. */
+  tischZiehen(now) {
+    const zahl = randInt(37), leute = this.tischTeile(), mein = {}, teile = [], { nr } = this.tisch;
+    for (const p of leute) {
+      const { w, bet } = p.tisch; p.tisch = null;
+      const r = mein[p.id] = rouletteEnde(p, w, zahl);
+      teile.push({ id: p.id, name: p.name, bild: p.bild, w, cent: bet, zurueck: r.zurueck });
+      this.merke(p, r, now); this.store.save(p); this.melden(p, r, now);
+    }
+    this.setzeTisch({ nr: nr + 1, ende: null, frei: now + TISCH_DREHT, kugeln: [zahl, ...this.tisch.kugeln].slice(0, 14) });
+    this.runden.push({ art: 'tischRunde', runde: { nr, zahl, teile }, mein });
+  }
+  /** Alles, was an einer Uhr hängt. Läuft per Wecker und vor jeder Aktion. */
+  pruefe(now) {
+    this.topfPruefen(now);
+    if (this.tisch.ende && now >= this.tisch.ende) this.tischZiehen(now);
+  }
+  /** Wann der Wecker das nächste Mal klingeln muss, oder null. */
+  naechste() { return Math.min(this.topfEnde || Infinity, this.tisch.ende || Infinity); }
+
+  /** Zieht den Topf, sobald die Zeit um ist. */
   topfPruefen(now) {
     if (!this.topfEnde || now < this.topfEnde) return;
     this.setzeTopfEnde(null);
@@ -253,7 +307,7 @@ export class Casino {
       rad: { rest: SPINS_PER_DAY - (p.radTag === this.heute ? p.radN : 0), naechste: mitternacht(plusTage(this.heute, 1)), summe: p.radSumme || 0 },
       stats: p.stats, best: p.best, kurve: p.kurve || [], letzte: p.letzte || [],
       skins: p.skins || {}, fische: p.fische || {}, erfolge: p.erfolge || {}, top: p.top || [], design: gueltig(p.design), kugel: p.kugel || [], crashs: p.crashs || [],
-      duelle: this.duelle(p.id), topf: this.topfSicht(now), stiche: p.stiche || [], ruhe: !!p.ruhe, lieb: p.lieb || [],
+      duelle: this.duelle(p.id), topf: this.topfSicht(now), tisch: this.tischSicht(now), stiche: p.stiche || [], ruhe: !!p.ruhe, lieb: p.lieb || [],
       mines: p.mines && { bet: p.mines.bet, minen: p.mines.lage.length, offen: p.mines.offen },
       crash: p.crash && { bet: p.crash.bet, auto: p.crash.auto, seit: now - p.crash.t0 },
       bus: p.bus && { bet: p.bus.bet, k: p.bus.k, mult: p.bus.num / p.bus.den },

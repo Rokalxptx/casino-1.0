@@ -15,16 +15,23 @@ const casino = new Casino({
 const ich = casino.players.get('test') || casino.neu('test', 'Testspieler', {}, Date.now());
 const kopie = (x) => structuredClone(x);
 
+// Statt der Live-Verbindung: gemeinsamer Roulettetisch, an dem hier nur einer sitzt.
+let melde = () => {}, wecker = 0;
+function verschicke() {
+  const jetzt = Date.now(); casino.pruefe(jetzt);
+  for (const { art = 'topfRunde', runde, mein } of casino.runden.splice(0)) melde(kopie({ [art]: { ...runde, mein: mein.test }, ich: casino.sicht(ich, jetzt) }));
+  clearTimeout(wecker); const t = casino.naechste(); if (t < Infinity) wecker = setTimeout(verschicke, Math.max(0, t - jetzt) + 20);
+}
 globalThis.ZERO_API = {
   probe: true,
-  live: () => () => {},
+  live(f) { melde = f; setTimeout(verschicke); return () => { melde = () => {}; }; },
   async ruf(pfad, d) {
     if (pfad === 'ich') return { ich: kopie(casino.sicht(ich, Date.now())) };
     if (pfad === 'tafel') return kopie(casino.tafel(Date.now()));
     if (pfad === 'design') { casino.design(ich, d); return {}; }
     if (pfad === 'spiel') {
       try {
-        const { result } = casino.spiele(ich, d.aktion, d.daten, Date.now());
+        const { result } = casino.spiele(ich, d.aktion, d.daten, Date.now()); verschicke();
         return kopie({ result, ich: casino.sicht(ich, Date.now()) });
       } catch (e) {
         if (e instanceof Fehler) e.status = 400;

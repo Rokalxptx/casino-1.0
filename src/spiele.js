@@ -65,25 +65,35 @@ function bild(p, d) {
 }
 
 /* ---------- Roulette ---------- */
-function roulette(p, d) {
-  const wetten = Object.entries(d.wetten || {});
-  muss(wetten.length > 0 && wetten.length <= 49, 'Setz erst etwas auf den Tisch.');
+/** Prüft die Wetten und liefert ihre Summe. */
+export function rouletteSumme(w) {
+  const wetten = Object.entries(w || {});
+  muss(wetten.length <= 49, 'Ungültiger Einsatz.');
   let summe = 0;
   for (const [k, c] of wetten) {
     muss(Object.hasOwn(O.ROULETTE, k) && Number.isSafeInteger(c) && c >= O.MIN_BET && c <= O.MAX_BET, 'Ungültiger Einsatz.');
     summe += c;
   }
-  einsatz(p, summe);
-  const zahl = randInt(37);
-  let zurueck = 0;
+  return summe;
+}
+/** Rechnet eine gefallene Zahl ab. Der Einsatz ist vorher schon vom Konto weg. */
+export function rouletteEnde(p, wetten, zahl) {
+  let zurueck = 0, summe = 0;
   const treffer = [];
-  for (const [k, c] of wetten) {
+  for (const [k, c] of Object.entries(wetten)) {
+    summe += c;
     if (!O.ROULETTE[k].includes(zahl)) continue;
     zurueck += anteil(c, ...O.roulettePays(k));
     treffer.push(k);
   }
   p.kugel = [zahl, ...(p.kugel || [])].slice(0, 14);
   return { zahl, treffer, ...ende(p, 'roulette', summe, zurueck) };
+}
+function roulette(p, d) {
+  const summe = rouletteSumme(d.wetten);
+  muss(summe, 'Setz erst etwas auf den Tisch.');
+  einsatz(p, summe);
+  return rouletteEnde(p, d.wetten, randInt(37));
 }
 
 /* ---------- Spielautomat ---------- */
@@ -812,4 +822,4 @@ export const AKTIONEN = {
 };
 /** Geld, das gerade auf einem Tisch liegt. */
 export const imSpiel = (p) =>
-  (p.mines?.bet || 0) + (p.crash?.bet || 0) + (p.poker?.bet || 0) + (p.bus?.bet || 0) + (p.muenze?.bet || 0) + (p.holdem?.bet || 0) + (p.turm?.bet || 0) + (p.huhn?.bet || 0) + (p.elfer?.bet || 0) + (p.ballon?.bet || 0) + (p.duell?.bet || 0) + (p.topf?.bet || 0) + (p.hilo?.bet || 0) + Object.values(p.craps?.w || {}).reduce((a, x) => a + x, 0) + (p.bj ? bjGesetzt(p.bj) : 0);
+  (p.mines?.bet || 0) + (p.crash?.bet || 0) + (p.poker?.bet || 0) + (p.bus?.bet || 0) + (p.muenze?.bet || 0) + (p.holdem?.bet || 0) + (p.turm?.bet || 0) + (p.huhn?.bet || 0) + (p.elfer?.bet || 0) + (p.ballon?.bet || 0) + (p.duell?.bet || 0) + (p.topf?.bet || 0) + (p.tisch?.bet || 0) + (p.hilo?.bet || 0) + Object.values(p.craps?.w || {}).reduce((a, x) => a + x, 0) + (p.bj ? bjGesetzt(p.bj) : 0);
