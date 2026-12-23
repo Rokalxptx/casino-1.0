@@ -20,7 +20,20 @@ export function foto(r, env, ding, o) {
   }
   const im = x.createImageData(w, h); for (let j = 0; j < S.length; j += 4) { const al = S[j + 3]; if (!al) continue; for (let c = 0; c < 3; c++) { let u = S[j + c] / al / 255; u = u + (u * u * (3 - 2 * u) - u) * 0.35; im.data[j + c] = u * 255; } im.data[j + 3] = al / N; }
   x.clearRect(0, 0, w, h); x.putImageData(im, 0, 0);
-  s.traverse((m) => { m.geometry?.dispose(); for (const q of [m.material].flat()) if (q) { for (const t of ['map', 'normalMap', 'roughnessMap']) q[t]?.dispose(); q.dispose(); } });
+  // Schein: noch eine Aufnahme ganz ohne Licht zeigt nur, was selbst leuchtet. Weichgezeichnet strahlt es über den Rand hinaus.
+  const schicht = () => { const q = document.createElement('canvas'); q.width = w; q.height = h; return q.getContext('2d', { willReadFrequently: true }); }, dazu = (q, k_) => { const g = q.getImageData(0, 0, w, h).data, u = x.getImageData(0, 0, w, h), o_ = u.data; for (let j = 0; j < o_.length; j += 4) { const al = o_[j + 3] / 255, l = [0, 1, 2].map((c) => (g[j + c] * g[j + 3] * k_) / 65025), rd = Math.min(1, Math.min((j / 4) % w, w - ((j / 4) % w), Math.floor(j / 4 / w), h - Math.floor(j / 4 / w)) / 42), m = Math.min(1, Math.max(...l)) * rd; if (m < 0.004) continue; const na = al + m * (1 - al); for (let c = 0; c < 3; c++) { const p_ = (o_[j + c] / 255) * al; o_[j + c] = (Math.min(na, p_ + l[c] * rd * (1 - p_)) / na) * 255; } o_[j + 3] = na * 255; } x.putImageData(u, 0, 0); };
+  let leuchtet = false; ding.traverse((m) => { leuchtet ||= !!m.userData.leuchtet; });
+  if (leuchtet) {
+    s.environmentIntensity = 0; s.traverse((l) => { if (l.isLight) l.visible = false; }); cam.clearViewOffset(); r.render(s, cam);
+    const roh = schicht(); roh.drawImage(r.domElement, 0, 0); for (const [px, k_] of [[4, 0.35], [15, 0.6], [46, 0.75]]) { const q = schicht(); q.filter = `blur(${px}px)`; q.drawImage(roh.canvas, 0, 0); q.filter = 'none'; dazu(q, k_); }
+  }
+  // Funkeln: auf Legenden und Gold blitzen die hellsten Punkte als Sterne auf
+  if (o.funkeln) {
+    const g = x.getImageData(0, 0, w, h).data, punkte = []; for (let y = 24; y < h - 24; y += 3) for (let u = 24; u < w - 24; u += 3) { const j = (y * w + u) * 4; if (g[j + 3] > 250) punkte.push([g[j] * 0.3 + g[j + 1] * 0.5 + g[j + 2] * 0.2, u, y]); } punkte.sort((p1, p2) => p2[0] - p1[0]);
+    const wahl = []; for (const q of punkte.slice(0, punkte.length * 0.12)) if (wahl.length < o.funkeln && wahl.every((a) => Math.hypot(a[1] - q[1], a[2] - q[2]) > w * 0.17)) wahl.push(q);
+    const q = schicht(); q.globalCompositeOperation = 'lighter'; wahl.forEach(([, u, y], i) => { const l = w * [0.062, 0.045, 0.034, 0.028, 0.022][i % 5]; const kugel = (r_, f) => { const v = q.createRadialGradient(u, y, 0, u, y, r_); v.addColorStop(0, f); v.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = v; q.fillRect(u - r_, y - r_, r_ * 2, r_ * 2); }; kugel(l * 0.75, `${o.farbe}88`); kugel(l * 0.22, '#ffffff'); for (const [dx, dy] of [[1, 0], [0, 1], [0.36, 0.36], [0.36, -0.36]]) { const v = q.createLinearGradient(u - dx * l, y - dy * l, u + dx * l, y + dy * l); v.addColorStop(0, 'rgba(255,255,255,0)'); v.addColorStop(0.5, '#ffffff'); v.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = v; q.beginPath(); const n = l * 0.03; q.moveTo(u - dx * l, y - dy * l); q.lineTo(u - dy * n, y + dx * n); q.lineTo(u + dx * l, y + dy * l); q.lineTo(u + dy * n, y - dx * n); q.fill(); } }); dazu(q, 1);
+  }
+  s.traverse((m) => { m.geometry?.dispose(); for (const q of [m.material].flat()) if (q) { for (const t of ['map', 'normalMap', 'roughnessMap', 'emissiveMap']) q[t]?.dispose(); q.dispose(); } });
   for (const l of [haupt, himmel]) l.shadow.map?.dispose();
   return k.toDataURL('image/webp', o.q ?? 0.88);
 }

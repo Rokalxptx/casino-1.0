@@ -5,6 +5,7 @@ import { chrom, gold, mat, stahl } from './modelle.js';
 import { FONT } from './modelle.js';
 import { LEUCHTET, MUSTER, mix } from './lack.js';
 import { MOTIVE, MOTIV_LEUCHTET } from './motive.js';
+import { EDEL, EDEL_LEUCHTET } from './edel.js';
 import { klebe } from './sticker.js';
 import { knete, kugelstab, weich } from './knete.js';
 
@@ -19,18 +20,19 @@ const kasten = (x0, y0, x1, y1) => `M${x0} ${y0} L${x1} ${y0} L${x1} ${y1} L${x0
 /* L: Breite der Waffe in Einheiten, band: unterer und oberer Rand des Körpers, auf dem das Motiv sitzt */
 const MASS = { gewehr: [10.7, -0.1, 1.0], sturm: [10.7, -0.05, 1.05], sniper: [11.2, -0.25, 0.75], schrot: [10.8, -0.1, 0.95], pistole: [5.7, 0.35, 1.2], deagle: [6.3, 0.2, 1.25], revolver: [6.9, 0.1, 1.1], mp: [7.4, -0.1, 1.05], p90: [7.4, -0.6, 0.95], karambit: [6.4, -1.0, 0.9], butterfly: [7.9, -0.62, 0.62], klapp: [8.2, -0.5, 0.5], bajonett: [8.8, -0.45, 0.45], handschuh: [4.6, -1.5, 1.6] };
 
-const MALER = { ...MUSTER, ...MOTIVE }, GLIMMT = new Set([...LEUCHTET, ...MOTIV_LEUCHTET]);
+const MALER = { ...MUSTER, ...MOTIVE, ...EDEL }, GLIMMT = new Set([...LEUCHTET, ...MOTIV_LEUCHTET, ...EDEL_LEUCHTET]);
 /** Schlagzahlen auf dem Gehäuse: [x, y, Schrifthöhe]. Sticker: [x, y, Durchmesser]. Zähler: [x, y]. */
 const GRAVUR = { gewehr: [-1.62, 0.02, 0.085], sturm: [-0.6, 0.02, 0.07], sniper: [-1.2, 0.02, 0.085], schrot: [-1.5, 0.2, 0.08], pistole: [0.85, 0.62, 0.075], deagle: [0.95, 0.46, 0.085], revolver: [0.75, 0.62, 0.085], mp: [-1.5, 0.42, 0.075], p90: [-2.6, 0.4, 0.085] };
 const STICKER = { gewehr: [[-3.9, 0, 0.62], [2.45, 0.2, 0.44], [0.9, -1.2, 0.5]], sturm: [[-4.45, 0.35, 0.42], [2.0, 0.42, 0.42], [0.75, -0.75, 0.5]], sniper: [[-4.3, -0.1, 0.7], [0.4, 0.2, 0.46], [-0.95, -0.45, 0.44]], schrot: [[-4.0, 0.05, 0.62], [2.3, 0.25, 0.36], [-0.95, 0.4, 0.4]], pistole: [[-1.0, 0.7, 0.42], [1.05, 0.88, 0.4]], deagle: [[1.7, 0.7, 0.5], [-1.0, 0.62, 0.44]], revolver: [[2.1, 0.78, 0.4], [-2.05, -0.9, 0.62]], mp: [[1.3, 0.35, 0.44], [-0.9, 0.42, 0.42], [-0.1, -0.6, 0.42]], p90: [[-2.2, -0.68, 0.44], [1.4, 0.0, 0.5], [0.0, 0.05, 0.44]] };
 /** Motive mit Bildern und Schrift bleiben frei von Aufklebern. */
-const OHNE_STICKER = new Set(['loch', 'komet', 'qualle', 'comic', 'neonschild', 'bon', 'druck', 'pixel', 'graffiti', 'bahn', 'snack', 'etikett', 'gravur', 'barren', 'augen', 'hai', 'supernova', 'tape', 'streifen']);
+const OHNE_STICKER = new Set(['alarm', 'kurzschluss', 'diamanten', 'spirale', 'loch', 'komet', 'qualle', 'comic', 'neonschild', 'bon', 'druck', 'pixel', 'graffiti', 'bahn', 'snack', 'etikett', 'gravur', 'barren', 'augen', 'hai', 'supernova', 'tape', 'streifen']);
 const ZAEHLER = { gewehr: [-0.2, 0.17], sturm: [-0.55, 0.05], sniper: [1.3, 0.12], schrot: [0.3, 0.2], pistole: [1.75, 0.3], deagle: [1.7, 0.4], revolver: [1.6, 0.4], mp: [0.2, 0.2], p90: [0.85, 0.32] };
 
 /** Wie sich eine Lackierung verhält: Metallanteil, Rauheit, Relief aus dem Motiv. Ohne Eintrag: glatter Klarlack. */
 const LACKART = {
   galaxie: [0.55, 0.24], doppler: [0.38, 0.16], verlauf: [0.7, 0.2], aurora: [0.5, 0.22], loch: [0.45, 0.24], haerte: [0.85, 0.24], synth: [0.45, 0.24], scifi: [0.3, 0.36], platine: [0.5, 0.3, 0.5], blitz: [0.5, 0.24],
   schuppen: [0.45, 0.3, 1.5], waben: [0.55, 0.3, 1.2], kristall: [0.6, 0.14, 0.8], wellen: [0.6, 0.26, 0.9], guilloche: [0.5, 0.3, 0.7], carbon: [0.2, 0.3, 0.7], tape: [0.05, 0.62, 0.6], rost: [0.25, 0.7, 0.7], klecks: [0.1, 0.42, 0.6],
+  tuersteher: [0.1, 0.4, 1], kiosk: [0.05, 0.25], smaragd: [0.4, 0.1, 1], zahnrad: [0.55, 0.26, 1.3], panzer: [0.3, 0.3, 1.4], currywurst: [0.05, 0.16, 0.9], rauch: [0.4, 0.2], kurzschluss: [0.2, 0.26, 0.9], alarm: [0.15, 0.26, 0.5], diamanten: [0.45, 0.07, 0.8], eis: [0.3, 0.1, 0.9], feuer: [0.35, 0.22, 0.3], spirale: [0.5, 0.2], sternbild: [0.6, 0.18, 0.3], ei: [0.05, 0.42, 1.2], laub: [0.03, 0.55, 1],
   doener: [0.05, 0.4, 1], muenzen: [0.5, 0.22, 1.3], schlange: [0.12, 0.34, 1.3], sardine: [0.55, 0.2, 0.7], knochen: [0.04, 0.4, 0.9], snack: [0.1, 0.2], gluehen: [0.2, 0.3], qualle: [0.3, 0.2], supernova: [0.45, 0.22], frosch: [0.1, 0.12, 0.5], kohle: [0.05, 0.7, 1.4], mond: [0.05, 0.72, 1.3], bon: [0.02, 0.55], barren: [0.5, 0.2, 1.2], etikett: [0.12, 0.34], comic: [0.05, 0.24],
   gravur: [0.55, 0.2, 1.3], glasbruch: [0.45, 0.06, 0.8], bambus: [0.08, 0.36, 1.1], laser: [0.35, 0.3], lava: [0.1, 0.55, 0.9], gelaende: [0.15, 0.45, 0.7], maske: [0.35, 0.28, 0.5], krake: [0.3, 0.2, 0.6], komet: [0.45, 0.2], neonschild: [0.15, 0.32, 0.4], bahn: [0.05, 0.2], koralle: [0.2, 0.24, 0.6], bier: [0.25, 0.1, 0.4], welle: [0.1, 0.36, 0.4], palme: [0.4, 0.22],
   federn: [0.25, 0.36, 0.9], drache: [0.35, 0.28, 0.5], krallen: [0.35, 0.32, 0.8], tiger: [0.12, 0.4, 0.4], marmor: [0.2, 0.18], blasen: [0.1, 0.16, 0.5], druck: [0.08, 0.3], chart: [0.3, 0.28],
@@ -175,7 +177,7 @@ export function skin(art, muster, a, b, saat = 1, stufe = 0, name = '', fein = 2
   const cv = () => { const c = document.createElement('canvas'); c.width = B; c.height = H; return c.getContext('2d'); };
   const lege = (c, farbe = true) => { const t = new T.CanvasTexture(c.canvas); if (farbe) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 16; return t; };
   const zeichne = (c, liste, stil, breite) => { c.save(); c.setTransform(s, 0, 0, -s, B / 2, H / 2); c.lineJoin = c.lineCap = 'round'; c.strokeStyle = stil; c.lineWidth = breite; for (const d of liste) c.stroke(new Path2D(d)); c.restore(); };
-  const u = { m: PH / 2 - ((y0 + y1) / 2) * s, h: Y(y0) - Y(y1), k: (10.7 / L) * (GROSS[muster] || 1), ende: X({ sniper: 2.35, gewehr: 2.9, sturm: 3.1, p90: 1.7, schrot: 3.4 }[art] ?? L * 0.4), name: name.split(' | ').at(-1) || 'Zero', leucht: a.toLowerCase() === '#02080f' };
+  const u = { m: PH / 2 - ((y0 + y1) / 2) * s, h: (Y(y0) - Y(y1)) * (art === 'handschuh' ? 0.56 : 1), k: (10.7 / L) * (GROSS[muster] || 1), ende: X({ sniper: 2.35, gewehr: 2.9, sturm: 3.1, p90: 1.7, schrot: 3.4 }[art] ?? L * 0.4), name: name.split(' | ').at(-1) || 'Zero', leucht: a.toLowerCase() === '#02080f' };
   // Hohe Waffen (Griffe, Handschuhe) brauchen mehr als das Malfeld: oben und unten geht das Motiv gespiegelt weiter.
   const malen = (c) => { if (H === PH) return MALER[muster](c, a, b, z, u); const q = document.createElement('canvas'); q.width = B; q.height = PH; const m = q.getContext('2d'); m.save(); MALER[muster](m, a, b, z, u); m.restore(); const o = (H - PH) / 2; c.drawImage(q, 0, o); for (const y of [o, o + 2 * PH]) { c.save(); c.translate(0, y); c.scale(1, -1); c.drawImage(q, 0, 0); c.restore(); } };
   const grund = { S: malen, D: (c) => { const v = c.createLinearGradient(0, 0, 0, H); v.addColorStop(0, '#565a64'); v.addColorStop(0.5, '#383b43'); v.addColorStop(1, '#25272d'); c.fillStyle = v; c.fillRect(0, 0, B, H); for (let i = 0; i < 5000; i++) { c.fillStyle = z() < 0.5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.1)'; c.fillRect(z() * B, z() * H, 20 + z() * 90, 1); } }, K: (c) => { c.fillStyle = '#1b1c21'; c.fillRect(0, 0, B, H); for (let i = 0; i < 26000; i++) { c.fillStyle = z() < 0.5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.18)'; c.fillRect(z() * B, z() * H, 2, 2); } } };
@@ -239,7 +241,8 @@ export function skin(art, muster, a, b, saat = 1, stufe = 0, name = '', fein = 2
     M[k].color.set('#ffffff'); M[k].map = lege(fq < 1 && k !== 'S' ? klein(c.canvas) : c); M[k].roughnessMap = M[k].metalnessMap = lege(fq < 1 ? klein(o.canvas) : o, false); M[k].roughness = M[k].metalness = 1; M[k].normalMap = normalen(woelbung(teile[k]), r, k === 'K' ? 1.1 : 1.9);
     if (k === 'S' && stoff) { M.S.clearcoat = 0; M.S.sheen = 0.5; M.S.sheenRoughness = 0.5; M.S.sheenColor = new T.Color(mix(b, '#ffffff', 0.4)); }
     if (k === 'S' && muster === 'doppler') { M.S.iridescence = 0.6; M.S.iridescenceIOR = 1.7; }
-    if (k === 'S' && GLIMMT.has(muster)) { M.S.emissiveMap = M.S.map; M.S.emissive = new T.Color('#ffffff'); M.S.emissiveIntensity = 0.3; }
+    if (k === 'S' && GLIMMT.has(muster)) { // Nur die hellen Stellen leuchten: das Motiv mit sich selbst malgenommen
+      const e = document.createElement('canvas'); e.width = B / 2; e.height = H / 2; const x = e.getContext('2d'); x.drawImage(c.canvas, 0, 0, B / 2, H / 2); x.globalCompositeOperation = 'multiply'; x.drawImage(c.canvas, 0, 0, B / 2, H / 2); M.S.emissiveMap = lege(x); M.S.emissive = new T.Color('#ffffff'); M.S.emissiveIntensity = 0.62; g.userData.leuchtet = M.S; }
   }
   // Blankes Metall: nur Wölbung und feiner Schliff
   const sl = cv(); sl.fillStyle = '#808080'; sl.fillRect(0, 0, B, H); for (let i = 0; i < 16000; i++) { sl.fillStyle = z() < 0.5 ? 'rgba(70,70,70,.3)' : 'rgba(190,190,190,.3)'; const x = z() * B, y = z() * H; klinge ? sl.fillRect(x, y, 1, 12 + z() * 50) : sl.fillRect(x, y, 12 + z() * 60, 1); }

@@ -29,7 +29,7 @@ export default function (el, ctx) {
   }
   function zeigeFund(r) {
     const i = r.ding, [waffe, titel] = DINGE[kiste][i][0].split(' | '), st = KISTE_STUFE[i];
-    const f = bau(html`<div class="fund" style="--f:${STUFENFARBE[st]}">${r.neuerSkin ? html`<span class="neuda">Neu im Lexikon</span>` : ''}${bild(`ding/${kiste}-${i}`, DINGE[kiste][i][0])}<p class="stufe">${waffe}, ${STUFEN[st]}</p><h2>${titel}</h2><p class="wert">${geld(r.zurueck)}</p><div class="abrieb" style="--z:${(r.zustand * 100).toFixed(1)}%"><i></i></div><small>${zustand(r.zustand)}, Abnutzung ${komma(r.zustand)}</small><div class="fundknopf"><button class="leise" data-lupe="${kiste}-${i}" data-z="${r.zustand}">In 3D ansehen</button><button class="leise" data-weiter>Weiter</button></div></div>`);
+    const f = bau(html`<div class="fund" style="--f:${STUFENFARBE[st]}">${r.neuerSkin ? html`<span class="neuda">Neu im Lexikon</span>` : ''}<span class="stueck">${bild(`ding/${kiste}-${i}`, DINGE[kiste][i][0])}${st ? html`<i style="mask-image:url(bilder/ding/${kiste}-${i}.webp)"></i>` : ''}</span><p class="stufe">${waffe}, ${STUFEN[st]}</p><h2>${titel}</h2><p class="wert">${geld(r.zurueck)}</p><div class="abrieb" style="--z:${(r.zustand * 100).toFixed(1)}%"><i></i></div><small>${zustand(r.zustand)}, Abnutzung ${komma(r.zustand)}</small><div class="fundknopf"><button class="leise" data-lupe="${kiste}-${i}" data-z="${r.zustand}">In 3D ansehen</button><button class="leise" data-weiter>Weiter</button></div></div>`);
     $('img', f).loading = 'eager'; $('.buehne', el).append(f); if (innerWidth < 1080) $('.buehne', el).scrollIntoView({ block: 'center', behavior: 'smooth' }); $('[data-weiter]', f).onclick = () => f.remove();
   }
   /** Mehrere Funde auf einmal, die besten zuerst. */
