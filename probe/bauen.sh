@@ -5,6 +5,8 @@ cp -r public src dist/ && rm dist/src/worker.js dist/public/index.html dist/publ
 printf 'export const api = null;\n' > dist/public/api.js
 mv dist/public/bilder dist/bilder
 sed -i 's#url(bilder/#url(../bilder/#g' dist/public/style.css
+# Ohne die ganz großen Skinbilder, die 3D-Ansicht rechnet ohnehin selbst
+rm -rf dist/bilder/gross && sed -i 's#gross/#ding/#g' dist/public/app.js dist/public/lupe.js dist/public/spiele/kisten.js
 cp probe/probe.js dist/
 cat > dist/index.html <<'H'
 <!DOCTYPE html>
