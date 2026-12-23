@@ -12,7 +12,7 @@ export default function (el, ctx) {
   const wert = (i) => (KISTEN[kiste].preis / 100) * KISTEN[kiste].wert[i];
   const zufall = () => { let z = Math.floor(Math.random() * 10000), i = 0; while (z >= KISTE_CHANCE[i]) z -= KISTE_CHANCE[i++]; return i; };
   // Gold ist in der Rolle verdeckt wie im Original.
-  const ding = (i) => (KISTE_STUFE[i] === 4 ? html`<li class="geheim" style="--f:${STUFENFARBE[4]}"><b>?</b><span>Messer oder Handschuhe</span></li>` : html`<li style="--f:${STUFENFARBE[KISTE_STUFE[i]]}"><img src="bilder/ding/${kiste}-${i}.webp" alt="" draggable="false"><span><small>${DINGE[kiste][i][0].split(' | ')[0]}</small>${DINGE[kiste][i][0].split(' | ')[1]}</span></li>`);
+  const ding = (i) => (KISTE_STUFE[i] === 4 ? html`<li class="geheim" style="--f:${STUFENFARBE[4]}"><b>?</b><span>Messer?</span></li>` : html`<li style="--f:${STUFENFARBE[KISTE_STUFE[i]]}"><img src="bilder/ding/${kiste}-${i}.webp" alt="" draggable="false"><span><small>${DINGE[kiste][i][0].split(' | ')[0]}</small>${DINGE[kiste][i][0].split(' | ')[1]}</span></li>`);
   function fuelle(ziel) { zug.innerHTML = Array.from({ length: ZIEL + 8 }, (_, i) => ding(i === ZIEL && ziel != null ? ziel : zufall())).join(''); }
   const breite = () => zug.children[1].offsetLeft - zug.children[0].offsetLeft;
   const stelle = (platz) => { zug.style.transform = `translate3d(${rolle.clientWidth / 2 - platz * breite()}px,0,0)`; };

@@ -113,6 +113,7 @@ export function einsatzFeld(ctx) {
     ton.chip();
     if (b.dataset.x) setze(Math.round((lies() || 100) * +b.dataset.x));
     else setze(b.dataset.w === 'alles' ? ctx.ich.bal : +b.dataset.w * 100);
+    if (b.dataset.w === 'alles') ctx.sage?.('allin');
   };
   return {
     el, setze,

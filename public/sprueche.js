@@ -1,6 +1,7 @@
 // Alles, was der Croupier von sich gibt. {g} = Betrag, {n} = Name.
 const S = {
   verlust: [
+    'Das ging schneller als dein letztes Date.', 'Du spielst, als wäre es fremdes Geld. Ist es jetzt auch.', 'Ich würde ja sagen, übe weiter. Aber wozu?', 'Stark angefangen, schwach geendet. Und der Anfang war auch nicht stark.', 'Selbst der Zufall schüttelt den Kopf.', 'Das war so schlecht, das war fast Kunst.', 'Ein Euro weniger, eine Lektion mehr. Gelernt hast du trotzdem nichts.', 'Du hast einen Lauf. Nur in die falsche Richtung.', 'Ich hab weggeschaut. Aus Respekt.', 'Und weg. Wie dein Selbstvertrauen.', 'Drück ruhig noch mal. Diesmal klappt es bestimmt. Hihi.', 'Deine Strategie ist sehr mutig. Welche war das noch mal?', 'Taschentücher liegen links neben dem Eingang.', 'Wenn Verlieren weh täte, müsste ich jetzt einen Arzt rufen.', 'Der Tisch bedankt sich. Er hatte Hunger.', 'Fast! Also, nicht wirklich. Aber ich wollte nett sein.',
     'Danke für die Spende.', 'Die Bank kennt deinen Namen jetzt auswendig.', 'Das war kein Pech. Das warst du.',
     'Ich hätte anders gesetzt. Aber mich fragt ja keiner.', 'Schön, dass du da bist. Also dein Geld.',
     'Mutig. Falsch, aber mutig.', 'Erwartungswert null, und du schaffst es trotzdem.', 'Mathe war auch nicht dein Fach, oder?',
@@ -9,34 +10,85 @@ const S = {
     'Kann passieren. Dir halt öfter.', 'Das nennt man hier einen Klassiker.',
   ],
   gross: [
+    '{g}. Ich hätte dafür wenigstens Danke gesagt.', 'Mit {g} wärst du auch in den Urlaub gekommen. Einfach so. Ohne mich.', '{g} verbrannt. Immerhin ist jetzt warm hier.', 'Das hat man bis auf die Straße gehört.', '{g}. Ich rahme mir das ein.', 'Du weißt, dass man auch weniger setzen kann, oder?',
     '{g} in einer Runde. Respekt, das muss man erstmal hinkriegen.', 'Das war mal ein Kleinwagen.',
     'Ich habe kurz die Musik ausgemacht, aus Anstand.', '{g} weg. Sollen wir den Tisch nach dir benennen?',
     'Dafür hättest du sehr viele Döner bekommen.', 'So sieht ein Plan aus, wenn man keinen hat.',
   ],
   pleite: [
+    'Leer. Wie das Versprechen, nur noch eine Runde zu spielen.', 'Du hast das Spiel durchgespielt. Rückwärts.', 'Pleite. Hinterm Haus liegen Pfandflaschen, falls du Arbeit suchst.', 'Von 10.000 auf null. Andere brauchen dafür ein Studium.',
     'Pleite. Komplett. Selbst die Fliege im Glas hat mehr.', 'Konto leer, Kopf hoffentlich nicht auch.',
     'Null Euro. Passt immerhin zum Namen vom Laden.', 'Die Garderobe behält deine Jacke als Pfand.',
     'Das Glücksrad hat Mitleid. Ich nicht.',
   ],
   serie: [
+    '{s} am Stück. Ab zehn gibt es ein Mitleidsbonbon.', '{s} Mal daneben. Eine kaputte Uhr liegt öfter richtig.', '{s} Niederlagen. Hast du mal an Minigolf gedacht?', '{s} verloren. Ich fange an, dich zu mögen.',
     '{s} Mal in Folge verloren. Das ist fast schon Talent.', '{s} Niederlagen am Stück. Der Zufall mag dich nicht.',
     'Serie: {s} verloren. Andere sammeln Briefmarken.',
   ],
   gewinn: [
+    'Gewonnen. Reiner Zufall, aber schön für dich.', 'Na also. Und jetzt schön übermütig werden.', 'Ich hab mich verguckt, oder? Nein? Na dann.', 'Freu dich leise, die anderen verlieren gerade.', 'Das war Können. Haha, nein.', 'Steck es ein und geh. Machst du nicht, ich weiß.', 'Sogar du. Unglaublich.', 'Der Tisch will das bald zurück.',
     'Na gut. Der ging an dich.', 'Auch ein blindes Huhn trinkt mal einen Korn.', 'Genieß es, solange es da ist.',
     'Das behältst du sowieso nicht lange.', 'Glück gehabt. Können war das nicht.', 'Ich notiere: einmal richtig gelegen.',
     'Leg es wieder hin, dann sind wir quitt.',
   ],
   jackpot: [
+    '{g}. Wer hat dir das erlaubt?', 'Moment. {g}? Ich zähle noch mal nach.', '{g}! Ich hasse es, wenn das passiert.', 'Herzlichen Glückwunsch. Sagt man das so? Ich übe noch.', '{g}. Kauf dir was Schönes. Zum Beispiel Zurückhaltung.',
     '{g}?! Ich muss kurz telefonieren.', 'Security, bitte unauffällig zu diesem Tisch.',
     '{g}. Ich sage nichts mehr. Heute nicht.', 'Jetzt wäre ein guter Moment, um aufzuhören. Machst du eh nicht.',
   ],
-  patt: ['Unentschieden. Wie aufregend.', 'Einsatz zurück. Wir tun so, als wäre nichts gewesen.', 'Viel Lärm um null.'],
+  patt: [
+    'Nichts gewonnen, nichts verloren, nichts erlebt.', 'Eine Runde Leben verschwendet, dafür kostenlos.','Unentschieden. Wie aufregend.', 'Einsatz zurück. Wir tun so, als wäre nichts gewesen.', 'Viel Lärm um null.'],
   niete: ['Niete. Das Rad hat dich angeschaut und nein gesagt.', 'Null Euro. Immerhin ehrlich.'],
   radklein: ['Reicht für einen Kaffee und eine schlechte Entscheidung.', 'Nicht viel. Du machst eh kurzen Prozess damit.', 'Taschengeld ist da.'],
   radgross: ['Das Rad mag dich. Einer muss ja.', 'Frisches Geld. Wie lange hält das diesmal?'],
 };
+// Sprüche, die nur zu einem Spiel passen. v = verloren, g = gewonnen.
+const EIGEN = {
+  roulette: { v: ['Die Kugel hat dich gesehen und ist woanders hingegangen.', 'Dein Feld lag direkt daneben. Auf der anderen Seite des Kessels.', 'Rot, Schwarz, egal. Du findest immer das andere.'], g: ['Die Kugel war betrunken. Zählt trotzdem.', 'Einmal richtig getippt. Jetzt hältst du dich für ein Medium.'] },
+  blackjack: { v: ['Bei 16 noch eine Karte. Ein Klassiker der Weltliteratur.', 'Der Croupier hat nicht mal geschwitzt.', 'Zählen bis 21. Lernt man eigentlich in der ersten Klasse.'], g: ['Du kannst ja doch bis 21 zählen.', 'Der Croupier hatte nur einen schlechten Tag.'] },
+  holdem: { v: ['Dein Pokerface sieht aus wie Panik.', 'Mit dem Blatt hätte ich nicht mal Mau-Mau gespielt.'], g: ['Sauber gespielt. Ich suche noch nach dem Haken.', 'Der Croupier will Revanche.'] },
+  crash: { v: ['Gierig. Einfach nur gierig.', 'Der Knopf heißt Raus. Er ist groß und bunt.', 'Die Rakete ist weg. Dein Geld auch. Schöner Ausblick, oder?', 'Eine Sekunde früher und du wärst ein Genie.'], g: ['Ausgestiegen wie ein Profi. Oder wie ein Angsthase.', 'Die flog noch weiter. Aber red dir das ruhig schön.', 'Feige. Aber reich.'] },
+  plinko: { v: ['Der Ball mag die Mitte. So wie du die Mittelmäßigkeit.', 'Er wollte zum Rand. Dann hat er dich gesehen.'], g: ['Schwerkraft: 1. Verstand: 0. Konto: plus.', 'Ein Ball mit Charakter.'] },
+  kiste: { v: ['Blau. So blau wie du, wenn du noch eine aufmachst.', 'Glückwunsch, ein Skin für den Mülleimer.', 'Der Verkäufer der Kiste lacht gerade.', 'Den will nicht mal dein kleiner Bruder.'], g: ['Den Skin kannst du herzeigen. Dein Können eher nicht.', 'Schönes Teil. Spielst du damit auch besser? Nein.'] },
+  mines: { v: ['Bumm. Kannst du mal kurz auf die Mine zeigen? Ach, hast du schon.', 'Von 25 Feldern genau das. Respekt.', 'Ein Feld mehr, hat er gesagt.'], g: ['Mit heilen Füßen raus. Langweilig, aber klug.', 'Minensuchhund wäre auch ein Beruf für dich.'] },
+  turm: { v: ['Hoch hinaus, tief gefallen.', 'Höhenangst wäre hier von Vorteil gewesen.'], g: ['Rechtzeitig wieder runter. Hätte ich dir nicht zugetraut.'] },
+  slot: { v: ['Der Bandit heißt nicht ohne Grund so.', 'Drei verschiedene Früchte. Macht einen Obstsalat.', 'Zieh fester. Bringt nichts, sieht aber lustig aus.'], g: ['Der Automat hat Schluckauf.', 'Er spuckt was aus. Schnell weg, bevor er es merkt.'] },
+  slot5: { v: ['Zehn Linien und keine trifft. Das muss man auch erst mal schaffen.', 'Fünf Walzen, null Ergebnis. Der Name passt.'], g: ['Eine Linie! Fast wie im Matheheft.'] },
+  poker: { v: ['Du hast die falsche Karte behalten. Beide Male.', 'Dein Blatt taugt höchstens zum Wedeln.'], g: ['Ein ordentliches Blatt. Von wem hast du das?'] },
+  hilo: { v: ['Höher oder tiefer. Zwei Möglichkeiten. Und dann so was.', 'Meine Katze liegt öfter richtig, und die schläft auf den Karten.'], g: ['Richtig geraten. Raten ist ja auch dein Spezialgebiet.'] },
+  baccarat: { v: ['James Bond hätte gewonnen. Nur so.', 'Du hattest drei Möglichkeiten. Drei.'], g: ['Geschüttelt, nicht gerührt, aber bezahlt.'] },
+  bus: { v: ['Endstation. Alle aussteigen.', 'Den Bus verpasst. Und die Karte auch.'], g: ['Richtige Haltestelle. Schnell raus hier.'] },
+  sicbo: { v: ['Drei Würfel, und keiner mag dich.', 'Sollen wir sie noch mal schütteln? Hilft nichts, aber beruhigt.'], g: ['Die Würfel sind gefallen. Diesmal auf deine Seite.'] },
+  keno: { v: ['20 von 80 Kugeln, und du triffst die anderen 60.', 'Such dir nächstes Mal Zahlen aus, die es auch gibt.'], g: ['Getippt wie eine Oma am Samstagabend. Und gewonnen.'] },
+  los: { v: ['Schön gerubbelt. Jetzt noch staubsaugen.', 'Das Los eignet sich noch als Lesezeichen.', 'Unter der Schicht war: noch mehr Enttäuschung.'], g: ['Da war tatsächlich was drunter.', 'Der Fingernagel ist hin, dafür ist Geld da.'] },
+  rennen: { v: ['Dein Pferd hat unterwegs gegrast.', 'Rüdiger entschuldigt sich. Nicht bei dir, bei den anderen Pferden.', 'Zu Fuß wärst du schneller gewesen.'], g: ['Dein Gaul hat Beine!', 'Das Pferd bekommt eine Möhre. Du bekommst den Rest.'] },
+  wuerfel: { v: ['Knapp daneben ist auch gewürfelt.', 'Du hast das Risiko selbst eingestellt. Ich habe Zeugen.'], g: ['Gewürfelt wie gemalt.'] },
+  muenze: { v: ['Zwei Seiten hatte sie. Zwei.', 'Doppelt oder nichts. Du mochtest schon immer nichts.', 'Die Münze lacht. Man hört es, wenn man genau hinhört.'], g: ['Aufgehört, solange es lief. Wer bist du und was hast du mit dem Spieler gemacht?'] },
+  vulkan: { v: ['Der Berg schläft. Dein Geld jetzt auch.', 'Du hast ein Opfer gebracht. Der Vulkan wollte ein größeres.', 'Viel Rauch, kein Feuer.'], g: ['Heiß! Nicht anfassen, gleich weiterverspielen.', 'Der Berg hat gehustet. Direkt in deine Tasche.'] },
+  huhn: { v: ['Heute gibt es Frikassee.', 'Warum ging das Huhn über die Straße? Weil du es gezwungen hast.', 'Der Laster hatte Vorfahrt.', 'Das Huhn hatte Familie, du Monster.', 'Platt wie dein Konto.'], g: ['Das Huhn lebt und du bist reicher. Es will Prozente.', 'Aufgehört, bevor es knallt. Das Huhn dankt.', 'Feiges Huhn. Und das Tier auch.'] },
+  megarad: { v: ['48 Mal am Feld vorbei. Und an der Vernunft.', 'Das Rad dreht sich weiter. Im Gegensatz zu deinem Glück.', 'Du hast auf alles gesetzt außer auf das Richtige.'], g: ['Der Zeiger war müde und ist bei dir liegen geblieben.', 'Rund läuft es ja selten bei dir. Heute schon.'] },
+  battle: { v: ['Verloren gegen jemanden, den es gar nicht gibt.', 'Dein Gegner war ein Computer. Er hat trotzdem gegrinst.', 'Alles weg, und zugeschaut haben sie auch noch.'], g: ['Alles eingesackt. Die anderen weinen jetzt in ihre Tastaturen.', 'Kistenweise Beute. Räuber und Gendarm war gestern.'] },
+  upgrade: { v: ['Aus wenig mach viel. Aus viel mach nichts.', 'Verpufft. Man riecht es noch.', 'Die Nadel hat dich angeschaut und gelacht.', 'Upgrade fehlgeschlagen. Versuch es mal bei dir selbst.'], g: ['Aus Schrott wird Gold. Alchemisten hassen diesen Trick.', 'Das hätte nie klappen dürfen. Behalt es für dich.'] },
+};
+// Sprüche für zwischendurch
+Object.assign(S, {
+  still: ['Bist du eingeschlafen? Der Tisch schon.', 'Denkst du nach? Das wäre ja mal was Neues.', 'Der Knopf beißt nicht. Meistens.', 'Ich werde pro Stunde bezahlt. Lass dir Zeit.', 'Angst? Verständlich, bei deiner Bilanz.', 'Der Einsatz setzt sich nicht von allein. Leider.', 'Hallo? Jemand zu Hause?', 'Du starrst schon wieder. Das ist ein Spiel, kein Aquarium.'],
+  allin: ['Alles? Wirklich alles? Ich hole Popcorn.', 'All-in. Deine Mutter wäre stolz. Oder entsetzt.', 'Alles auf einmal. Pflaster zieht man auch so ab.', 'Mutig ist nur ein anderes Wort für bald pleite.', 'Sag deinem Geld noch schnell Tschüss.'],
+  hallo: ['Schon wieder du? Das Geld hat dich vermisst. Ich nicht.', 'Willkommen zurück. Dein Stuhl ist noch warm.', 'Da bist du ja. Die Automaten haben schon nach dir gefragt.', 'Neuer Versuch, gleiches Ergebnis?', 'Schön, dich zu sehen. Hast du Geld dabei?'],
+  nacht: ['Um diese Uhrzeit spielt nur, wer schon verloren hat.', 'Andere schlafen jetzt. Kluge andere.', 'Morgen früh wirst du das hier bereuen. Heute nicht.'],
+  tschuess: ['Geh ruhig. Das Geld bleibt ja hier.', 'Du kommst wieder. Sie kommen alle wieder.', 'Endlich. Ich mach dann mal das Licht aus.'],
+  auf: ['Level {s}. Vom Zocken wird man also doch besser. In irgendwas.', 'Level {s}. Dafür gibt es nichts außer Respekt. Wenig Respekt.', 'Level {s}. Deine Freizeit möchte ich haben.'],
+  pfand: ['Ehrliche Arbeit. Steht dir nicht.', 'Riecht nach Bier und Neuanfang.', 'Damit kommst du bestimmt wieder groß raus. Also klein.', 'Die Bank an der Ecke gibt Kredite. Diese Mülltonne gibt mehr.'],
+});
 let letzter = '';
+/** Spruch passend zum Spiel, sonst ein allgemeiner. */
+export function spielspruch(spiel, art, w) {
+  const l = EIGEN[spiel]?.[{ verlust: 'v', gewinn: 'g' }[art]];
+  if (!l || Math.random() < 0.45) return wahl(art, w);
+  const m = l.filter((x) => x !== letzter);
+  return (letzter = m[Math.floor(Math.random() * m.length)] || l[0]);
+}
 export function wahl(art, w = {}) {
   let s;
   do s = S[art][Math.floor(Math.random() * S[art].length)]; while (s === letzter && S[art].length > 1);
@@ -44,10 +96,10 @@ export function wahl(art, w = {}) {
   return s.replace(/\{(\w)\}/g, (_, k) => w[k] ?? '');
 }
 
-const SPIEL = { roulette: 'beim Roulette', slot: 'am Automaten', plinko: 'beim Plinko', baccarat: 'beim Baccarat', mines: 'im Minenfeld', crash: 'beim Crash', poker: 'beim Video Poker', blackjack: 'beim Blackjack', slot5: 'an Zero Deluxe', bus: 'im Bus', los: 'mit Rubbellosen', kiste: 'beim Kistenöffnen', rennen: 'beim Pferderennen', wuerfel: 'beim Würfeln', muenze: 'beim Münzwurf', holdem: 'beim Hold’em', sicbo: 'beim Sic Bo', keno: 'beim Keno', turm: 'am Turm', hilo: 'bei Hi-Lo' };
+const SPIEL = { roulette: 'beim Roulette', slot: 'am Automaten', plinko: 'beim Plinko', baccarat: 'beim Baccarat', mines: 'im Minenfeld', crash: 'beim Crash', poker: 'beim Video Poker', blackjack: 'beim Blackjack', slot5: 'an Zero Deluxe', bus: 'im Bus', los: 'mit Rubbellosen', kiste: 'beim Kistenöffnen', rennen: 'beim Pferderennen', wuerfel: 'beim Würfeln', muenze: 'beim Münzwurf', holdem: 'beim Hold’em', sicbo: 'beim Sic Bo', keno: 'beim Keno', turm: 'am Turm', hilo: 'bei Hi-Lo', vulkan: 'am Vulkan', huhn: 'mit dem Huhn', megarad: 'am Mega-Rad', battle: 'im Kisten-Battle', upgrade: 'im Upgrader' };
 const F = {
-  verlust: ['{n} hat {g} {o} liegen gelassen.', '{n} verschenkt {g} {o}.', '{g} weg {o}. {n} sagt, das war Absicht.'],
-  gewinn: ['{n} räumt {g} {o} ab.', '{n} holt {g} {o}. Unverschämt.', '{g} für {n} {o}. Verdächtig.'],
+  verlust: ['{n} hat {g} {o} liegen gelassen.', '{n} verschenkt {g} {o}.', '{g} weg {o}. {n} sagt, das war Absicht.', '{n} hat {o} gelernt, wie sich {g} Verlust anfühlt.', 'Schweigeminute: {n}, {g}, {o}.', '{n} finanziert {o} die neue Kaffeemaschine. {g}.'],
+  gewinn: ['{n} räumt {g} {o} ab.', '{n} holt {g} {o}. Unverschämt.', '{g} für {n} {o}. Verdächtig.', '{n} grinst {o}. {g} Gründe dafür.', 'Jemand soll {n} aufhalten. {g} {o}.'],
   pleite: ['{n} ist pleite. Bitte nicht füttern.', '{n} hat alles {o} verspielt. Schweigeminute.', '{n} steht bei null. Applaus.'],
   rad: ['{n} dreht {g} am Glücksrad.'],
   neu: ['{n} ist neu hier und hat noch Geld.', '{n} betritt das Casino. Noch lächelnd.'],

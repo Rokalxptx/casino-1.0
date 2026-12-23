@@ -49,7 +49,7 @@ export const ERFOLGE = {
   lava: E('Heiß gelaufen', 'Hol bei Vulkan das 50-Fache', 'symbol/maske', spiel('vulkan', (r) => r.mult >= 50)),
   welle5: E('Kettenreaktion', 'Fünf Wellen in einer Drehung bei Vulkan', 'symbol/vulkan', spiel('vulkan', (r) => r.spins?.some((s) => s.wellen.length >= 5))),
   strasse: E('Andere Seite', 'Bring das Huhn über alle 16 Spuren', 'spiel/huhn', spiel('huhn', (r) => r.zurueck > 0 && r.n === 16)),
-  grill: E('Grillhähnchen', 'Verlier dein Huhn auf der ersten Spur', 'spiel/huhn', spiel('huhn', (r) => r.boom && r.n === 0)),
+  grill: E('Grillhähnchen', 'Verlier dein Huhn auf der ersten Spur', 'teil/huhn', spiel('huhn', (r) => r.boom && r.n === 0)),
   achtund: E('Achtundvierzig', 'Triff beim Mega-Rad die 48', 'spiel/megarad', spiel('megarad', (r) => r.quote === 48 && r.zurueck > 0)),
   battle4: E('Alle gegen einen', 'Gewinn ein Kisten-Battle gegen drei Gegner', 'spiel/battle', spiel('battle', (r) => r.zurueck > 0 && r.summen?.length === 4)),
   upg: E('Aus Müll mach Gold', 'Schaff ein Upgrade mit höchstens 5 % Chance', 'spiel/upgrade', spiel('upgrade', (r) => r.ok && r.chance <= 0.05)),
