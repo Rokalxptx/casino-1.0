@@ -92,7 +92,7 @@ export class CasinoServer extends DurableObject {
     if (req.method === 'GET') {
       if (pfad === 'ich') return antwort({ ich: ich ? this.casino.sicht(ich, Date.now()) : null, code: !!this.env.EINLADUNGSCODE });
       if (!ich) return antwort({ fehler: 'Bitte melde dich an.' }, 401);
-      if (pfad === 'tafel') return antwort(this.casino.tafel(Date.now()));
+      if (pfad === 'tafel') return antwort({ ...this.casino.tafel(Date.now()), da: [...new Set(this.ctx.getWebSockets().filter((ws) => ws.readyState === 1).map((ws) => this.ctx.getTags(ws)[0]))] });
       if (pfad === 'live') {
         if (req.headers.get('upgrade') !== 'websocket') return antwort({ fehler: 'WebSocket erwartet.' }, 426);
         const [client, server] = Object.values(new WebSocketPair());
@@ -135,9 +135,10 @@ export class CasinoServer extends DurableObject {
 
     if (pfad === 'spiel') {
       const now = Date.now();
-      const { result, laut } = this.casino.spiele(ich, String(d.aktion), d.daten, now);
+      const { result, laut, auch } = this.casino.spiele(ich, String(d.aktion), d.daten, now);
       const sicht = this.casino.sicht(ich, now);
       this.anSpieler(ich.id, sicht);
+      if (auch) for (const ws of this.ctx.getWebSockets(auch.id)) this.sende(ws, { ich: this.casino.sicht(this.casino.players.get(auch.id), now), duell: auch.duell });
       if (laut) this.anAlle();
       return antwort({ result, ich: sicht });
     }
@@ -220,7 +221,7 @@ export class CasinoServer extends DurableObject {
 
   sende(ws, msg) { try { ws.send(JSON.stringify(msg)); } catch { /* Verbindung ist schon zu */ } }
   anSpieler(id, ich) { for (const ws of this.ctx.getWebSockets(id)) this.sende(ws, { ich }); }
-  anAlle() { for (const ws of this.ctx.getWebSockets()) this.sende(ws, { feed: this.casino.feed }); }
+  anAlle() { for (const ws of this.ctx.getWebSockets()) this.sende(ws, { feed: this.casino.feed, duelle: this.casino.duelle(this.ctx.getTags(ws)[0]) }); }
   trenne(id) { for (const ws of this.ctx.getWebSockets(id)) { this.sende(ws, { raus: true }); try { ws.close(4001, 'abgemeldet'); } catch { /* egal */ } } }
   webSocketMessage() { /* Der Client sendet nichts, er hört nur zu. */ }
   webSocketClose(ws) { try { ws.close(); } catch { /* schon zu */ } }

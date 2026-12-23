@@ -42,7 +42,7 @@ export default function (el, ctx) {
     for (const l of [rauch, truemmer]) for (let i = l.length; i--;) if (l[i].l <= 0) l.splice(i, 1);
     if (!tot && rakete.complete && rakete.naturalWidth) { c.translate(x, y); c.rotate(w + (fliegt ? Math.sin(t * 31) * 0.014 : 0)); const h = 118 * r; c.drawImage(rakete, (-h * 0.61) / 2, -h * 0.52, h * 0.61, h); }
     c.restore();
-    if (tot && !tot.knall) { tot.knall = true; wackel = 1; for (let i = 0; i < 90; i++) { const a = Math.random() * 6.28, v = Math.random() ** 0.6 * 460 * r; truemmer.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 50, l: 1, k: 0.6 + Math.random() * 1.1, s: (6 + Math.random() * 30) * r }); } ton.spiel([[95, 0, 0.7], [62, 0.03, 0.9], [44, 0.08, 1]], 'sawtooth', 0.1); }
+    if (tot && !tot.knall) { tot.knall = true; wackel = 1; for (let i = 0; i < 90; i++) { const a = Math.random() * 6.28, v = Math.random() ** 0.6 * 460 * r; truemmer.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 50, l: 1, k: 0.6 + Math.random() * 1.1, s: (6 + Math.random() * 30) * r }); } ton.knall(); }
   }
   // Anzeige und Himmel laufen durchgehend, solange die Seite offen ist.
   const stopp = lauf((t, dt) => {

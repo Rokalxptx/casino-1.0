@@ -404,3 +404,13 @@ export function torwart(farbe = '#c6ff2e') {
   const arme = [-1, 1].map((s) => glied(s * 0.31, 1.45, [kap(0.075, 0.26, tr, 0, -0.17, 0), kap(0.055, 0.22, ha, 0, -0.42, 0), k(0.12, hs, 0, -0.64, 0, 0.85, 1.2, 0.6)])), beine = [-1, 1].map((s) => glied(s * 0.14, 0.76, [kap(0.095, 0.24, ho, 0, -0.13, 0), kap(0.075, 0.26, tr, 0, -0.45, 0), k(0.1, hs, 0, -0.68, 0.05, 0.85, 0.65, 1.5)]));
   return Object.assign(g, { kopf, arme, beine });
 }
+
+/** Schwert, Klinge nach oben, für das Duell. */
+export function schwert(farbe = '#c8102e') {
+  const klinge = platte([[-0.24, 0], [0.24, 0], [0.2, 3.7], [0, 4.4], [-0.2, 3.7]], 0.05, mat('#c9d2e0', 0.3, 0.45, { clearcoat: 1, clearcoatRoughness: 0.1 }), { fase: 0.12 });
+  const rinne = mesh(new T.BoxGeometry(0.06, 3, 0.3), mat('#8b95a6', 0.35, 0.5), 0, 1.7, 0.02);
+  const parier = platte([[-1, 0.05], [0, -0.18, 1, 0.05], [1.05, 0.34], [0, 0.08, -1.05, 0.34]], 0.2, gold(), { fase: 0.06 }), griff = mesh(new T.CylinderGeometry(0.15, 0.17, 1.15, 40), lack(farbe, 0.5), 0, -0.68, 0);
+  const g = gruppe(klinge, rinne, parier, griff, mesh(new T.SphereGeometry(0.27, 40, 28), gold(), 0, -1.38, 0), mesh(new T.SphereGeometry(0.15, 32, 24), glas(farbe), 0, 0.12, 0.2));
+  for (let i = 0; i < 6; i++) { const r = mesh(new T.TorusGeometry(0.17, 0.028, 12, 40), gold(), 0, -0.25 - i * 0.17, 0); r.rotation.x = Math.PI / 2; g.add(r); }
+  return g;
+}

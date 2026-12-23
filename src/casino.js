@@ -5,7 +5,9 @@ import { gueltig } from '../public/design.js';
 import { stufe } from '../public/level.js';
 import { festtag, standVon, zaehle } from '../public/aufgaben.js';
 import { ERFOLGE } from '../public/erfolge.js';
-import { AKTIONEN, Fehler, bjDarf, crashEnde, crashPruefen, hiloSicht, imSpiel } from './spiele.js';
+import { STICHEL } from '../public/sprueche.js';
+import { randInt } from './rng.js';
+import { AKTIONEN, Fehler, bjDarf, crashEnde, crashPruefen, einsatz, ende, hiloSicht, imSpiel } from './spiele.js';
 import { mitternacht, montag, plusTage, tag } from './zeit.js';
 
 export { Fehler, crashEnde };
@@ -44,7 +46,7 @@ export class Casino {
     const name = this.players.get(id)?.name;
     this.players.delete(id);
     this.store.remove(id);
-    this.feed = this.feed.filter((m) => m.name !== name);
+    this.feed = this.feed.filter((m) => m.name !== name && m.gegen !== name);
     this.store.set('feed', this.feed);
     this.store.set('tage', (this.store.get('tage') || []).map((t) => ({ ...t, stand: t.stand.filter((p) => p.id !== id) })));
     this.store.set('wochen', (this.store.get('wochen') || []).map((w) => ({ ...w, liste: w.liste.filter((p) => p.id !== id) })));
@@ -92,18 +94,54 @@ export class Casino {
 
   /** Führt eine Aktion aus und gibt { result, laut } zurück; laut = Meldung für alle. */
   spiele(p, aktion, daten, now) {
-    if (!Object.hasOwn(AKTIONEN, aktion)) throw new Fehler('Dieses Spiel gibt es nicht.');
+    const zuZweit = { 'duell.an': 'duellAn', stichel: 'stichle' }[aktion];
+    if (!zuZweit && !Object.hasOwn(AKTIONEN, aktion)) throw new Fehler('Dieses Spiel gibt es nicht.');
     this.wechsel(now);
     const alt = this.crashNachholen(p, now);
     // Kam der Ausstieg zu spät, ist das Ergebnis der gerade beendeten Runde die Antwort.
     if (alt && aktion === 'crash.cash') return { result: alt, laut: true };
+    if (zuZweit) return this[zuZweit](p, daten || {}, now);
     // Auf einer Kopie arbeiten: Bricht die Aktion ab, bleibt der Spieler unverändert.
     const kopie = structuredClone(p);
     const result = AKTIONEN[aktion](kopie, daten || {}, now, this.heute);
     Object.assign(p, kopie);
     this.merke(p, result, now);
     this.store.save(p);
-    return { result, laut: this.melden(p, result, now) };
+    return { result, laut: this.melden(p, result, now) || aktion.startsWith('duell.') };
+  }
+
+  /** Nimmt das offene Duell eines anderen an. Geprüft wird alles, bevor sich ein Konto ändert. */
+  duellAn(p, d, now) {
+    const q = this.players.get(String(d.wer));
+    if (!q?.duell || q === p || (q.duell.an && q.duell.an !== p.id)) throw new Fehler('Zu spät. Das Duell ist schon weg.');
+    if (q.duell.bet !== d.einsatz) throw new Fehler('Der Einsatz hat sich geändert. Schau noch mal hin.');
+    this.crashNachholen(q, now);
+    const { bet } = q.duell;
+    einsatz(p, bet);
+    q.duell = null;
+    const kopf = randInt(2) === 0, basis = { kopf: q.name, seite: kopf ? 'kopf' : 'zahl' };
+    const von = { ...basis, gegner: p.name, ...ende(q, 'duell', bet, kopf ? bet * 2 : 0) }, result = { ...basis, gegner: q.name, ...ende(p, 'duell', bet, kopf ? 0 : bet * 2) };
+    for (const [x, r] of [[q, von], [p, result]]) { this.merke(x, r, now); this.store.save(x); }
+    const [s, v] = kopf ? [q, p] : [p, q];
+    this.melde({ t: now, name: s.name, gegen: v.name, art: 'duell', spiel: 'duell', cent: bet });
+    if (vermoegen(v) < 1_00) this.melde({ t: now, name: v.name, art: 'pleite', spiel: 'duell', cent: bet });
+    return { result, laut: true, auch: { id: q.id, duell: von } };
+  }
+  /** Schickt einen festen Spruch an einen anderen Spieler. Freie Texte gibt es bewusst nicht. */
+  stichle(p, d, now) {
+    const q = this.players.get(String(d.an));
+    if (!q || q === p) throw new Fehler('Diesen Spieler gibt es nicht.');
+    if (!Number.isInteger(d.i) || !STICHEL[d.i]) throw new Fehler('Diesen Spruch gibt es nicht.');
+    if (now - (p.stichT || 0) < 10e3) throw new Fehler('Langsam. Guter Spott braucht zehn Sekunden Pause.');
+    if (q.ruhe) throw new Fehler(`${q.name} hat sich die Ohren zugehalten.`);
+    p.stichT = now; q.stiche = [...(q.stiche || []), { v: p.name, i: d.i }].slice(-5);
+    this.store.save(p); this.store.save(q);
+    return { result: { an: q.name }, laut: false, auch: { id: q.id } };
+  }
+  /** Offene Duelle, die dieser Spieler sehen darf. */
+  duelle(id) {
+    return [...this.players.values()].filter((q) => q.duell && (!q.duell.an || q.duell.an === id || q.id === id))
+      .map((q) => ({ von: q.id, name: q.name, bet: q.duell.bet, an: q.duell.an && (this.players.get(q.duell.an)?.name || 'niemanden'), t: q.duell.t, fuerMich: q.duell.an === id })).sort((a, b) => b.fuerMich - a.fuerMich || b.t - a.t).slice(0, 30);
   }
 
   crashNachholen(p, now) {
@@ -153,6 +191,7 @@ export class Casino {
       rad: { rest: SPINS_PER_DAY - (p.radTag === this.heute ? p.radN : 0), naechste: mitternacht(plusTage(this.heute, 1)), summe: p.radSumme || 0 },
       stats: p.stats, best: p.best, kurve: p.kurve || [], letzte: p.letzte || [],
       skins: p.skins || {}, erfolge: p.erfolge || {}, top: p.top || [], design: gueltig(p.design), kugel: p.kugel || [], crashs: p.crashs || [],
+      duelle: this.duelle(p.id), stiche: p.stiche || [], ruhe: !!p.ruhe,
       mines: p.mines && { bet: p.mines.bet, minen: p.mines.lage.length, offen: p.mines.offen },
       crash: p.crash && { bet: p.crash.bet, auto: p.crash.auto, seit: now - p.crash.t0 },
       bus: p.bus && { bet: p.bus.bet, k: p.bus.k, mult: p.bus.num / p.bus.den },

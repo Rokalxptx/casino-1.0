@@ -70,7 +70,7 @@ export default function (el, ctx) {
         t += dt; const u = t / T; hechte(springt, klemme((t - 0.1) / 0.42) + Math.max(0, t - 0.52) * 2, x0);
         if (u < 1) { ball.position.set(zx * u + kurve * Math.sin(u * Math.PI), R + (zy - R) * u + Math.sin(u * Math.PI) * bogen, TOR * u); ball.rotation.x -= dt * 26; ball.rotation.y += dt * 5; return true; }
         const v = t - T;
-        if (!knall) { knall = true; if (r.gehalten) ton.spiel([[180, 0, 0.12], [140, 0.05, 0.2]], 'square', 0.06); else { jubel = 2.6; ton.spiel([[220, 0, 1.1], [277, 0.05, 1], [330, 0.1, 1.1]], 'sawtooth', 0.03); } ok(); }
+        if (!knall) { knall = true; if (r.gehalten) ton.spiel([[180, 0, 0.12], [140, 0.05, 0.2]], 'square', 0.06); else { jubel = 2.6; ton.jubel(); } ok(); }
         if (r.gehalten) { const s = Math.sign(zx) || 1; ball.position.set(zx + s * v * 3.4, Math.max(R, zy + 2.6 * v - 6.5 * v * v), TOR + 0.4 + v * 4.2); ball.rotation.x += dt * 9; }
         else { const z = aus(klemme(v / 0.16)), zur = klemme((v - 0.16) / 0.7), tief = 0.75 + (2.45 - zy) * 0.42; ball.position.set(zx * (1 + 0.04 * z), Math.max(R, zy - Math.max(0, v - 0.1) ** 2 * 9), TOR - tief * z + zur * 0.35); tor.beule(zx, zy, 0.62 * z * Math.exp(-Math.max(0, v - 0.14) * 4.5) * Math.cos(Math.max(0, v - 0.14) * 9)); ball.rotation.x -= dt * 12 * (1 - zur); }
         return v < 1.5;

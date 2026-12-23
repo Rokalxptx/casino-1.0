@@ -74,7 +74,7 @@ export default function (el, ctx) {
         const frei = i > 0; if (frei) info.innerHTML = html`Freispiel <b>${i}</b> von ${VULKAN_SPINS}`; else info.textContent = 'Der Berg rumpelt …';
         await drehung(r.spins[i], frei, zaehle); if (weg) return;
         if (r.spins[i].bonus && !frei) {
-          vulkane().forEach((d) => d.classList.add('heiss')); ton.spiel([[60, 0, 1.4], [72, 0.2, 1.4], [95, 0.5, 1.2]], 'sawtooth', 0.07); const bu = $('.buehne', el); bu.classList.add('beben', 'ausbruch'); f.glut(60);
+          vulkane().forEach((d) => d.classList.add('heiss')); ton.knall(); const bu = $('.buehne', el); bu.classList.add('beben', 'ausbruch'); f.glut(60);
           for (const d of vulkane()) { const [x, y] = mitte(d, bu); f.knall(x, y, '#ff7a1f', 50, 420); }
           const tafel = bau(html`<div class="ausbruchtafel"><h2>Ausbruch!</h2><p>${VULKAN_SPINS} Freispiele mit bis zu ${VULKAN_FREI.at(-1)}×</p></div>`); feld.append(tafel); await warte(dauer(2100)); tafel.remove(); bu.classList.remove('beben'); if (weg) return;
         } else await warte(ms(frei ? 340 : 60));

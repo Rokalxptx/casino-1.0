@@ -3,7 +3,7 @@ import { api as netz } from './api.js';
 import { SPINS_PER_DAY, KISTEN, KISTE_STUFE } from './odds.js';
 import { DINGE, KISTENFARBE, STUFENFARBE, STUFEN, zustand } from './dinge.js';
 import { ERFOLGE } from './erfolge.js';
-import { wahl, flurfunk, spielspruch } from './sprueche.js';
+import { STICHEL, wahl, flurfunk, spielspruch } from './sprueche.js';
 import { ab, punkte, stufe, titel } from './level.js';
 import { MUETZE, schnee } from './winter.js';
 import { aufgaben } from './aufgaben.js';
@@ -15,6 +15,7 @@ import { rueckenBild, setzeRuecken } from './karten.js';
 const api = globalThis.ZERO_API || netz;
 /** t Titel, k Kurztext, a Leuchtfarbe, g Gruppen, r Regeln in Kurzform, h Hausvorteil */
 const SPIELE = {
+  duell: { t: 'Duell', k: 'Du gegen echte Spieler', a: '#ff5a3c', g: 'tisch', h: '0 %', n: 1, r: ['Leg einen Einsatz hin und fordere jemanden heraus oder warte, wer sich traut. Der Gegner legt gleich viel dazu.', 'Dem Forderer gehört die Krone, dem anderen die Null. Der Sieger bekommt beide Einsätze.', 'Kommt keiner, springt das Haus ein. Die Münze ist fair, die Chance immer genau 50 zu 50.'] },
   vulkan: { t: 'Vulkan', k: 'Lawinen, Freispiele, bis 20×', a: '#ff6a1e', g: 'automat', h: '0 %', n: 1, r: ['Neun gleiche Steine irgendwo auf dem Feld gewinnen. Sie zerplatzen, neue fallen nach, und der Multiplikator steigt.', 'Vier Vulkane bringen acht Freispiele mit doppelten Stufen, bis zu 20×.', 'Alle Lawinen und Freispiele zusammen geben im Schnitt genau einen Einsatz zurück.'] },
   elfer: { t: 'Elfmeter', k: 'Fünf Ecken, ein Torwart', a: '#a6f02a', g: 'sofort', h: '0 %', n: 1, r: ['Such dir eine Ecke aus und schieß. Geht der Ball rein, steigt die Quote, und du darfst noch mal.', 'In der Kreisliga hält der Torwart eine von fünf Ecken, in der Bundesliga zwei, im WM-Finale drei. Welche, wird bei jedem Schuss neu gelost.', 'Jedes Tor zahlt genau das, was es an Risiko kostet. Nach jedem Treffer kannst du aufhören.'] },
   huhn: { t: 'Hühnerstraße', k: '16 Spuren, ein Huhn', a: '#ffd23f', g: 'sofort', h: '0 %', n: 1, r: ['Bring das Huhn Spur für Spur über die Straße und steig aus, bevor es ein Laster erwischt.', 'Leicht überlebt es jede Spur zu 91,7 %, irre nur zu 60 %.', 'Jede Spur zahlt genau das, was sie an Risiko kostet.'] },
@@ -119,7 +120,7 @@ const ctx = {
   frei: () => sichtbar(),
   /** Schickt einen Zug an den Server. Bis fertig() oder zeigeGeld() bleibt der neue Kontostand verdeckt. */
   async zug(aktion, daten, abzug = 0) {
-    if (Number.isNaN(abzug)) { ctx.meldung('Gib einen Einsatz in Euro ein, zum Beispiel 50.'); return null; }
+    if (Number.isNaN(abzug)) { auto = null; ctx.meldung('Gib einen Einsatz in Euro ein, zum Beispiel 50.'); return null; }
     if (abzug > sichtbar()) abzug = 0;
     halt = true; offeneZuege++; unterwegs += abzug;
     if (abzug) { const el = $('#geld'); el.dataset.lauf = ''; el.textContent = geld(gezeigt = sichtbar()); }
@@ -129,7 +130,7 @@ const ctx = {
     } catch (e) {
       offeneZuege--; unterwegs -= abzug;
       if (e.status === 401) { abgemeldet(); return null; }
-      zeigeGeld(); ctx.meldung(e.message);
+      auto = null; zeigeGeld(); ctx.meldung(e.message);
       if (e.status === 0 || e.status === 500) holeStand();
       return null;
     }
@@ -145,7 +146,7 @@ const ctx = {
   },
   ehre() { if (neueErfolge.length) ehre(neueErfolge.splice(0)); aufstieg(); if (neuGeschafft.length) { const t = neuGeschafft.splice(0); setTimeout(() => { if (ich) croupier(wahl('fertig'), `Aufgabe geschafft: ${t[0]}`, 'plus'); }, 2600); } },
   fertig(r, titel) {
-    zeigeGeld();
+    zeigeGeld(); runde++;
     const n = r.netto, vorher = ich.bal - n;
     let art, ton_ = 'verlust';
     if (n < 0) {
@@ -156,7 +157,7 @@ const ctx = {
     ton[ton_]();
     ctx.sage(art, html`${titel} <em>${plus(n)}</em>`, r);
     ctx.blitz(n);
-    if (art === 'jackpot') regen();
+    if (art === 'jackpot') { regen(); auto = null; }
     ctx.ehre(); bilanz();
   },
   /** Lässt den Betrag über der Bühne aufleuchten. */
@@ -168,12 +169,74 @@ const ctx = {
     if (n > 0) { const el = bau(html`<output class="betrag">${plus(n)}</output>`); b.append(el); setTimeout(() => el.remove(), 2200); }
   },
   bilanz: () => bilanz(),
+  /** Alle anderen Spieler, wer gerade online ist zuerst. */
+  async spieler() { await holeTafel(); const da = new Set(tafelDaten?.da); return (tafelDaten?.jetzt || []).filter((p) => p.id !== ich?.id).map((p) => ({ ...p, da: da.has(p.id) })).sort((a, b) => b.da - a.da); },
   regen: () => regen(),
 };
 const neueErfolge = [];
 
 const neuGeschafft = [];
 function geschafft(alt, neu) { if (alt.tag !== neu.tag) return; aufgaben(neu.tag).forEach((a, i) => { if (alt.n[i] < a.ziel && neu.n[i] >= a.ziel) neuGeschafft.push(a.text); }); }
+
+/* ---------- Autospiel ---------- */
+const AUTO = new Set(['slot', 'slot5', 'vulkan', 'wuerfel', 'baccarat', 'kiste', 'upgrade', 'megarad']);
+let auto = null, runde = 0;
+/** Drückt den großen Knopf immer wieder, bis jemand stoppt, das Geld nicht reicht oder etwas Großes fällt. */
+function autospiel(el) {
+  const h = $('.pult .haupt', el), b = bau(html`<button class="leise autoknopf" aria-pressed="false">Autospiel</button>`);
+  if (!h) return;
+  h.after(b);
+  b.onclick = async () => {
+    if (auto) { auto = null; return; }
+    const ich_ = (auto = {}), da = () => auto === ich_ && b.isConnected; let n = 0;
+    b.setAttribute('aria-pressed', true); b.textContent = 'Autospiel stoppen';
+    while (da()) {
+      if (h.disabled || document.hidden) { await new Promise((ok) => setTimeout(ok, 120)); continue; }
+      const vor = runde; h.click();
+      for (let i = 0; da() && runde === vor && i < 500; i++) await new Promise((ok) => setTimeout(ok, 120));
+      if (runde === vor) break;
+      if (da()) b.textContent = `Autospiel stoppen (${++n})`;
+      await new Promise((ok) => setTimeout(ok, dauer(900)));
+    }
+    if (auto === ich_) auto = null;
+    b.setAttribute('aria-pressed', false); b.textContent = 'Autospiel';
+  };
+}
+
+/* ---------- Andere Spieler: Duelle und Sticheleien ---------- */
+const gemeldet = new Set();
+function zettel(titel, text, ziel, bildname) {
+  const el = bau(html`<a class="ehrung zettel" href="${ziel}">${bild(bildname)}<span><small>${titel}</small>${text}</span></a>`);
+  $('.zettel')?.remove(); document.body.append(el); ton.gewinn();
+  setTimeout(() => { el.classList.add('weg'); setTimeout(() => el.remove(), 400); }, 6500);
+}
+/** Meldet neue Forderungen und Sprüche von anderen genau einmal. */
+function post() {
+  const d = ich.duelle.find((x) => x.fuerMich && !gemeldet.has(x.von + x.t));
+  if (d) { gemeldet.add(d.von + d.t); if (seite !== 'duell') zettel(`${d.name} fordert dich heraus`, html`<b>Duell um ${geld(d.bet)}</b>Annehmen oder kneifen?`, '#duell', 'spiel/duell'); }
+  if (ich.stiche.length) {
+    const l = ich.stiche; ich.stiche = []; api.ruf('spiel', { aktion: 'stiche.weg' }).catch(() => {});
+    l.slice(-3).forEach((x, i) => setTimeout(() => { if (ich && STICHEL[x.i]) croupier(STICHEL[x.i], `${x.v} stichelt`, 'stich'); }, i * 4700));
+  }
+}
+function spielerKarte(id) {
+  const p = tafelDaten?.jetzt.find((x) => x.id === id), w = tafelDaten?.woche.find((x) => x.id === id);
+  if (!p || id === ich.id) return;
+  const da = tafelDaten.da?.includes(id);
+  const d = bau(html`<dialog class="spielerkarte"><header><span class="avatar" aria-hidden="true">${p.name[0].toUpperCase()}</span><div><h2>${p.name}</h2><p>${titel(p.stufe)}, Level ${p.stufe}${da ? html`<em>online</em>` : ''}</p></div></header>
+    <dl><div><dt>Vermögen</dt><dd>${geld(p.v)}</dd></div><div><dt>Diese Woche</dt><dd class="${w.v < 0 ? 'minus' : w.v ? 'plus' : ''}">${plus(w.v)}</dd></div></dl>
+    <a class="knopf haupt" href="#duell">Zum Duell fordern</a><h3>Sticheln</h3><ul>${STICHEL.map((t, i) => html`<li><button data-i="${i}">${t}</button></li>`)}</ul><button class="leise" data-zu>Schließen</button></dialog>`);
+  document.body.append(d); d.onclose = () => d.remove();
+  d.onclick = async (e) => {
+    if (e.target === d || e.target.closest('[data-zu]')) return d.close();
+    if (e.target.closest('a')) { ctx.gegen = id; d.close(); return; }
+    const b = e.target.closest('[data-i]'); if (!b) return;
+    d.close();
+    try { await api.ruf('spiel', { aktion: 'stichel', daten: { an: id, i: +b.dataset.i } }); ton.chip(); croupier(da ? wahl('stichda') : wahl('stichweg'), `An ${p.name} geschickt`, 'hinweis'); } catch (x) { ctx.meldung(x.message); }
+  };
+  d.showModal();
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-spieler]'); if (b && ich) spielerKarte(b.dataset.spieler); });
 
 /* ---------- Level ---------- */
 let level = 0;
@@ -229,13 +292,13 @@ function kopfzeile() {
 async function zeigeSeite() {
   if (!ich) return;
   const nr = ++aufbau;
-  spiel?.ende?.(); spiel = null; rad?.ende(); rad = null; clearInterval(uhr); tauen(); tauen = () => {};
+  auto = null; spiel?.ende?.(); spiel = null; rad?.ende(); rad = null; clearInterval(uhr); tauen(); tauen = () => {};
   verdeckt = 0;
   if (halt) zeigeGeld();
   seite = location.hash.slice(1);
   haupt.innerHTML = ''; haupt.onclick = null; rufer.innerHTML = '';
   $$('[data-nav]').forEach((a) => (a.dataset.nav === (SPIELE[seite] ? '' : seite) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
-  scrollTo(0, 0);
+  scrollTo(0, 0); $('.zettel')?.remove();
   const s = SPIELE[seite];
   document.title = s ? `${s.t} · Casino Zero` : 'Casino Zero';
   document.body.classList.toggle('imspiel', !!s);
@@ -248,7 +311,7 @@ async function zeigeSeite() {
     <section class="meine"><h2>Deine Bilanz</h2><div></div></section></div>
     <section class="mehr"><h2>Weiter spielen</h2><div class="streifen">${Object.keys(SPIELE).filter((k) => k !== seite).sort((x, y) => (SPIELE[y].g === s.g) - (SPIELE[x].g === s.g)).slice(0, 9).map((k) => kachel(k))}</div></section></div>`);
   haupt.append(el); bilanz();
-  spiel = mod.default($('.tischplatz', el), ctx) || {}; gemeckert = 0; wach();
+  spiel = mod.default($('.tischplatz', el), ctx) || {}; gemeckert = 0; wach(); if (AUTO.has(seite)) autospiel(el);
 }
 /** Eigene Zahlen zum offenen Spiel. */
 function bilanz() {
@@ -338,7 +401,7 @@ async function holeTafel() {
   if (ol) ol.innerHTML = zeilen(tafelDaten.jetzt.slice(0, 6));
   if (seite === 'rangliste' && $('.rangliste')) malTafel();
 }
-const zeilen = (l, plusZeichen, tun) => { const max = Math.max(1, ...l.map((p) => Math.abs(p.v))); return l.map((p, i) => html`<li class="${p.id === ich.id ? 'ich' : ''}" style="--w:${((Math.abs(p.v) / max) * 100).toFixed(1)}%"><span class="platz p${i + 1}">${i + 1}</span><span class="name">${p.name}${p.stufe ? html`<small>${titel(p.stufe)}, Level ${p.stufe}</small>` : ''}</span><b class="${plusZeichen ? (p.v < 0 ? 'minus' : p.v ? 'plus' : '') : ''}">${plusZeichen ? plus(p.v) : geld(p.v)}</b>${tun ? tun(p) : ''}</li>`).join(''); };
+const zeilen = (l, plusZeichen, tun) => { const max = Math.max(1, ...l.map((p) => Math.abs(p.v))); return l.map((p, i) => html`<li class="${p.id === ich.id ? 'ich' : ''}" style="--w:${((Math.abs(p.v) / max) * 100).toFixed(1)}%"><span class="platz p${i + 1}">${i + 1}</span><span class="name"><span>${p.name}${tafelDaten?.da?.includes(p.id) ? html`<i class="da" title="Online"></i>` : ''}</span>${p.stufe ? html`<small>${titel(p.stufe)}, Level ${p.stufe}</small>` : ''}</span><b class="${plusZeichen ? (p.v < 0 ? 'minus' : p.v ? 'plus' : '') : ''}">${plusZeichen ? plus(p.v) : geld(p.v)}</b>${tun ? tun(p) : p.id !== ich.id && tafelDaten?.jetzt.some((x) => x.id === p.id) ? html`<button class="mehrvon" data-spieler="${p.id}" aria-label="${p.name} ansehen"></button>` : ''}</li>`).join(''); };
 
 /* ---------- Lexikon ---------- */
 let lexKiste = 'hinterhof';
@@ -396,6 +459,7 @@ function designSeite() {
   haupt.append(bau(html`<div class="design"><header><h1>Dein Casino</h1><p class="gross">Stell es dir ein, wie du willst. Gilt nur für dich, auf allen deinen Geräten.</p></header>
     <section><h2>Farben</h2><div class="themen" role="radiogroup" aria-label="Farben" data-k="thema">${Object.entries(THEMEN).map(([w, [n, bg, ton, text, akzent, b]]) => html`<button role="radio" data-w="${w}" style="--v:${akzent || '#ff3b52'}"><span class="vorschau" style="--v0:${bg};--v1:${w === 'tag' ? '#fff' : `color-mix(in srgb, ${ton} 16%, ${bg})`};--v2:${text};--v3:${b}"><i></i><i></i></span><span>${n}</span></button>`)}</div></section>
     <section><h2>Feinheiten</h2><div class="regler4">${wahl_('kontrast', KONTRAST)}${wahl_('leuchten', LEUCHTEN)}${wahl_('ecken', ECKEN)}${wahl_('schrift', SCHRIFT)}</div></section>
+    <section><h2>Ton</h2><div class="regler tonregler"><label for="laut"><span>Lautstärke: <output>${Math.round(ton.laut * 100)} %</output></span></label><input type="range" id="laut" min="5" max="100" value="${Math.round(ton.laut * 100)}"><p class="info">Gilt nur auf diesem Gerät.</p></div></section>
     <section><h2>Kartenrücken</h2><div class="rueckenwahl" role="radiogroup" aria-label="Kartenrücken" data-k="ruecken">${Object.entries(RUECKEN).map(([w, [n, f]]) => html`<button role="radio" data-w="${w}" aria-label="${n}"><img src="${rueckenBild(f)}" alt=""></button>`)}</div></section>
     <div><button class="leise" id="standard">Alles zurücksetzen</button></div></div>`));
   const zeige = () => $$('.design [data-w]').forEach((b) => b.setAttribute('aria-checked', design[b.closest('[data-k]').dataset.k] === b.dataset.w));
@@ -404,6 +468,8 @@ function designSeite() {
     sendeDesign = setTimeout(() => api.ruf('design', d).catch((e) => ctx.meldung(e.message)), 400);
   };
   $('.design').onclick = (e) => { const b = e.target.closest('[data-w]'); if (b) setze({ ...design, [b.closest('[data-k]').dataset.k]: b.dataset.w }); };
+  $('#laut').oninput = (e) => { ton.stelle(e.target.value / 100); $('.tonregler output').textContent = `${e.target.value} %`; };
+  $('#laut').onchange = () => { if (!ton.an) $('#ton').click(); ton.gewinn(); };
   $('#standard').onclick = () => setze({ ...STANDARD });
   zeige();
 }
@@ -436,6 +502,7 @@ function profil() {
     ${ich.chef && !api.probe ? html`<section class="chef"><h2>Spieler verwalten</h2><p>Du bist der Chef, deshalb siehst nur du das hier.</p><ol class="liste"></ol></section>` : ''}
     ${api.probe ? '' : html`<div class="zwei"><form id="pw"><h2>Passwort ändern</h2><label>Altes Passwort<input type="password" name="alt" autocomplete="current-password" required></label><label>Neues Passwort<input type="password" name="neu" autocomplete="new-password" minlength="6" required></label><button class="leise">Passwort ändern</button></form>
     <section><h2>Als App installieren</h2><p><b>Windows:</b> In Chrome oder Edge oben rechts im Menü auf „Installieren“ klicken.</p><p><b>iPhone:</b> In Safari auf Teilen, dann „Zum Home-Bildschirm“.</p><p><b>Android:</b> In Chrome im Menü „App installieren“.</p></section></div>
+    <label class="schalter"><input type="checkbox" id="ruhe" ${roh(ich.ruhe ? 'checked' : '')}><i></i><span><b>Ohren zuhalten</b>Andere können dir dann keine Sticheleien schicken.</span></label>
     <div class="abschied"><button class="leise" id="raus">Abmelden</button><button class="leise gefahr" id="weg">Konto löschen</button></div>`}</div>`));
   if (api.probe) return;
   $('#raus').onclick = async () => { try { await api.ruf('logout', {}); } finally { abgemeldet(); croupier(wahl('tschuess'), '', 'hinweis'); } };
@@ -444,6 +511,7 @@ function profil() {
     e.preventDefault();
     try { await api.ruf('passwort', Object.fromEntries(new FormData(e.target))); e.target.reset(); live(); croupier('Passwort geändert. Deine anderen Geräte sind abgemeldet.', '', 'hinweis'); } catch (x) { croupier(x.message, '', 'hinweis'); }
   };
+  $('#ruhe').onchange = async (e) => { const an = e.target.checked; try { ich.ruhe = (await api.ruf('spiel', { aktion: 'ruhe', daten: { an } })).ich.ruhe; } catch (x) { e.target.checked = !an; ctx.meldung(x.message); } };
   if (ich.chef) chefListe();
 }
 /** Konto endgültig löschen: nur mit Passwort. */
@@ -514,11 +582,17 @@ function live() {
   liveAus?.();
   liveAus = api.live((m) => {
     if (m.raus) return abgemeldet();
-    if (m.ich) neuerStand(m.ich, true);
+    if (m.duell && ich) {
+      if (m.duell.erfolge) neueErfolge.push(...m.duell.erfolge);
+      if (seite === 'duell' && spiel?.frei) { halt = true; neuerStand(m.ich, true); return spiel.duell(m.duell); }
+      const { netto, gegner } = m.duell; zettel(netto > 0 ? 'Duell gewonnen' : 'Duell verloren', html`<b class="${netto > 0 ? 'plus' : 'minus'}">${plus(netto)}</b>${netto > 0 ? `${gegner} hat angenommen und verloren.` : `${gegner} hat angenommen und gewonnen.`}`, '#duell', 'spiel/duell');
+    }
+    if (m.ich) { neuerStand(m.ich, true); post(); }
+    if (m.duelle && ich) { ich.duelle = m.duelle; post(); if (seite === 'duell') spiel?.neu?.(); }
     if (m.feed) { feed = m.feed; zeigeFunk(); if (seite === '' || seite === 'rangliste') holeTafel(); }
   }, holeStand);
 }
-function rein(a) { ich = ctx.ich = a; level = stufe(a); nimmDesign(a.design); halt = false; kopfzeile(); live(); zeigeSeite(); }
+function rein(a) { ich = ctx.ich = a; level = stufe(a); nimmDesign(a.design); halt = false; kopfzeile(); live(); zeigeSeite(); setTimeout(() => { if (ich) post(); }, 5200); }
 
 addEventListener('hashchange', zeigeSeite);
 // Leertaste löst den großen Knopf aus, wenn gerade nichts anderes ausgewählt ist.

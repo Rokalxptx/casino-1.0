@@ -1,5 +1,7 @@
 // Kleine Helfer für die Oberfläche.
 import { kartenBild } from './karten.js';
+import { ton } from './ton.js';
+export { ton };
 export const $ = (s, el = document) => el.querySelector(s);
 export const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -34,6 +36,7 @@ const NAME = ['Kreuz', 'Karo', 'Herz', 'Pik'];
 export const kartenName = (k) => `${NAME[Math.floor(k / 13)]} ${RANG[k % 13]}`;
 /** neu: fliegt aus dem Schlitten auf den Tisch und dreht sich um. i verzögert, damit Karten nacheinander kommen. */
 export function karte(k, { neu = false, i = 0, dreh = false } = {}) {
+  if (neu) ton.karte(i * 0.14);
   return html`<div class="karte ${k == null ? 'zu' : ''} ${neu ? 'neu' : ''} ${dreh ? 'dreh' : ''}" style="--i:${i}" role="img" aria-label="${k == null ? 'Verdeckte Karte' : kartenName(k)}"><div><img src="${kartenBild(null)}" alt="" class="hinten">${k == null ? '' : html`<img src="${kartenBild(k)}" alt="" class="vorn">`}</div></div>`;
 }
 export const bild = (n, alt = '', art = '') => html`<img src="bilder/${n}.webp" alt="${alt}" class="${art}" loading="lazy" decoding="async" draggable="false">`;
@@ -57,31 +60,6 @@ export function flaeche(cv, beiGroesse) {
   o.observe(cv); m.ende = () => o.disconnect();
   return m;
 }
-
-/* ---------- Töne ---------- */
-let ac;
-export const ton = {
-  an: merke('ton') !== 'aus',
-  schalte() { this.an = !this.an; merke('ton', this.an ? 'an' : 'aus'); },
-  spiel(noten, typ = 'triangle', laut = 0.07) {
-    if (!this.an) return;
-    try {
-      ac ||= new AudioContext();
-      if (ac.state === 'suspended') ac.resume();
-      for (const [hz, t, d] of noten) {
-        const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + t;
-        o.type = typ; o.frequency.value = hz;
-        g.gain.setValueAtTime(laut, s); g.gain.exponentialRampToValueAtTime(0.0001, s + d);
-        o.connect(g).connect(ac.destination); o.start(s); o.stop(s + d);
-      }
-    } catch { /* ohne Ton geht es auch */ }
-  },
-  chip() { this.spiel([[1900, 0, 0.04], [2500, 0.03, 0.05]], 'square', 0.02); },
-  tick() { this.spiel([[900, 0, 0.03]], 'square', 0.02); },
-  gewinn() { this.spiel([[523, 0, 0.15], [659, 0.09, 0.15], [784, 0.18, 0.3]]); },
-  gross() { this.spiel([[523, 0, 0.15], [659, 0.08, 0.15], [784, 0.16, 0.15], [1047, 0.24, 0.5], [1319, 0.34, 0.6]]); },
-  verlust() { this.spiel([[220, 0, 0.2], [165, 0.14, 0.35]], 'sawtooth', 0.035); },
-};
 
 /* ---------- Einsatzfeld ---------- */
 export function einsatzFeld(ctx) {

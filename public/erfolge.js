@@ -12,7 +12,7 @@ export const ERFOLGE = {
   stamm: E('Stammgast', 'Spiel 100 Runden', 'spiel/blackjack', (p) => runden(p) >= 100),
   inventar: E('Teil vom Inventar', 'Spiel 1.000 Runden', 'spiel/slot', (p) => runden(p) >= 1000),
   suechtig: E('Frische Luft wäre auch was', 'Spiel 10.000 Runden', 'spiel/plinko', (p) => runden(p) >= 10000),
-  tourist: E('Einmal alles bitte', 'Spiel jedes der 26 Spiele', 'spiel/wuerfel', (p) => Object.keys(p.stats).length >= 26),
+  tourist: E('Einmal alles bitte', 'Spiel jedes der 27 Spiele', 'spiel/wuerfel', (p) => Object.keys(p.stats).length >= 27),
   gewinn10: E('Fünfstellig', 'Gewinn 10.000 € in einer Runde', 'spiel/holdem', (p, r) => r.netto >= 10_000_00),
   gewinn100: E('Kleiner Porsche', 'Gewinn 100.000 € in einer Runde', 'spiel/baccarat', (p, r) => r.netto >= 100_000_00),
   gewinn1m: E('Die Bank weint', 'Gewinn 1.000.000 € in einer Runde', 'spiel/rad', (p, r) => r.netto >= 1_000_000_00),

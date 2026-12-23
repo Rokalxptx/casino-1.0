@@ -122,7 +122,7 @@ export default function (el, ctx) {
     const T = 0.62, treff = 1.0 - a.lang / 2 - 0.3, v = 34; Object.assign(a, { spur: ziel, jagd: true, v, z: treff - v * (T + 0.06) }); a.g.visible = true; a.g.position.x = xVon(ziel);
     ton.spiel([[390, 0.1, 0.45], [490, 0.1, 0.45]], 'square', 0.05);
     const l = huepfe(ziel, T); starte(); await l; if (weg) return;
-    ton.spiel([[70, 0, 0.35], [110, 0, 0.2], [1700, 0.02, 0.16], [1300, 0.12, 0.2]], 'sawtooth', 0.09);
+    ton.knall(0.6);
     const r = platz.getBoundingClientRect(), bu = $('.buehne', el), v3 = huhn.position.clone(); v3.y = 1; v3.project(b.kamera); const o = bu.getBoundingClientRect(); f.federn(r.left - o.left + (v3.x * 0.5 + 0.5) * r.width, r.top - o.top + (-v3.y * 0.5 + 0.5) * r.height, 60);
     bu.classList.remove('beben'); void bu.offsetWidth; bu.classList.add('beben');
     await new Promise((ok) => { let t = 0; const x0 = huhn.position.x; huhnAufgabe = (dt) => { t += dt; const u = klemme(t / 1.25), y = 9 * t - 13.5 * t * t; huhn.position.set(x0 + 1.1 * u, Math.max(0.06, y + 0.2), 1 + 2.4 * u); huhn.rotation.set(t * 11 * (u < 1 ? 1 : 0), Math.PI / 2 + t * 8, 0); if (u >= 1) { huhn.rotation.set(0, 0.6, 0); huhn.scale.set(1.25, 0.1, 1.25); huhn.position.y = 0.02; ok(); return false; } return true; }; });

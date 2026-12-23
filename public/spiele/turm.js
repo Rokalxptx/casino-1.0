@@ -21,7 +21,7 @@ export default function (el, ctx) {
     $('.info', el).textContent = r ? (n ? `${n} von ${TURM_HOCH} Etagen, nächste zahlt ${kurz(mult(s, n + 1))}` : 'Wähle ein Feld auf der untersten Etage.') : `${f - x} von ${f} Feldern je Etage sind sicher. Ganz oben gibt es ${kurz(mult(stufe, TURM_HOCH))}.`;
     knopf.textContent = !r ? 'Aufstieg starten' : n ? `${geld(Math.floor(r.bet * mult(s, n)))} mitnehmen` : 'Wähle ein Feld'; knopf.disabled = warten || (!!r && !n);
   }
-  const schluss = (r) => { ende = r; zeige(); if (r.boom) { bauwerk.classList.remove('beben'); void bauwerk.offsetWidth; bauwerk.classList.add('beben'); ton.spiel([[90, 0, 0.5], [60, 0.05, 0.6]], 'sawtooth', 0.09); } ctx.fertig(r, r.boom ? `Absturz auf Etage ${r.weg.length}` : `${kurz(mult(r.stufe, r.weg.length))} nach ${r.weg.length} Etagen`); };
+  const schluss = (r) => { ende = r; zeige(); if (r.boom) { bauwerk.classList.remove('beben'); void bauwerk.offsetWidth; bauwerk.classList.add('beben'); ton.knall(0.7); } ctx.fertig(r, r.boom ? `Absturz auf Etage ${r.weg.length}` : `${kurz(mult(r.stufe, r.weg.length))} nach ${r.weg.length} Etagen`); };
   $('.wahl', el).onclick = (ev) => { const b = ev.target.closest('button'); if (b) { stufe = b.dataset.s; ende = null; merke('turm', stufe); ton.chip(); zeige(); } };
   knopf.onclick = async () => {
     if (warten) return; warten = true;

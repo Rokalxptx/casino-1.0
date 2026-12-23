@@ -30,7 +30,7 @@ export default function (el, ctx) {
   }
   function schluss(r) {
     ende = r; zeige();
-    if (r.boom != null) { brett.classList.remove('beben'); void brett.offsetWidth; brett.classList.add('beben'); ton.spiel([[95, 0, 0.6], [62, 0.03, 0.8]], 'sawtooth', 0.1); }
+    if (r.boom != null) { brett.classList.remove('beben'); void brett.offsetWidth; brett.classList.add('beben'); ton.knall(); }
     ctx.fertig(r, r.boom != null ? 'Bumm' : `${komma(mult(r.lage.length, r.offen.length))}× Einsatz`);
   }
   knopf.onclick = async () => {

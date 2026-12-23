@@ -2,7 +2,7 @@
 
 Casino mit Spielgeld für mehrere Spieler: echte Wahrscheinlichkeiten, Hausvorteil 0. Läuft im Browser auf Windows und Handy, alle Geräte sind live synchron.
 
-26 Spiele: Elfmeter, Vulkan, Hühnerstraße, Kisten-Battle, Mega-Rad, Upgrader, Roulette, Blackjack, Texas Hold’em, Baccarat, Sic Bo, Video Poker, Ride the Bus, Hi-Lo, zwei Automaten, Crash, Plinko, Mines, Turm, Keno, Rubbellose, Kisten mit 88 Skins, Pferderennen, Würfel und Münzwurf. Dazu ein Lexikon mit Skins und Erfolgen und 14 Designs, die jeder Spieler für sich einstellt.
+27 Spiele: Duell gegen echte Spieler, Elfmeter, Vulkan, Hühnerstraße, Kisten-Battle, Mega-Rad, Upgrader, Roulette, Blackjack, Texas Hold’em, Baccarat, Sic Bo, Video Poker, Ride the Bus, Hi-Lo, zwei Automaten, Crash, Plinko, Mines, Turm, Keno, Rubbellose, Kisten mit 88 Skins, Pferderennen, Würfel und Münzwurf. Dazu ein Lexikon mit Skins und Erfolgen und 14 Designs, die jeder Spieler für sich einstellt.
 
 ## Regeln
 

@@ -6,14 +6,14 @@ import { randInt, randUnit, anteil, malFaktor } from './rng.js';
 export class Fehler extends Error {}
 const muss = (ok, text) => { if (!ok) throw new Fehler(text); };
 
-function einsatz(p, cent) {
+export function einsatz(p, cent) {
   muss(Number.isSafeInteger(cent) && cent >= O.MIN_BET, 'Mindesteinsatz ist 1 €.');
   muss(cent <= O.MAX_BET, 'Mehr als 1.000.000 € nimmt der Tisch nicht an.');
   muss(cent <= p.bal, 'So viel Geld hast du nicht.');
   p.bal -= cent;
 }
 /** Schließt eine Runde ab: Auszahlung buchen, Statistik führen. */
-function ende(p, spiel, gesetzt, zurueck) {
+export function ende(p, spiel, gesetzt, zurueck) {
   p.bal += zurueck;
   const s = (p.stats[spiel] ||= { n: 0, ein: 0, aus: 0 });
   s.n++; s.ein += gesetzt; s.aus += zurueck;
@@ -625,6 +625,31 @@ function geschenk(p, d, now, heute) {
   return { plus };
 }
 
+/* ---------- Duelle ---------- */
+// Ein Angebot steht im Spielerdokument, der Einsatz liegt schon auf dem Tisch. Angenommen wird es in casino.js, weil dort zwei Konten beteiligt sind.
+function duellNeu(p, d, now) {
+  muss(!p.duell, 'Du hast schon ein offenes Duell.');
+  const an = d.an == null || d.an === '' ? null : String(d.an).slice(0, 40);
+  muss(an !== p.id, 'Gegen dich selbst verlierst du auch so.');
+  einsatz(p, d.einsatz);
+  p.duell = { bet: d.einsatz, an, t: now };
+  return { offen: true };
+}
+function duellWeg(p) {
+  muss(p.duell, 'Da ist kein offenes Duell.');
+  p.bal += p.duell.bet; p.duell = null;
+  return { offen: false };
+}
+/** Findet sich niemand, springt das Haus ein. Gleiche Münze, gleiche Chance. */
+function duellHaus(p) {
+  muss(p.duell, 'Da ist kein offenes Duell.');
+  const { bet } = p.duell, sieg = randInt(2) === 0;
+  p.duell = null;
+  return { gegner: 'Das Haus', kopf: p.name, seite: sieg ? 'kopf' : 'zahl', ...ende(p, 'duell', bet, sieg ? bet * 2 : 0) };
+}
+function ruhe(p, d) { p.ruhe = !!d.an; return {}; }
+function sticheWeg(p) { p.stiche = []; return {}; }
+
 /* ---------- Glücksrad ---------- */
 function rad(p, d, now, heute) {
   if (p.radTag !== heute) { p.radTag = heute; p.radN = 0; }
@@ -654,7 +679,8 @@ export const AKTIONEN = {
   'huhn.start': huhnStart, 'huhn.lauf': huhnLauf, 'huhn.cash': huhnCash,
   'elfer.start': elferStart, 'elfer.schuss': elferSchuss, 'elfer.cash': elferCash,
   aufgabe, geschenk, rad,
+  'duell.neu': duellNeu, 'duell.weg': duellWeg, 'duell.haus': duellHaus, ruhe, 'stiche.weg': sticheWeg,
 };
 /** Geld, das gerade auf einem Tisch liegt. */
 export const imSpiel = (p) =>
-  (p.mines?.bet || 0) + (p.crash?.bet || 0) + (p.poker?.bet || 0) + (p.bus?.bet || 0) + (p.muenze?.bet || 0) + (p.holdem?.bet || 0) + (p.turm?.bet || 0) + (p.huhn?.bet || 0) + (p.elfer?.bet || 0) + (p.hilo?.bet || 0) + (p.bj ? bjGesetzt(p.bj) : 0);
+  (p.mines?.bet || 0) + (p.crash?.bet || 0) + (p.poker?.bet || 0) + (p.bus?.bet || 0) + (p.muenze?.bet || 0) + (p.holdem?.bet || 0) + (p.turm?.bet || 0) + (p.huhn?.bet || 0) + (p.elfer?.bet || 0) + (p.duell?.bet || 0) + (p.hilo?.bet || 0) + (p.bj ? bjGesetzt(p.bj) : 0);
