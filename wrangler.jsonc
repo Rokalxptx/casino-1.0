@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "casino-zero",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
+  "durable_objects": { "bindings": [{ "name": "CASINO", "class_name": "CasinoServer" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CasinoServer"] }],
+  "observability": { "enabled": true }
+}

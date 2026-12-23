@@ -1,0 +1,213 @@
+// Cloudflare-Hülle: HTTP, Anmeldung, Live-Verbindungen, Datenbank.
+import { DurableObject } from 'cloudflare:workers';
+import { Casino, Fehler, crashEnde } from './casino.js';
+
+const TAGE_30 = 30 * 86400;
+const enc = new TextEncoder();
+const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+const zufall = (n) => hex(crypto.getRandomValues(new Uint8Array(n)));
+const sha = async (s) => hex(await crypto.subtle.digest('SHA-256', enc.encode(s)));
+
+async function pwHash(pw, salt) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(salt), iterations: 100_000 }, key, 256));
+}
+function gleich(a, b) {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+
+const SICHER = {
+  'content-security-policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'same-origin',
+};
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    if (url.pathname.startsWith('/api/')) {
+      return env.CASINO.get(env.CASINO.idFromName('haus')).fetch(req);
+    }
+    const res = await env.ASSETS.fetch(req);
+    const neu = new Response(res.body, res);
+    for (const [k, v] of Object.entries(SICHER)) neu.headers.set(k, v);
+    return neu;
+  },
+};
+
+export class CasinoServer extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    const sql = ctx.storage.sql;
+    sql.exec(`CREATE TABLE IF NOT EXISTS spieler (id TEXT PRIMARY KEY, doc TEXT NOT NULL) WITHOUT ROWID`);
+    sql.exec(`CREATE TABLE IF NOT EXISTS sitzung (hash TEXT PRIMARY KEY, spieler TEXT NOT NULL, bis INTEGER NOT NULL) WITHOUT ROWID`);
+    sql.exec(`CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID`);
+    sql.exec(`DELETE FROM sitzung WHERE bis < ?`, Date.now());
+    this.sql = sql;
+    this.casino = new Casino({
+      players: () => sql.exec(`SELECT doc FROM spieler`).toArray().map((r) => JSON.parse(r.doc)),
+      save: (p) => sql.exec(`INSERT OR REPLACE INTO spieler VALUES (?, ?)`, p.id, JSON.stringify(p)),
+      remove: (id) => sql.exec(`DELETE FROM spieler WHERE id = ?`, id),
+      get: (k) => { const r = sql.exec(`SELECT v FROM meta WHERE k = ?`, k).toArray()[0]; return r && JSON.parse(r.v); },
+      set: (k, v) => sql.exec(`INSERT OR REPLACE INTO meta VALUES (?, ?)`, k, JSON.stringify(v)),
+    });
+    this.versuche = new Map();
+  }
+
+  /** Bremse: höchstens max Versuche je Schlüssel im Zeitfenster. */
+  bremse(schluessel, max, minuten) {
+    const now = Date.now();
+    if (this.versuche.size > 5000) this.versuche.clear();
+    const v = this.versuche.get(schluessel);
+    if (!v || v.bis < now) { this.versuche.set(schluessel, { n: 1, bis: now + minuten * 60e3 }); return; }
+    if (++v.n > max) throw new Fehler(`Zu viele Versuche. Warte ${Math.ceil((v.bis - now) / 60e3)} Minuten.`);
+  }
+
+  async fetch(req) {
+    try {
+      return await this.route(req);
+    } catch (e) {
+      if (e instanceof Fehler) return antwort({ fehler: e.message }, e.status || 400);
+      console.error(e);
+      return antwort({ fehler: 'Da ist auf dem Server etwas schiefgelaufen. Versuch es nochmal.' }, 500);
+    }
+  }
+
+  async route(req) {
+    const url = new URL(req.url), pfad = url.pathname.slice(5);
+    const ip = req.headers.get('cf-connecting-ip') || 'lokal';
+    const origin = req.headers.get('origin');
+    if (origin && new URL(origin).host !== url.host) return antwort({ fehler: 'Fremde Herkunft.' }, 403);
+
+    const token = /(?:^|;\s*)zero=([0-9a-f]{64})/.exec(req.headers.get('cookie') || '')?.[1];
+    const sitzung = token ? await sha(token) : null;
+    const zeile = sitzung && this.sql.exec(`SELECT spieler, bis FROM sitzung WHERE hash = ?`, sitzung).toArray()[0];
+    const ich = zeile && zeile.bis > Date.now() ? this.casino.players.get(zeile.spieler) : null;
+
+    if (req.method === 'GET') {
+      if (pfad === 'ich') return antwort({ ich: ich ? this.casino.sicht(ich, Date.now()) : null, code: !!this.env.EINLADUNGSCODE });
+      if (!ich) return antwort({ fehler: 'Bitte melde dich an.' }, 401);
+      if (pfad === 'tafel') return antwort(this.casino.tafel(Date.now()));
+      if (pfad === 'live') {
+        if (req.headers.get('upgrade') !== 'websocket') return antwort({ fehler: 'WebSocket erwartet.' }, 426);
+        const [client, server] = Object.values(new WebSocketPair());
+        this.ctx.acceptWebSocket(server, [ich.id]);
+        return new Response(null, { status: 101, webSocket: client });
+      }
+      return antwort({ fehler: 'Nicht gefunden.' }, 404);
+    }
+    if (req.method !== 'POST' || !req.headers.get('content-type')?.startsWith('application/json')) return antwort({ fehler: 'Nicht erlaubt.' }, 405);
+    const text = await req.text();
+    if (text.length > 8000) throw new Fehler('Anfrage zu groß.');
+    let d;
+    try { d = JSON.parse(text); } catch { throw new Fehler('Ungültige Anfrage.'); }
+    if (!d || typeof d !== 'object') throw new Fehler('Ungültige Anfrage.');
+
+    if (pfad === 'neu') {
+      const name = String(d.name || '').trim(), pw = String(d.pw || '');
+      if (!/^[\p{L}\p{N}_.-]{3,16}$/u.test(name)) throw new Fehler('Der Name braucht 3 bis 16 Zeichen: Buchstaben, Zahlen, Punkt, Strich.');
+      pruefePw(pw);
+      this.bremse('neu:' + ip, 10, 60);
+      if (this.env.EINLADUNGSCODE && String(d.code || '').trim() !== this.env.EINLADUNGSCODE) throw new Fehler('Der Einladungscode stimmt nicht.');
+      const salt = zufall(16), hash = await pwHash(pw, salt);
+      if (this.casino.finde(name)) throw new Fehler('Den Namen hat schon jemand.');
+      const p = this.casino.neu(zufall(8), name, { salt, hash }, Date.now());
+      this.anAlle();
+      return this.anmelden(p, url);
+    }
+    if (pfad === 'login') {
+      const name = String(d.name || '').trim(), pw = String(d.pw || '');
+      if (pw.length > 200) throw new Fehler('Name oder Passwort stimmt nicht.');
+      this.bremse(`login:${ip}`, 40, 15);
+      this.bremse(`login:${ip}:${name.toLowerCase()}`, 8, 15);
+      const p = this.casino.finde(name);
+      const hash = await pwHash(pw, p?.salt || 'niemand');
+      if (!p || !gleich(hash, p.hash)) throw new Fehler('Name oder Passwort stimmt nicht.');
+      this.versuche.delete(`login:${ip}:${name.toLowerCase()}`);
+      return this.anmelden(p, url);
+    }
+    if (!ich) return antwort({ fehler: 'Bitte melde dich an.' }, 401);
+
+    if (pfad === 'spiel') {
+      const now = Date.now();
+      const { result, laut } = this.casino.spiele(ich, String(d.aktion), d.daten, now);
+      const sicht = this.casino.sicht(ich, now);
+      this.anSpieler(ich.id, sicht);
+      if (laut) this.anAlle();
+      return antwort({ result, ich: sicht });
+    }
+    if (pfad === 'crash') {
+      // Antwortet erst, wenn die laufende Runde zu Ende ist.
+      const t0 = ich.crash?.t0;
+      if (ich.crash) await new Promise((r) => setTimeout(r, Math.max(0, crashEnde(ich.crash) - Date.now()) + 5));
+      const now = Date.now(), vorher = this.casino.feed[0];
+      const sicht = this.casino.sicht(ich, now);
+      if (this.casino.feed[0] !== vorher) this.anAlle();
+      this.anSpieler(ich.id, sicht);
+      return antwort({ result: t0 && ich.crashLetzte?.t0 === t0 ? ich.crashLetzte : null, ich: sicht });
+    }
+    if (pfad === 'logout') {
+      this.sql.exec(`DELETE FROM sitzung WHERE hash = ?`, sitzung);
+      return antwort({ ok: true }, 200, cookie('', url, 0));
+    }
+    if (pfad === 'passwort') {
+      pruefePw(String(d.neu || ''));
+      this.bremse('pw:' + ich.id, 8, 15);
+      if (!gleich(await pwHash(String(d.alt || '').slice(0, 200), ich.salt), ich.hash)) throw new Fehler('Das alte Passwort stimmt nicht.');
+      await this.setzePw(ich, String(d.neu));
+      return this.anmelden(ich, url);
+    }
+    if (pfad === 'chef') {
+      if (!ich.chef) return antwort({ fehler: 'Das darf nur der Chef.' }, 403);
+      const p = this.casino.players.get(String(d.id));
+      if (!p || p.id === ich.id) throw new Fehler('Diesen Spieler gibt es nicht.');
+      if (d.tun === 'passwort') {
+        const neu = zufall(4);
+        await this.setzePw(p, neu);
+        return antwort({ neu });
+      }
+      if (d.tun === 'loeschen') {
+        this.sql.exec(`DELETE FROM sitzung WHERE spieler = ?`, p.id);
+        this.trenne(p.id);
+        this.casino.entferne(p.id);
+        this.anAlle();
+        return antwort({ ok: true });
+      }
+    }
+    return antwort({ fehler: 'Nicht gefunden.' }, 404);
+  }
+
+  async setzePw(p, pw) {
+    const salt = zufall(16), hash = await pwHash(pw, salt);
+    p.salt = salt; p.hash = hash;
+    this.casino.store.save(p);
+    // Neues Passwort meldet alle Geräte ab.
+    this.sql.exec(`DELETE FROM sitzung WHERE spieler = ?`, p.id);
+    this.trenne(p.id);
+  }
+  async anmelden(p, url) {
+    const token = zufall(32);
+    this.sql.exec(`INSERT INTO sitzung VALUES (?, ?, ?)`, await sha(token), p.id, Date.now() + TAGE_30 * 1000);
+    return antwort({ ich: this.casino.sicht(p, Date.now()) }, 200, cookie(token, url, TAGE_30));
+  }
+
+  sende(ws, msg) { try { ws.send(JSON.stringify(msg)); } catch { /* Verbindung ist schon zu */ } }
+  anSpieler(id, ich) { for (const ws of this.ctx.getWebSockets(id)) this.sende(ws, { ich }); }
+  anAlle() { for (const ws of this.ctx.getWebSockets()) this.sende(ws, { feed: this.casino.feed }); }
+  trenne(id) { for (const ws of this.ctx.getWebSockets(id)) { try { ws.close(4001, 'abgemeldet'); } catch { /* egal */ } } }
+  webSocketMessage() { /* Der Client sendet nichts, er hört nur zu. */ }
+  webSocketClose(ws) { try { ws.close(); } catch { /* schon zu */ } }
+}
+
+function pruefePw(pw) {
+  if (pw.length < 6 || pw.length > 200) throw new Fehler('Das Passwort braucht mindestens 6 Zeichen.');
+}
+function cookie(token, url, alter) {
+  return { 'set-cookie': `zero=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${alter}${url.protocol === 'https:' ? '; Secure' : ''}` };
+}
+function antwort(daten, status = 200, kopf = {}) {
+  return new Response(JSON.stringify(daten), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...kopf } });
+}

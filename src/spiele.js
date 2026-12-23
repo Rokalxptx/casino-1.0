@@ -1,0 +1,281 @@
+// Spielregeln. Jede Funktion ändert das Spielerdokument p und gibt das Ergebnis zurück.
+import * as O from '../public/odds.js';
+import { randInt, randUnit, anteil, malFaktor } from './rng.js';
+
+export class Fehler extends Error {}
+const muss = (ok, text) => { if (!ok) throw new Fehler(text); };
+
+function einsatz(p, cent) {
+  muss(Number.isSafeInteger(cent) && cent >= O.MIN_BET, 'Mindesteinsatz ist 1 €.');
+  muss(cent <= O.MAX_BET, 'Mehr als 1.000.000 € nimmt der Tisch nicht an.');
+  muss(cent <= p.bal, 'So viel Geld hast du nicht.');
+  p.bal -= cent;
+}
+/** Schließt eine Runde ab: Auszahlung buchen, Statistik führen. */
+function ende(p, spiel, gesetzt, zurueck) {
+  p.bal += zurueck;
+  const s = (p.stats[spiel] ||= { n: 0, ein: 0, aus: 0 });
+  s.n++; s.ein += gesetzt; s.aus += zurueck;
+  p.best = Math.max(p.best || 0, zurueck - gesetzt);
+  p.serie = zurueck >= gesetzt ? (zurueck === gesetzt ? p.serie || 0 : 0) : (p.serie || 0) + 1;
+  return { fertig: true, spiel, gesetzt, zurueck, netto: zurueck - gesetzt, serie: p.serie };
+}
+
+/* ---------- Roulette ---------- */
+function roulette(p, d) {
+  const wetten = Object.entries(d.wetten || {});
+  muss(wetten.length > 0 && wetten.length <= 49, 'Setz erst etwas auf den Tisch.');
+  let summe = 0;
+  for (const [k, c] of wetten) {
+    muss(Object.hasOwn(O.ROULETTE, k) && Number.isSafeInteger(c) && c >= O.MIN_BET && c <= O.MAX_BET, 'Ungültiger Einsatz.');
+    summe += c;
+  }
+  einsatz(p, summe);
+  const zahl = randInt(37);
+  let zurueck = 0;
+  const treffer = [];
+  for (const [k, c] of wetten) {
+    if (!O.ROULETTE[k].includes(zahl)) continue;
+    zurueck += anteil(c, ...O.roulettePays(k));
+    treffer.push(k);
+  }
+  p.kugel = [zahl, ...(p.kugel || [])].slice(0, 14);
+  return { zahl, treffer, ...ende(p, 'roulette', summe, zurueck) };
+}
+
+/* ---------- Spielautomat ---------- */
+function slot(p, d) {
+  einsatz(p, d.einsatz);
+  const stopps = [randInt(20), randInt(20), randInt(20)];
+  const [a, b, c] = stopps.map((s) => O.WALZE[s]);
+  const mult = O.slotPays(a, b, c);
+  return { stopps, mult, ...ende(p, 'slot', d.einsatz, d.einsatz * mult) };
+}
+
+/* ---------- Plinko ---------- */
+function plinko(p, d) {
+  muss(Object.hasOwn(O.PLINKO, d.risiko), 'Unbekannte Risikostufe.');
+  einsatz(p, d.einsatz);
+  const weg = Array.from({ length: 12 }, () => randInt(2));
+  const fach = weg.reduce((a, b) => a + b, 0);
+  const m = O.PLINKO[d.risiko][fach];
+  return { weg, fach, mult: m / 10, ...ende(p, 'plinko', d.einsatz, anteil(d.einsatz, m, 10)) };
+}
+
+/* ---------- Karten ---------- */
+/** Zieht aus einem frisch gemischten Schlitten; used merkt sich die gezogenen Karten. */
+function ziehe(used, decks) {
+  let k;
+  do k = randInt(52 * decks); while (used.includes(k));
+  used.push(k);
+  return k % 52;
+}
+
+/* ---------- Baccarat (Punto Banco, 8 Decks) ---------- */
+function baccarat(p, d) {
+  muss(Object.hasOwn(O.BACCARAT, d.auf), 'Wähle Spieler, Bank oder Unentschieden.');
+  einsatz(p, d.einsatz);
+  const used = [];
+  const w = (k) => { const r = O.rang(k); return r === 12 ? 1 : r >= 8 ? 0 : r + 2; };
+  const s = (h) => h.reduce((a, k) => a + w(k), 0) % 10;
+  const S = [], B = [];
+  S.push(ziehe(used, 8)); B.push(ziehe(used, 8)); S.push(ziehe(used, 8)); B.push(ziehe(used, 8));
+  if (s(S) < 8 && s(B) < 8) {
+    let dritte = null;
+    if (s(S) <= 5) { S.push(ziehe(used, 8)); dritte = w(S[2]); }
+    const b = s(B);
+    const zieht = dritte === null ? b <= 5
+      : b <= 2 || (b === 3 && dritte !== 8) || (b === 4 && dritte >= 2 && dritte <= 7)
+        || (b === 5 && dritte >= 4 && dritte <= 7) || (b === 6 && (dritte === 6 || dritte === 7));
+    if (zieht) B.push(ziehe(used, 8));
+  }
+  const ps = s(S), bs = s(B);
+  const sieger = ps > bs ? 'spieler' : bs > ps ? 'bank' : 'gleich';
+  let zurueck = 0;
+  if (sieger === d.auf) zurueck = anteil(d.einsatz, ...O.BACCARAT[d.auf].pays);
+  else if (sieger === 'gleich') zurueck = d.einsatz;
+  return { S, B, ps, bs, sieger, ...ende(p, 'baccarat', d.einsatz, zurueck) };
+}
+
+/* ---------- Mines ---------- */
+function minesStart(p, d) {
+  muss(!p.mines, 'Es läuft schon eine Runde.');
+  muss(Number.isInteger(d.minen) && d.minen >= 1 && d.minen <= 24, 'Wähle 1 bis 24 Minen.');
+  einsatz(p, d.einsatz);
+  const m = new Set();
+  while (m.size < d.minen) m.add(randInt(25));
+  p.mines = { bet: d.einsatz, lage: [...m], offen: [] };
+  return {};
+}
+function minesAuf(p, d) {
+  const r = p.mines;
+  muss(r, 'Starte erst eine Runde.');
+  muss(Number.isInteger(d.feld) && d.feld >= 0 && d.feld < 25 && !r.offen.includes(d.feld), 'Dieses Feld geht nicht.');
+  if (r.lage.includes(d.feld)) {
+    p.mines = null;
+    return { boom: d.feld, lage: r.lage, offen: r.offen, ...ende(p, 'mines', r.bet, 0) };
+  }
+  r.offen.push(d.feld);
+  if (r.offen.length === 25 - r.lage.length) return minesCash(p);
+  return { sicher: d.feld };
+}
+function minesCash(p) {
+  const r = p.mines;
+  muss(r && r.offen.length, 'Decke erst ein Feld auf.');
+  p.mines = null;
+  return { lage: r.lage, offen: r.offen, ...ende(p, 'mines', r.bet, anteil(r.bet, ...O.minesPays(r.lage.length, r.offen.length))) };
+}
+
+/* ---------- Crash ---------- */
+function crashStart(p, d, now) {
+  muss(!p.crash, 'Es läuft schon eine Runde.');
+  let auto = null;
+  if (d.auto != null) {
+    auto = Number(d.auto);
+    muss(auto >= 1.01 && auto <= O.CRASH_MAX, 'Auto-Ausstieg zwischen 1,01x und 10.000x.');
+  }
+  einsatz(p, d.einsatz);
+  p.crash = { bet: d.einsatz, t0: now, punkt: 1 / randUnit(), auto };
+  return {};
+}
+/** Wann endet die laufende Runde von selbst? */
+export function crashEnde(r) {
+  return r.t0 + O.crashMs(Math.min(r.punkt, r.auto || O.CRASH_MAX, O.CRASH_MAX));
+}
+export function crashPruefen(p, now) {
+  const r = p.crash;
+  if (!r || now < crashEnde(r)) return null;
+  const ziel = r.auto || O.CRASH_MAX;
+  return crashFertig(p, r.punkt >= ziel ? ziel : null);
+}
+function crashFertig(p, mult) {
+  const r = p.crash;
+  p.crash = null;
+  const punkt = Math.min(r.punkt, O.CRASH_MAX);
+  p.crashs = [Math.floor(punkt * 100) / 100, ...(p.crashs || [])].slice(0, 12);
+  return p.crashLetzte = { mult, punkt, t0: r.t0, ...ende(p, 'crash', r.bet, mult ? malFaktor(r.bet, mult) : 0) };
+}
+function crashCash(p, d, now) {
+  muss(p.crash, 'Zu spät, die Runde ist vorbei.');
+  return crashPruefen(p, now) || crashFertig(p, Math.max(1, O.crashMult(now - p.crash.t0)));
+}
+
+/* ---------- Video Poker ---------- */
+function pokerDeal(p, d) {
+  muss(!p.poker, 'Es läuft schon eine Hand.');
+  einsatz(p, d.einsatz);
+  const used = [];
+  for (let i = 0; i < 5; i++) ziehe(used, 1);
+  p.poker = { bet: d.einsatz, used };
+  return { karten: [...used] };
+}
+function pokerDraw(p, d) {
+  const r = p.poker;
+  muss(r, 'Lass dir erst Karten geben.');
+  muss(Array.isArray(d.halten) && d.halten.every((i) => Number.isInteger(i) && i >= 0 && i < 5), 'Ungültige Auswahl.');
+  const karten = r.used.slice(0, 5);
+  for (let i = 0; i < 5; i++) if (!d.halten.includes(i)) karten[i] = ziehe(r.used, 1);
+  const hand = O.pokerHand(karten);
+  p.poker = null;
+  return { karten, hand, ...ende(p, 'poker', r.bet, hand ? r.bet * O.POKER[hand][1] : 0) };
+}
+
+/* ---------- Blackjack: 6 Decks, Dealer steht auf jeder 17, BJ zahlt 3:2 ---------- */
+function bjStart(p, d) {
+  muss(!p.bj, 'Es läuft schon eine Hand.');
+  einsatz(p, d.einsatz);
+  const used = [];
+  const k = () => ziehe(used, 6);
+  const h = [k()], D = [k()];
+  h.push(k()); D.push(k());
+  p.bj = { bet: d.einsatz, used, D, i: 0, H: [{ k: h, bet: d.einsatz, zu: false }] };
+  if (O.istBJ(h) || O.istBJ(D)) return bjEnde(p);
+  return {};
+}
+const bjGesetzt = (r) => r.H.reduce((a, h) => a + h.bet, 0);
+export function bjDarf(p) {
+  const r = p.bj;
+  if (!r) return {};
+  const h = r.H[r.i];
+  const zwei = h.k.length === 2, geld = p.bal >= h.bet;
+  return {
+    doppeln: zwei && geld && !h.assSplit,
+    teilen: zwei && geld && r.H.length < 4 && O.bjWert(h.k[0]) === O.bjWert(h.k[1]) && !h.assSplit,
+  };
+}
+function bjZug(p, d) {
+  const r = p.bj;
+  muss(r, 'Setz erst, dann gibt es Karten.');
+  const h = r.H[r.i], darf = bjDarf(p);
+  if (d.zug === 'karte') {
+    h.k.push(ziehe(r.used, 6));
+    if (O.bjSumme(h.k).s >= 21) h.zu = true;
+  } else if (d.zug === 'halten') {
+    h.zu = true;
+  } else if (d.zug === 'doppeln') {
+    muss(darf.doppeln, 'Verdoppeln geht hier nicht.');
+    p.bal -= h.bet; h.bet *= 2;
+    h.k.push(ziehe(r.used, 6));
+    h.zu = true;
+  } else if (d.zug === 'teilen') {
+    muss(darf.teilen, 'Teilen geht hier nicht.');
+    p.bal -= h.bet;
+    const ass = O.rang(h.k[0]) === 12;
+    const neu = { k: [h.k.pop()], bet: h.bet, zu: false, split: true };
+    h.split = true;
+    h.k.push(ziehe(r.used, 6)); neu.k.push(ziehe(r.used, 6));
+    r.H.splice(r.i + 1, 0, neu);
+    for (const x of [h, neu]) {
+      if (ass) x.assSplit = true;
+      if (ass || O.bjSumme(x.k).s === 21) x.zu = true;
+    }
+  } else throw new Fehler('Unbekannter Zug.');
+  while (r.i < r.H.length && r.H[r.i].zu) r.i++;
+  return r.i >= r.H.length ? bjEnde(p) : {};
+}
+function bjEnde(p) {
+  const r = p.bj;
+  p.bj = null;
+  const eigenerBJ = r.H.length === 1 && !r.H[0].split && O.istBJ(r.H[0].k);
+  const lebt = r.H.some((h) => O.bjSumme(h.k).s <= 21);
+  if (lebt && !eigenerBJ) while (O.bjSumme(r.D).s < 17) r.D.push(ziehe(r.used, 6));
+  const ds = O.bjSumme(r.D).s, dBJ = O.istBJ(r.D);
+  let zurueck = 0;
+  const H = r.H.map((h) => {
+    const s = O.bjSumme(h.k).s;
+    let aus, aus$ = 0;
+    if (s > 21) aus = 'überkauft';
+    else if (eigenerBJ && !dBJ) { aus = 'blackjack'; aus$ = anteil(h.bet, 5, 2); }
+    else if (dBJ && !eigenerBJ) aus = 'verloren';
+    else if (ds > 21 || s > ds) { aus = 'gewonnen'; aus$ = h.bet * 2; }
+    else if (s === ds) { aus = 'unentschieden'; aus$ = h.bet; }
+    else aus = 'verloren';
+    zurueck += aus$;
+    return { k: h.k, bet: h.bet, aus };
+  });
+  return { D: r.D, H, ...ende(p, 'blackjack', bjGesetzt(r), zurueck) };
+}
+
+/* ---------- Glücksrad ---------- */
+function rad(p, d, now, heute) {
+  if (p.radTag !== heute) { p.radTag = heute; p.radN = 0; }
+  muss(p.radN < O.SPINS_PER_DAY, 'Für heute ist das Rad durch. Um 0 Uhr geht es weiter.');
+  p.radN++;
+  const feld = randInt(O.WHEEL.length);
+  const plus = O.WHEEL[feld] * 100;
+  p.bal += plus;
+  p.radSumme = (p.radSumme || 0) + plus;
+  return { feld, plus };
+}
+
+export const AKTIONEN = {
+  roulette, slot, plinko, baccarat,
+  'mines.start': minesStart, 'mines.auf': minesAuf, 'mines.cash': minesCash,
+  'crash.start': crashStart, 'crash.cash': crashCash,
+  'poker.deal': pokerDeal, 'poker.draw': pokerDraw,
+  'bj.start': bjStart, 'bj.zug': bjZug,
+  rad,
+};
+/** Geld, das gerade auf einem Tisch liegt. */
+export const imSpiel = (p) =>
+  (p.mines?.bet || 0) + (p.crash?.bet || 0) + (p.poker?.bet || 0) + (p.bj ? bjGesetzt(p.bj) : 0);
