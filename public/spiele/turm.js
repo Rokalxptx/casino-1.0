@@ -13,7 +13,7 @@ export default function (el, ctx) {
     const r = ctx.ich.turm, q = r || ende, s = r?.stufe || ende?.stufe || stufe, weg = q?.weg || [], [f, x] = TURM[s];
     bauwerk.innerHTML = Array.from({ length: TURM_HOCH }, (_, j) => TURM_HOCH - 1 - j).map((i) => {
       const w = weg[i], dran = r && i === weg.length, tot = w && w.fallen.includes(w.feld);
-      return html`<div class="etage ${dran ? 'dran' : ''} ${w && !tot ? 'fertig' : ''}"><b>${kurz(mult(s, i + 1))}</b><div>${Array.from({ length: f }, (_, k) => { const hier = w?.feld === k, falle = w?.fallen.includes(k); return html`<button data-f="${k}" class="${w ? (hier ? (falle ? 'boom' : 'gut') : falle ? 'falle' : '') : ''}" ${dran && !warten ? '' : html`disabled`} aria-label="Etage ${i + 1}, Feld ${k + 1}">${w && (hier || falle) ? bild(falle ? 'teil/bombe' : 'teil/gem') : ''}</button>`; })}</div></div>`;
+      return html`<div class="etage ${dran ? 'dran' : ''} ${w && !tot ? 'fertig' : ''}"><b>${kurz(mult(s, i + 1))}</b><div>${Array.from({ length: f }, (_, k) => { const hier = w?.feld === k, falle = w?.fallen.includes(k); return html`<button data-f="${k}" class="${w ? (hier ? (falle ? 'boom' : 'gut') : falle ? 'falle' : '') : ''}" ${dran && !warten ? '' : html`disabled`} aria-label="Etage ${i + 1}, Feld ${k + 1}">${w && (hier || falle) ? bild(falle ? 'teil/bombe' : i === weg.length - 1 ? 'teil/huhn' : 'teil/gem', '', !falle && i === weg.length - 1 ? 'held' : '') : ''}</button>`; })}</div></div>`;
     }).join('');
     $$('.wahl button', el).forEach((b) => { b.setAttribute('aria-checked', b.dataset.s === (r?.stufe || stufe)); b.disabled = !!r || warten; });
     e.sperre(!!r || warten);

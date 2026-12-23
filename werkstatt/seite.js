@@ -24,6 +24,8 @@ window.rendere = (bau, o = {}) => {
   for (const q of proben) d = Math.max(d, 100 + q.z + Math.max(Math.abs(q.y) / t, Math.abs(q.x) / (t * cam.aspect)) - 0) ; 
   if (proben.length) d = Math.max(...proben.map((q) => q.z + 100 + Math.max(Math.abs(q.y) / t, Math.abs(q.x) / (t * cam.aspect))));
   cam.position.copy(mitte).addScaledVector(v, d); cam.lookAt(mitte);
+  // Feste Kamera für bildfüllende Szenen
+  if (o.fest) { cam.position.set(...o.fest.pos); cam.lookAt(...o.fest.ziel); s.environmentIntensity = o.fest.hell ?? 1; l.intensity *= o.fest.hell ?? 1; s.children.forEach((k) => { if (k.isDirectionalLight && k !== l) k.intensity = 0.15; }); }
   r.setPixelRatio(1); r.setSize(w * 2, h * 2, false); r.render(s, cam);
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(r.domElement, 0, 0, w, h);
   s.traverse((m) => m.geometry?.dispose()); return c.toDataURL('image/webp', o.q ?? 0.86);
