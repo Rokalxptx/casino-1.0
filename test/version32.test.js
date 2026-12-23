@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { Casino } from '../src/casino.js';
 import { lage, wahl } from '../public/sprueche.js';
 import * as O from '../public/odds.js';
+import { DINGE, KISTENFARBE } from '../public/dinge.js';
 
 const T = Date.parse('2026-12-23T12:00:00Z');
 const neu = () => { const m = {}; const c = new Casino({ players: () => [], save() {}, remove() {}, get: (k) => m[k], set: (k, v) => { m[k] = v; } }); return [c, c.neu('a', 'Anna', {}, T)]; };
@@ -31,6 +32,14 @@ test('Mehrere Kisten auf einmal: Preis, Wert und Skins stimmen', () => {
   const [c, p] = neu(), { preis, wert } = O.KISTEN.hinterhof;
   for (const n of O.KISTEN_AUFEINMAL) { p.bal = 1e9; const { result: r } = c.spiele(p, 'kiste', { kiste: 'hinterhof', n }, T); assert.equal(r.gesetzt, preis * n); assert.equal(r.funde.length, n); assert.equal(r.zurueck, r.funde.reduce((a, [i]) => a + (preis / 100) * wert[i], 0)); assert.equal(p.bal, 1e9 - r.gesetzt + r.zurueck); assert.equal(r.ding, Math.max(...r.funde.map(([i]) => i))); }
   for (const n of [0, 4, 6, -1, 1.5, '2', null]) if (n !== null) assert.throws(() => c.spiele(p, 'kiste', { kiste: 'hinterhof', n }, T));
+});
+test('Teure Kisten: Skins bis mehrere hundert Millionen, auch im Upgrader', () => {
+  assert.equal(Object.keys(O.KISTEN).length * 11, 132); assert.deepEqual(Object.keys(O.KISTEN), Object.keys(DINGE)); assert.deepEqual(Object.keys(O.KISTEN), Object.keys(KISTENFARBE));
+  assert.equal(O.kistenWert('unendlich', 10), 750_000_000_00); for (const l of Object.values(DINGE)) assert.equal(new Set(l.map(([n]) => n)).size, 11);
+  const [c, p] = neu(), wert = O.kistenWert('unendlich', 10); let siege = 0;
+  for (let i = 0; i < 400; i++) { p.bal = 1e12; const { result: r } = c.spiele(p, 'upgrade', { kiste: 'unendlich', ding: 10, einsatz: O.MAX_BET }, T); assert.ok(r.lage >= 0 && r.lage < 1 && r.ok === r.lage < r.chance); assert.equal(r.zurueck, r.ok ? wert : 0); siege += r.ok; }
+  assert.ok(siege > 25 && siege < 90, `${siege} von 400 bei 13,3 %`); assert.ok(p.erfolge.luxus && p.erfolge.wahnwert);
+  p.bal = 1e12; const { result: b } = c.spiele(p, 'battle', { kisten: Array(6).fill('unendlich'), gegner: 3 }, T); assert.ok(Number.isSafeInteger(b.topf) && Number.isSafeInteger(p.bal));
 });
 test('Croupier erkennt besondere Lagen', () => {
   const r = (netto, gesetzt) => ({ netto, gesetzt });

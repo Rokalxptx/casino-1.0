@@ -8,6 +8,14 @@ const W = path.join(__dirname, '..'), typ = { '.js': 'text/javascript', '.html':
   await p.goto(`http://localhost:${s.address().port}/werkstatt/seite.html`); await p.waitForFunction('window.fertig', null, { timeout: 60000 });
   const teil = process.argv.slice(2), nr = +(process.env.TEIL || 0), von = +(process.env.VON || 1);
   const liste = Object.entries(require('./liste.cjs')).filter(([n]) => !teil.length || teil.some((t) => n.includes(t))).filter((_, i) => i % von === nr);
-  for (const [n, [f, o]] of liste) { const t = Date.now(), u = await p.evaluate(`${o?.foto ? 'fotografiere' : 'rendere'}(${f}, ${JSON.stringify(o || {})})`); const z = path.join(process.env.ZIEL || path.join(W, 'public/bilder'), n + '.webp'); fs.mkdirSync(path.dirname(z), { recursive: true }); fs.writeFileSync(z, Buffer.from(u.split(',')[1], 'base64')); console.log(n, Date.now() - t, 'ms', fs.statSync(z).size >> 10, 'kB'); }
+  // PROBE=1: schnelle Vorschau in kleiner Auflösung
+  if (process.env.PROBE) for (const q of liste) if (q[1][1]?.foto) q[1] = [q[1][0].replace(', 4096)', ', 2048)'), { ...q[1][1], w: 840, h: 560, klein: 0, n: 10 }];
+  const sichere = (n, u) => { const z = path.join(process.env.ZIEL || path.join(W, 'public/bilder'), n + '.webp'); fs.mkdirSync(path.dirname(z), { recursive: true }); fs.writeFileSync(z, Buffer.from(u.split(',')[1], 'base64')); return fs.statSync(z).size >> 10; };
+  for (const [n, [f, o]] of liste) {
+    if (process.env.FEHLT && fs.existsSync(path.join(process.env.ZIEL || path.join(W, 'public/bilder'), n.replace('ding/', 'gross/') + '.webp'))) continue;
+    const t = Date.now(); let kb;
+    if (o?.foto) { const [g, k] = await p.evaluate(`fotografiere(${f}, ${JSON.stringify(o)})`); kb = k ? [sichere(n, k), sichere(n.replace('ding/', 'gross/'), g)] : sichere(n, g); } else kb = sichere(n, await p.evaluate(`rendere(${f}, ${JSON.stringify(o || {})})`));
+    console.log(n, Date.now() - t, 'ms', kb, 'kB');
+  }
   await b.close(); s.close();
 })();

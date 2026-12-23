@@ -6,7 +6,8 @@ import { reaktor } from '../drei/ring.js';
 
 const ALLE = Object.keys(KISTEN).flatMap((k) => KISTEN[k].wert.map((_, i) => ({ k, i, w: kistenWert(k, i), f: STUFENFARBE[KISTE_STUFE[i]] }))).sort((a, b) => a.w - b.w);
 const SCHNELL = [0.75, 0.5, 0.25, 0.1, 0.02];
-const proz = (x) => (x >= 0.1 ? komma(x * 100).replace(/,00$/, '') : komma(x * 100)) + ' %';
+// Winzige Chancen zeigen zwei gültige Stellen, sonst stünde dort 0,00 %.
+const proz = (x) => (x >= 0.1 ? komma(x * 100).replace(/,00$/, '') : x < 0.0001 ? (x * 100).toLocaleString('de-DE', { maximumSignificantDigits: 2 }) : komma(x * 100)) + ' %';
 
 export default function (el, ctx) {
   let ziel = ALLE.find((d) => `${d.k}-${d.i}` === merke('upgrade')) || ALLE[30], laeuft = false, weg = false, winkel = 0, rk = null;
@@ -20,7 +21,7 @@ export default function (el, ctx) {
     const c = cent(), p = chance(), ok = Number.isFinite(c) && geht(ziel, c), [waffe, titel] = DINGE[ziel.k][ziel.i][0].split(' | '), r = $('.upring', el);
     r.style.setProperty('--f', ziel.f); $('.gut', el).style.strokeDasharray = `${ok ? Math.max(2, p * 1000) : 0} 1000`; rk?.farbe(ziel.f); rk?.chance(ok ? Math.max(0.004, p) : 0); const im = $('.upmitte img', el), src = `bilder/ding/${ziel.k}-${ziel.i}.webp`; if (im.getAttribute('src') !== src) im.src = src;
     $('.upmitte b', el).textContent = titel; $('.upmitte small', el).textContent = `${waffe}, ${geld(ziel.w)}`; $('.upchance', el).textContent = ok ? proz(p) : 'Zu billig';
-    $('.info', el).textContent = ok ? `Landet die Nadel im leuchtenden Bogen, bekommst du ${geld(ziel.w)}. Das wäre das ${komma(ziel.w / c)}-Fache.` : 'Der Wunschskin muss mehr wert sein als dein Einsatz. Nimm einen teureren oder setz weniger.';
+    $('.info', el).textContent = ok ? `Landet die Nadel im leuchtenden Bogen, bekommst du ${geld(ziel.w)}. Das wäre das ${komma(ziel.w / c).replace(/,00$/, '')}-Fache.` : 'Der Wunschskin muss mehr wert sein als dein Einsatz. Nimm einen teureren oder setz weniger.';
     knopf.textContent = ok ? `${geld(c)} riskieren` : 'Anderen Skin wählen'; knopf.disabled = laeuft || !ok; e.sperre(laeuft); $$('.schnell5 button', el).forEach((b) => { b.disabled = laeuft; });
     $$('.wahlskins button', el).forEach((b, j) => { const d = ALLE[j]; b.parentElement.hidden = !geht(d, c || 100); b.setAttribute('aria-pressed', d === ziel); b.disabled = laeuft; $('em', b).textContent = proz(Math.min(1, (c || 100) / d.w)); });
   }

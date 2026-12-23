@@ -101,6 +101,6 @@ L['teil/wuerfel'] = [dreh("M.wuerfel('#e01230', '#ffffff')", 0.3, 0.6), { ...S, 
 L['teil/muenze'] = [dreh('M.muenze()', 0, 0.4), { ...S, w: 200, h: 200 }];
 const quelle = require('fs').readFileSync(require('path').join(__dirname, '../public/dinge.js'), 'utf8');
 const { DINGE, KISTENFARBE } = new Function(quelle.replace(/export const/g, 'var') + '; return { DINGE, KISTENFARBE };')();
-for (const [k, [a, b]] of Object.entries(KISTENFARBE)) L['kiste/' + k] = [dreh(`M.kiste('${a}', '${b}')`, 0, 0.5), { w: 440, h: 330, von: [0, 0.35, 1] }];
-for (const [k, l] of Object.entries(DINGE)) l.forEach(([name, art, muster, a, b], i) => { L[`ding/${k}-${i}`] = [dreh(`skin('${art}', '${muster}', '${a}', '${b}', ${i + k.length * 13}, ${[0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4][i]}, '${name}')`, 0.02, -0.42, { klapp: 0.3, bajonett: 0.3, karambit: 0.12, butterfly: 0.06, handschuh: 0 }[art] ?? 0.1), { foto: true, w: 840, h: 560, von: [0, 0.2, 1], rand: 0.94, q: 0.88, farbe: b, funkeln: [0, 0, 0, 0, 0, 0, 0, 3, 3, 5, 5][i] }]; });
+for (const [k, [a, b, stoff = '']] of Object.entries(KISTENFARBE)) L['kiste/' + k] = [dreh(`M.kiste('${a}', '${b}', '${stoff}')`, 0, 0.5), { w: 640, h: 480, von: [0, 0.35, 1], ...(stoff ? { rand: 0.99 } : {}) }];
+for (const [k, l] of Object.entries(DINGE)) l.forEach(([name, art, muster, a, b], i) => { L[`ding/${k}-${i}`] = [dreh(`skin('${art}', '${muster}', '${a}', '${b}', ${i + k.length * 13}, ${[0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4][i]}, '${name}', 4096)`, 0.02, -0.42, { klapp: 0.3, bajonett: 0.3, dolch: 0.3, katana: 0.16, karambit: 0.12, butterfly: 0.06, handschuh: 0 }[art] ?? 0.1), { foto: true, w: 1680, h: 1120, klein: 840, von: [0, 0.2, 1], rand: 0.94, q: 0.88, farbe: b, funkeln: [0, 0, 0, 0, 0, 0, 0, 3, 3, 5, 5][i] }]; });
 module.exports = L;

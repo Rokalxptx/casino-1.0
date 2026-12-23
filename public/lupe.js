@@ -9,7 +9,7 @@ const NEIGUNG = 0.75;
 export async function lupe(ding, z) {
   const strich = ding.lastIndexOf('-'), k = ding.slice(0, strich), i = +ding.slice(strich + 1), eintrag = DINGE[k]?.[i]; if (!eintrag || $('.lupe')) return;
   const [name, art, muster, a, b] = eintrag, st = KISTE_STUFE[i], [waffe, titel] = name.split(' | ');
-  const d = bau(html`<dialog class="lupe" style="--f:${STUFENFARBE[st]}" aria-label="${name}"><div class="blick" tabindex="0" role="img" aria-label="${name}, drehbar mit den Pfeiltasten">${bild('ding/' + ding, '')}</div><div class="schild"><div><small>${waffe}, ${STUFEN[st]}</small><h2>${titel}</h2></div><p><b>${geld((KISTEN[k].preis / 100) * KISTEN[k].wert[i])}</b>${z === undefined ? '' : html`<span>${zustand(z)}, ${komma(z)}</span>`}</p></div><p class="hilfe">Modell wird poliert</p><button class="leise" data-zu>Schließen</button></dialog>`);
+  const d = bau(html`<dialog class="lupe" style="--f:${STUFENFARBE[st]}" aria-label="${name}"><div class="blick" tabindex="0" role="img" aria-label="${name}, drehbar mit den Pfeiltasten">${bild('gross/' + ding, '')}</div><div class="schild"><div><small>${waffe}, ${STUFEN[st]}</small><h2>${titel}</h2></div><p><b>${geld((KISTEN[k].preis / 100) * KISTEN[k].wert[i])}</b>${z === undefined ? '' : html`<span>${zustand(z)}, ${komma(z)}</span>`}</p></div><p class="hilfe">Modell wird poliert</p><button class="leise" data-zu>Schließen</button></dialog>`);
   document.body.append(d); d.showModal(); ton.zisch(); $('img', d).loading = 'eager';
   let offen = true, buehne = null, stopp = null;
   d.addEventListener('close', () => { offen = false; stopp?.(); buehne?.ende(); d.remove(); });

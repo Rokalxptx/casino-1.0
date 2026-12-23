@@ -1,10 +1,13 @@
 // Erfolge fürs Lexikon. pruefe(p, r) sieht den Spieler nach der Runde und das Ergebnis der Runde.
 import { DINGE } from './dinge.js';
+import { kistenWert } from './odds.js';
 
 const runden = (p) => Object.values(p.stats).reduce((a, s) => a + s.n, 0);
 const mult = (r) => (r.gesetzt ? r.zurueck / r.gesetzt : 0);
 const spiel = (n, f) => (p, r) => r.spiel === n && f(r, p);
 const arten = (p) => Object.keys(p.skins || {}).length;
+/** Wert des teuersten Skins in der Sammlung. */
+const bester = (p) => Math.max(0, ...Object.keys(p.skins || {}).map((k) => { const i = k.lastIndexOf('-'); return kistenWert(k.slice(0, i), +k.slice(i + 1)); }));
 const E = (name, text, bild, pruefe) => ({ name, text, bild, pruefe });
 
 export const ERFOLGE = {
@@ -82,5 +85,8 @@ export const ERFOLGE = {
   gold: E('Es ist golden!', 'Zieh ein Messer oder Handschuhe', 'ding/neon-9', spiel('kiste', (r) => r.ding >= 9)),
   skins10: E('Sammler', 'Besitz 10 verschiedene Skins', 'ding/hinterhof-5', (p) => arten(p) >= 10),
   skins40: E('Kurator', 'Besitz 40 verschiedene Skins', 'ding/tresor-7', (p) => arten(p) >= 40),
-  skins88: E('Alles meins', 'Sammle alle 88 Skins', 'ding/kosmos-9', (p) => arten(p) >= Object.keys(DINGE).length * 11),
+  skins88: E('Kennt jedes Muster', 'Besitz 88 verschiedene Skins', 'ding/kosmos-9', (p) => arten(p) >= 88),
+  skinsalle: E('Alles meins', 'Sammle alle 132 Skins', 'ding/unendlich-10', (p) => arten(p) >= Object.keys(DINGE).length * 11),
+  luxus: E('Teurer als dein Haus', 'Hol dir einen Skin für mindestens 1.000.000 €', 'ding/palast-7', (p) => bester(p) >= 1_000_000_00),
+  wahnwert: E('Nicht versicherbar', 'Hol dir einen Skin für mindestens 100.000.000 €', 'ding/unendlich-9', (p) => bester(p) >= 100_000_000_00),
 };

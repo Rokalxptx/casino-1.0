@@ -3,7 +3,7 @@ import { GESCHENKE, aufgaben, festtag, standVon } from '../public/aufgaben.js';
 import { FISCHE } from '../public/fische.js';
 import { darfBild } from '../public/profilbild.js';
 import * as O from '../public/odds.js';
-import { randInt, randUnit, anteil, malFaktor } from './rng.js';
+import { randInt, randGross, randUnit, anteil, malFaktor } from './rng.js';
 
 export class Fehler extends Error {}
 const muss = (ok, text) => { if (!ok) throw new Fehler(text); };
@@ -649,7 +649,7 @@ function upgrade(p, d) {
   const wert = O.kistenWert(d.kiste, d.ding);
   muss(d.einsatz <= wert * O.UPGRADE_MAX, 'Der Skin muss mehr wert sein als dein Einsatz. Nimm einen teureren oder setz weniger.');
   einsatz(p, d.einsatz);
-  const w = randInt(wert), ok = w < d.einsatz;
+  const w = randGross(wert), ok = w < d.einsatz; // teure Skins sprengen 32 Bit
   return { kiste: d.kiste, ding: d.ding, chance: d.einsatz / wert, lage: w / wert, ok, skins: ok ? [[d.kiste, d.ding, randInt(10_000) / 10_000]] : [], ...ende(p, 'upgrade', d.einsatz, ok ? wert : 0) };
 }
 

@@ -201,6 +201,10 @@ export const KISTEN = {
   tiefsee: { name: 'Tiefsee', preis: 2500_00, wert: [3, 8, 19, 60, 130, 380, 820, 2246, 4099, 9666, 19044] },
   drachen: { name: 'Drachenhort', preis: 10000_00, wert: [1, 5, 10, 37, 83, 268, 689, 2530, 5037, 12390, 23474] },
   kosmos: { name: 'Kosmos', preis: 25000_00, wert: [1, 3, 8, 30, 75, 260, 700, 2415, 5017, 12820, 25081] },
+  palast: { name: 'Goldpalast', preis: 100_000_00, wert: [1, 3, 7, 29, 76, 280, 705, 2432, 5020, 12749, 25000] },
+  olymp: { name: 'Olymp', preis: 500_000_00, wert: [1, 3, 6, 28, 80, 260, 700, 2444, 5080, 12900, 25000] },
+  unterwelt: { name: 'Unterwelt', preis: 1_000_000_00, wert: [1, 2, 6, 27, 78, 253, 690, 2424, 5060, 12597, 26000] },
+  unendlich: { name: 'Unendlich', preis: 2_500_000_00, wert: [1, 2, 5, 22, 68, 222, 640, 2201, 4600, 12402, 30000] },
 };
 
 /* ---------- Pferderennen: Siegchance in Prozent, zahlt 100 / Chance ---------- */

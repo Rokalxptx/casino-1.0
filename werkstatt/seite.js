@@ -3,7 +3,11 @@ import * as M from '/drei/modelle.js';
 import { skin } from '/drei/waffen.js';
 import { foto } from './foto.js';
 window.skin = skin;
-window.fotografiere = (bau, o) => foto(r, env, bau(T, M), o);
+/** Großes Bild und auf Wunsch gleich eine kleine Fassung davon. */
+window.fotografiere = async (bau, o) => {
+  const gross = foto(r, env, bau(T, M), o); if (!o.klein) return [gross];
+  const b = new Image(); b.src = gross; await b.decode(); const c = document.createElement('canvas'); c.width = o.klein; c.height = Math.round((o.klein * o.h) / o.w); const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, c.width, c.height); return [gross, c.toDataURL('image/webp', 0.88)];
+};
 let r, env;
 await document.fonts.load('700 100px Geist');
 r = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });

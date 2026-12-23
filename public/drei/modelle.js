@@ -255,7 +255,30 @@ export function rakete() {
   for (let i = 0; i < 3; i++) { const a = platte([[0, 0], [0.75, -0.55, 0.8, -1.45], [0.4, -1.15, 0, -1.1]], 0.05, lack('#d3122b', 0.15), { fase: 0.04 }), q = gruppe(a); a.position.set(0.62, -0.25, 0); q.rotation.y = (i / 3) * TAU; g.add(q); }
   const b = mesh(new T.TorusGeometry(0.775, 0.03, 10, 80), chrom(), 0, 0.02); b.rotation.x = Math.PI / 2; g.add(b); return g;
 }
-export function kiste(farbe, licht) {
+/** Oberflächen der teuren Kisten: Samt, Marmor, Lava, Sternenhimmel. */
+const EDEL = {
+  samt: (c, z) => { for (let y = 0; y < 9; y++) for (let x = 0; x < 17; x++) { const X = x * 64 + (y % 2) * 32, Y = y * 64, v = c.createRadialGradient(X, Y, 2, X, Y, 40); v.addColorStop(0, 'rgba(0,0,0,.55)'); v.addColorStop(0.4, 'rgba(255,90,110,.16)'); v.addColorStop(1, 'rgba(0,0,0,.2)'); c.fillStyle = v; c.fillRect(X - 40, Y - 40, 80, 80); c.fillStyle = '#e8b45a'; c.beginPath(); c.arc(X, Y, 5, 0, TAU); c.fill(); } },
+  marmor: (c, z) => { for (let i = 0; i < 26; i++) { let x = z() * 1024, y = z() * 512, w = z() * TAU; c.strokeStyle = i % 4 ? `rgba(110,106,120,${0.12 + z() * 0.3})` : '#c8963c'; c.lineWidth = i % 4 ? 1 + z() * 5 : 1.5 + z() * 2; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 40; k++) { w += (z() - 0.5) * 0.9; x += Math.cos(w) * 16; y += Math.sin(w) * 16; c.lineTo(x, y); } c.stroke(); } },
+  lava: (c, z) => { c.shadowColor = '#ff5a14'; c.shadowBlur = 22; c.lineCap = 'round'; for (let i = 0; i < 24; i++) { let x = z() * 1024, y = z() * 512, w = z() * TAU; for (let k = 0; k < 16; k++) { w += (z() - 0.5) * 1.5; const X = x + Math.cos(w) * 26, Y = y + Math.sin(w) * 26; for (const [f, d] of [['#ff3c0a', 7], ['#ffd27a', 2.5]]) { c.strokeStyle = f; c.lineWidth = d * (1 - k / 20); c.beginPath(); c.moveTo(x, y); c.lineTo(X, Y); c.stroke(); } x = X; y = Y; } } },
+  sterne: (c, z) => { for (const [f, n] of [['90,60,255', 9], ['255,60,190', 6], ['40,200,255', 7]]) for (let i = 0; i < n; i++) { const x = z() * 1024, y = z() * 512, q = 60 + z() * 170, v = c.createRadialGradient(x, y, 0, x, y, q); v.addColorStop(0, `rgba(${f},.6)`); v.addColorStop(1, `rgba(${f},0)`); c.fillStyle = v; c.fillRect(x - q, y - q, q * 2, q * 2); } for (let i = 0; i < 700; i++) { c.fillStyle = `rgba(255,255,255,${0.3 + z() * 0.7})`; c.beginPath(); c.arc(z() * 1024, z() * 512, 0.6 + z() ** 6 * 5, 0, TAU); c.fill(); } },
+};
+function edelkiste(farbe, licht, stoff) {
+  let k = 77; const z = () => (k = (k * 16807) % 2147483647) / 2147483647, haut = leinwand(1024, 512, (c) => { c.fillStyle = farbe; c.fillRect(0, 0, 1024, 512); EDEL[stoff](c, z); });
+  haut.wrapS = haut.wrapT = T.RepeatWrapping; haut.repeat.set(0.25, 0.4); haut.offset.set(0.5, 0.45);
+  const g = new T.Group(), hell = stoff === 'lava' || stoff === 'sterne', m = lack('#fff', stoff === 'samt' ? 0.6 : 0.16, { map: haut, ...(hell ? { emissive: '#fff', emissiveMap: haut, emissiveIntensity: 0.75 } : {}) }), G = gold(0.16), L = new T.MeshBasicMaterial({ color: licht });
+  const matt = m.clone(); Object.assign(matt, { roughness: 0.95, clearcoat: 0, envMapIntensity: 0.3 }); matt.color.setScalar(0.62); // der Deckel spiegelt sonst nur den hellen Himmel
+  const setze = (o, x, y, t) => { o.position.set(x, y, t); g.add(o); return o; };
+  setze(rundbox(4, 1.9, 2.6, 0.14, m), 0, -0.45, 0); setze(rundbox(4.12, 0.72, 2.72, 0.2, m), 0, 0.92, 0); setze(rundbox(3.66, 0.14, 2.36, 0.07, G), 0, 1.3, 0); setze(rundbox(3.36, 0.2, 2.06, 0.08, matt), 0, 1.32, 0); setze(mesh(new T.BoxGeometry(3.9, 0.1, 2.52), L, 0, 0), 0, 0.53, 0).castShadow = false;
+  for (const y of [-1.34, 0.42, 0.64, 1.2]) setze(rundbox(4.2, 0.12, 2.82, 0.05, G), 0, y, 0);
+  for (const x of [-2, 2]) for (const t of [-1.3, 1.3]) { setze(rundbox(0.34, 2.06, 0.34, 0.09, G), x, -0.42, t); setze(rundbox(0.38, 0.8, 0.38, 0.1, G), x, 0.92, t); setze(mesh(new T.SphereGeometry(0.27, 40, 28), G, 0, 0), x, -1.62, t); setze(mesh(new T.SphereGeometry(0.17, 32, 24), G, 0, 0), x, 1.44, t); }
+  for (const x of [-1.12, 1.12]) { setze(rundbox(0.26, 1.7, 2.74, 0.06, G), x, -0.45, 0); setze(rundbox(0.26, 0.78, 2.86, 0.07, G), x, 0.92, 0); for (const y of [-1, -0.45, 0.1]) { const d = diamant(licht); d.scale.setScalar(0.1); d.rotation.x = Math.PI / 2; setze(d, x, y, 1.42); } }
+  const ring = setze(mesh(new T.TorusGeometry(0.5, 0.11, 24, 64), G, 0, 0), 0, 0.4, 1.46), stein = diamant(licht); stein.scale.setScalar(0.36); stein.rotation.x = Math.PI / 2; setze(stein, 0, 0.4, 1.5); setze(mesh(new T.CylinderGeometry(0.5, 0.5, 0.2, 48), G, 0, 0), 0, 0.4, 1.36).rotation.x = Math.PI / 2; ring.castShadow = false;
+  const kr = krone(), b = new T.Box3().setFromObject(kr), h = b.getSize(new T.Vector3()); kr.scale.setScalar(1.25 / h.x); setze(kr, 0, 1.42 - (b.min.y * 1.25) / h.x, 0);
+  for (const x of [-2.16, 2.16]) { const q = setze(mesh(new T.TorusGeometry(0.42, 0.075, 18, 48, Math.PI), G, 0, 0), x, -0.3, 0); q.rotation.set(0, Math.PI / 2, Math.PI); }
+  return g;
+}
+export function kiste(farbe, licht, stoff) {
+  if (stoff) return edelkiste(farbe, licht, stoff);
   const g = new T.Group(), m = lack(farbe, 0.45), s = stahl(0.32), rippe = new T.Color(farbe).multiplyScalar(0.62);
   const korpus = rundbox(4, 1.9, 2.6, 0.14, m); korpus.position.y = -0.45;
   const deckel = rundbox(4.12, 0.72, 2.72, 0.16, m); deckel.position.y = 0.92;
