@@ -29,7 +29,7 @@ export default function (el, ctx) {
     const { M, szene } = b;
     arena = stadion(b, TOR);
     tor = M.tor(); tor.position.z = TOR; szene.add(tor);
-    ball = M.fussball(R); szene.add(ball); keeper = M.torwart(); keeper.scale.setScalar(1.08); szene.add(keeper); lege(); steh(0);
+    ball = M.fussball(R); szene.add(ball); keeper = M.torwart(); keeper.scale.setScalar(1.2); szene.add(keeper); lege(); steh(0);
     b.licht.position.set(7, 14, 6); b.licht.target.position.set(0, 0, -5); szene.add(b.licht.target); Object.assign(b.licht.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, far: 50 }); b.licht.shadow.camera.updateProjectionMatrix();
   }
   const lege = () => { ball.position.set(0, R, 0); ball.rotation.set(0.4, 0.6, 0); };

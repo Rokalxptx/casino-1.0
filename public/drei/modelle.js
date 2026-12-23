@@ -1,5 +1,6 @@
 // 3D-Modelle, alle aus Grundkörpern gebaut. Benutzt von den Spielen und von werkstatt/ für die Bilder.
 import * as T from './three.js';
+import { knete, kugelstab, weich } from './knete.js';
 import { KESSEL, ROT, WHEEL } from '../odds.js';
 import { FONT, zeichneKarte, zeichneRuecken } from '../karten.js';
 export { FONT };
@@ -419,15 +420,34 @@ export function tor(w = 7.3, h = 2.45, tief = 1.9) {
   g.beule = (x, y, k) => { const p = hinten.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const d = (ruhe[i * 3] - x) ** 2 + (ruhe[i * 3 + 1] - (y - h / 2) * (lang / h)) ** 2; p.array[i * 3 + 2] = -k * Math.exp(-d * 1.1); } p.needsUpdate = true; };
   return g;
 }
+/** Torwart aus weichen Formen: Trikot mit Falten, Gesicht, Handschuhe mit Fingern. Arme und Beine hängen in eigenen Gruppen. */
 export function torwart(farbe = '#c6ff2e') {
-  const tr = mat(farbe, 0.55, 0, { emissive: farbe, emissiveIntensity: 0.12 }), ho = mat('#15171d', 0.6), ha = mat('#e2a67c', 0.55), haar = mat('#2b1a10', 0.8), hs = lack('#ff5a1e', 0.35), k = (r, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const q = mesh(new T.SphereGeometry(r, 28, 20), m, x, y, z); q.scale.set(sx, sy, sz); return q; }, kap = (r, l, m, x, y, z) => mesh(new T.CapsuleGeometry(r, l, 8, 18), m, x, y, z);
-  const g = new T.Group(), rumpf = rundbox(0.52, 0.66, 0.3, 0.13, tr, 5), hose = rundbox(0.5, 0.28, 0.31, 0.1, ho, 4); rumpf.position.y = 1.2; hose.position.y = 0.84; g.add(rumpf, hose);
-  const kopf = gruppe(k(0.165, ha, 0, 0, 0, 0.92, 1.08, 0.95), k(0.17, haar, 0, 0.05, -0.025, 0.97, 0.98, 0.95), k(0.02, ho, -0.06, 0.02, 0.15), k(0.02, ho, 0.06, 0.02, 0.15), k(0.03, ha, 0, -0.03, 0.165)); kopf.position.set(0, 1.72, 0.02); g.add(kopf);
-  const nr = leinwand(128, 128, (c) => { c.clearRect(0, 0, 128, 128); c.fillStyle = '#10130a'; c.font = `900 118px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('0', 64, 70); }), num = new T.Mesh(new T.PlaneGeometry(0.3, 0.3), new T.MeshBasicMaterial({ map: nr, transparent: true })); num.position.set(0, 1.24, 0.156); g.add(num);
-  const glied = (s, y, teile) => { const q = new T.Group(); q.add(...teile); q.position.set(s, y, 0); g.add(q); return q; };
-  const arme = [-1, 1].map((s) => glied(s * 0.31, 1.45, [kap(0.075, 0.26, tr, 0, -0.17, 0), kap(0.055, 0.22, ha, 0, -0.42, 0), k(0.12, hs, 0, -0.64, 0, 0.85, 1.2, 0.6)])), beine = [-1, 1].map((s) => glied(s * 0.14, 0.76, [kap(0.095, 0.24, ho, 0, -0.13, 0), kap(0.075, 0.26, tr, 0, -0.45, 0), k(0.1, hs, 0, -0.68, 0.05, 0.85, 0.65, 1.5)]));
+  const g = new T.Group(), S = kugelstab, w = (k, ...f) => (x, y, z) => f.reduce((a, q) => (a === null ? q(x, y, z) : weich(a, q(x, y, z), k)), null);
+  const stoff = (r) => mat(r, 0.62, 0, { sheen: 0.6, sheenRoughness: 0.5 }), trikot = mat(farbe, 0.55, 0, { emissive: farbe, emissiveIntensity: 0.07 }), dunkel = stoff('#14161c'), haut = mat('#d99a73', 0.5, 0, { clearcoat: 0.25, clearcoatRoughness: 0.5 }), haare = mat('#24150c', 0.7), orange = lack('#ff5a1e', 0.4), weiss = mat('#f4f5f7', 0.45), sohle = lack('#16181f', 0.4);
+  const teil = (f, box, m, s = 0.02) => { const q = mesh(knete(f, box, s), m); return q; }, falten = (f, a = 0.006) => (x, y, z) => f(x, y, z) + a * Math.sin(y * 46 + Math.sin(x * 17 + z * 9) * 2.4) * Math.sin(x * 21 + z * 14 + 1);
+  // Rumpf: breite Schultern, schmale Taille
+  const platt = (f, k) => (x, y, z) => f(x, y, z / k) * k, rumpf = platt(w(0.12, S([-0.15, 1.44, 0], [0.15, 1.44, 0], 0.125), S([0, 1.32, 0.01], [0, 1.02, 0], 0.235, 0.19), S([-0.12, 1.32, 0.03], [0.12, 1.32, 0.03], 0.14), S([-0.08, 0.98, 0], [0.08, 0.98, 0], 0.13), S([-0.24, 1.43, 0], [0.24, 1.43, 0], 0.085)), 0.74);
+  g.add(teil(falten(rumpf), [-0.42, 0.82, -0.26, 0.42, 1.62, 0.26], trikot)); const kragen = mesh(new T.TorusGeometry(0.082, 0.017, 12, 40), dunkel, 0, 1.545, 0.005); kragen.rotation.x = Math.PI / 2 + 0.12; g.add(kragen);
+  g.add(teil(falten(platt(w(0.08, S([-0.09, 0.9, 0], [0.09, 0.9, 0], 0.145, 0.145), S([-0.12, 0.8, 0], [0.12, 0.8, 0], 0.125, 0.125)), 0.86), 0.004), [-0.34, 0.62, -0.24, 0.34, 1.08, 0.24], dunkel));
+  // Kopf
+  const K = (x, y, z) => [x, y, z], schaedel = w(0.07, (x, y, z) => (Math.hypot(x / 0.115, (y - 0.035) / 0.135, (z + 0.01) / 0.132) - 1) * 0.115, S(K(0, -0.055, 0.035), K(0, -0.085, 0.06), 0.068, 0.044)), gesicht = w(0.022, schaedel, S(K(0, 0.025, 0.12), K(0, -0.022, 0.145), 0.011, 0.019), S(K(-0.05, 0.045, 0.106), K(0.05, 0.045, 0.106), 0.02), S(K(-0.115, 0.02, 0), K(-0.12, -0.015, 0), 0.022, 0.014), S(K(0.115, 0.02, 0), K(0.12, -0.015, 0), 0.022, 0.014), S(K(0, -0.08, -0.02), K(0, -0.19, -0.015), 0.064, 0.072));
+  const auge = (s) => gruppe(mesh(new T.SphereGeometry(0.0165, 20, 14), weiss, s * 0.043, 0.02, 0.1), mesh(new T.SphereGeometry(0.0088, 16, 12), mat('#1a120c', 0.15), s * 0.041, 0.02, 0.1125)), braue = (s) => { const q = mesh(new T.CapsuleGeometry(0.0062, 0.032, 6, 10), haare, s * 0.044, 0.052, 0.12); q.rotation.z = Math.PI / 2 + s * 0.16; return q; }, mund = mesh(new T.CapsuleGeometry(0.0048, 0.034, 6, 10), mat('#8f4a3c', 0.6), 0, -0.056, 0.1005); mund.rotation.z = Math.PI / 2;
+  const schopf = (x, y, z) => Math.max((Math.hypot(x / 0.124, (y - 0.047) / 0.139, (z + 0.018) / 0.14) - 1) * 0.12 + 0.003 * Math.sin(x * 160 + z * 60), 0.055 - y + z * 0.62 - Math.max(0, -z) * 0.75);
+  const kopf = gruppe(teil(gesicht, [-0.16, -0.24, -0.17, 0.16, 0.2, 0.19], haut, 0.009), teil(schopf, [-0.15, -0.1, -0.18, 0.15, 0.21, 0.16], haare, 0.009), auge(-1), auge(1), braue(-1), braue(1), mund); kopf.position.set(0, 1.735, 0.015); kopf.scale.setScalar(1.06); g.add(kopf);
+  const nr = leinwand(256, 256, (c) => { c.clearRect(0, 0, 256, 256); c.fillStyle = '#10130a'; c.font = `900 190px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('0', 128, 136); }), num = new T.Mesh(new T.PlaneGeometry(0.27, 0.27), new T.MeshBasicMaterial({ map: nr, transparent: true })); num.position.set(0, 1.27, 0.19); g.add(num);
+  const glied = (x, y, teile) => { const q = new T.Group(); q.add(...teile); q.position.set(x, y, 0); g.add(q); return q; };
+  const arme = [-1, 1].map((s) => {
+    const aermel = falten(w(0.05, S([-s * 0.05, 0.0, 0], [0, -0.06, 0], 0.085, 0.082), S([0, -0.05, 0], [0, -0.27, -0.012], 0.08, 0.06), S([0, -0.27, -0.012], [0, -0.5, 0.045], 0.062, 0.043)), 0.004);
+    const hand = w(0.02, S([0, -0.57, 0.055], [0, -0.64, 0.07], 0.056, 0.058), ...[-1.5, -0.5, 0.5, 1.5].map((i) => S([i * 0.03, -0.67, 0.075], [i * 0.043, -0.775 + Math.abs(i) * 0.012, 0.095], 0.022, 0.019)), S([-s * 0.05, -0.6, 0.07], [-s * 0.105, -0.67, 0.1], 0.023, 0.019)), bund = mesh(new T.CylinderGeometry(0.053, 0.05, 0.065, 28), weiss, 0, -0.525, 0.05); bund.rotation.x = -0.25;
+    return glied(s * 0.265, 1.45, [teil(aermel, [-0.16, -0.58, -0.13, 0.16, 0.13, 0.14], trikot, 0.018), teil((x, y, z) => hand(x, y, z / 0.8) * 0.8, [-0.16, -0.84, -0.03, 0.16, -0.48, 0.18], orange, 0.011), bund]);
+  });
+  const beine = [-1, 1].map((s) => glied(s * 0.115, 0.8, [
+    teil(falten(S([0, -0.0, 0], [s * 0.012, -0.2, 0.012], 0.1, 0.108), 0.005), [-0.17, -0.36, -0.16, 0.17, 0.15, 0.18], dunkel), teil(w(0.03, S([0, -0.2, 0.01], [0, -0.38, 0.02], 0.084, 0.058), S([0, -0.385, 0.035], [0, -0.41, 0.035], 0.044)), [-0.12, -0.5, -0.11, 0.12, -0.1, 0.13], haut, 0.018),
+    teil(w(0.05, S([0, -0.43, 0.012], [0, -0.7, -0.01], 0.058, 0.04), S([0, -0.5, -0.02], [0, -0.55, -0.02], 0.05)), [-0.1, -0.78, -0.11, 0.1, -0.36, 0.1], trikot, 0.016), mesh(new T.TorusGeometry(0.056, 0.011, 10, 30).rotateX(Math.PI / 2), dunkel, 0, -0.44, 0.012),
+    teil((x, y, z) => w(0.05, S([0, -0.715, -0.03], [0, -0.735, 0.03], 0.05, 0.048), S([0, -0.745, 0.05], [s * 0.012, -0.76, 0.15], 0.046, 0.034))(x, y, z), [-0.09, -0.84, -0.1, 0.09, -0.65, 0.2], orange, 0.012), mesh(rundeSohle(), sohle, 0, -0.792, 0.045)]));
   return Object.assign(g, { kopf, arme, beine });
 }
+const rundeSohle = () => new T.CapsuleGeometry(0.04, 0.15, 6, 18).rotateX(Math.PI / 2).scale(1, 0.32, 1);
 
 /** Schwert, Klinge nach oben, für das Duell. */
 export function schwert(farbe = '#c8102e') {
