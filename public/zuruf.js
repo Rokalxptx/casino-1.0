@@ -3,7 +3,7 @@ import { $, avatar, bau, html, ruhig, ton } from './ui.js';
 import { ZURUFE } from './sprueche.js';
 
 /** Spiele, bei denen mehrere zusammen am Tisch sitzen. */
-export const LAUT = ['crash', 'roulette', 'battle', 'jackpot', 'duell'];
+export const LAUT = ['crash', 'roulette', 'battle', 'jackpot', 'duell', 'rennen'];
 /** Knopf im Spielkopf mit aufklappbarer Auswahl. sende(i) schickt den Spruch ab und meldet, ob es geklappt hat. */
 export function rufknopf(sende) {
   const el = bau(html`<div class="rufen"><button class="leise" aria-expanded="false" aria-label="Den anderen etwas zurufen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.500h16v10.500H11l-4.500 3.800V16H4z"/></svg><span>Zurufen</span></button><div class="rufliste" hidden>${ZURUFE.map((t, i) => html`<button data-i="${i}">${t}</button>`)}</div></div>`);

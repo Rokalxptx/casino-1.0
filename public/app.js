@@ -1,6 +1,6 @@
 import { avatar, $, $$, bau, bild, html, roh, geld, plus, zahl, komma, datum, dauer, frage, ruhig, ton, merke } from './ui.js';
 import { api as netz } from './api.js';
-import { SPINS_PER_DAY, KISTEN, KISTE_STUFE } from './odds.js';
+import { PFERDE, SPINS_PER_DAY, KISTEN, KISTE_STUFE } from './odds.js';
 import { LAUT, fliege, rufknopf } from './zuruf.js';
 import { DINGE, KISTENFARBE, STUFENFARBE, STUFEN, zustand } from './dinge.js';
 import { ERFOLGE } from './erfolge.js';
@@ -60,7 +60,7 @@ const SPIELE = {
   sicbo: { t: 'Sic Bo', k: 'Drei Würfel, 45 Wetten', a: '#ffd23f', g: 'tisch', h: '0 %', r: ['Setz auf Summen, Paare, Drillinge oder einzelne Zahlen.', 'Jede Wette zahlt 216 geteilt durch die Zahl der passenden Würfe.', 'Eine einzelne Zahl zahlt 2×, 3× oder 21×, je nachdem wie oft sie fällt.'] },
   keno: { t: 'Keno', k: '20 aus 80 Kugeln', a: '#ff5fb0', g: 'sofort', h: '0 %', r: ['Wähle 1 bis 10 Zahlen, dann werden 20 von 80 Kugeln gezogen.', 'Staatliches Keno behält etwa die Hälfte. Hier kommt im Schnitt alles zurück.'] },
   los: { t: 'Rubbellose', k: 'Lose für 5 € bis 5.000 €', a: '#34d1bf', g: 'sofort', h: '0 %', r: ['Rubbel mit Finger oder Maus. Dreimal der gleiche Betrag gewinnt.', 'Von einer Million Losen jeder Sorte steht fest, wie viele was gewinnen. Zusammen zahlen sie genau ihren Preis aus.'] },
-  rennen: { t: 'Pferderennen', k: 'Setz auf Rüdiger', a: '#8bdc3f', g: 'tisch', h: '0 %', r: ['Die Siegchance steht an jedem Pferd, die Quote ist 100 geteilt durch die Chance.'] },
+  rennen: { t: 'Pferderennen', k: 'Ein Rennen für alle', a: '#8bdc3f', g: 'tisch', h: '0 %', r: ['Die Siegchance steht an jedem Pferd, die Quote ist 100 geteilt durch die Chance.', 'Mit allen: Jeder wettet auf sein Pferd, dann seht ihr alle dasselbe Rennen.'] },
   wuerfel: { t: 'Würfel', k: 'Du bestimmst das Risiko', a: '#ff4a6a', g: 'sofort', h: '0 %', r: ['Stell deine Gewinnchance zwischen 1 und 95 % ein. Ausgezahlt wird 100 geteilt durch die Chance.'] },
   muenze: { t: 'Münzwurf', k: 'Doppelt oder nichts', a: '#f5b83d', g: 'tisch', h: '0 %', r: ['Die Münze ist fair. Jeder richtige Tipp verdoppelt, ein falscher kostet alles.', 'Nach jedem Treffer kannst du mitnehmen, was da liegt.'] },
 };
@@ -373,7 +373,7 @@ function malLeiste() {
   malArenaKarte();
 }
 /** Welche Einstellung einen direkt an den gemeinsamen Tisch setzt. */
-const MITALLEN = { crash: ['flugtisch', 'alle'], roulette: ['tisch', 'alle'], battle: ['battleart', 'echt'] };
+const MITALLEN = { crash: ['flugtisch', 'alle'], roulette: ['tisch', 'alle'], rennen: ['derby', 'alle'], battle: ['battleart', 'echt'] };
 /** Startseite: Was läuft gerade mit anderen, und wo ist noch Platz? */
 function malGemeinsam() {
   const el = $('.tischreihe'); if (!el) return;
@@ -381,6 +381,7 @@ function malGemeinsam() {
   const l = [
     ['crash', 'Rakete für alle', ich.flug.e, ich.flug.seit != null ? 'Fliegt gerade' : ich.flug.e.length ? 'Luke ist offen' : 'Startplatz frei', ich.flug.e.length > 0 && ich.flug.seit == null],
     ['roulette', 'Roulettetisch', ich.tisch.e, ich.tisch.e.length ? 'Einsätze laufen' : 'Tisch ist leer', ich.tisch.e.length > 0],
+    ['rennen', 'Pferderennen', ich.derby.e, ich.derby.e.length ? 'Wetten sind offen' : 'Pferde warten', ich.derby.e.length > 0],
     ['battle', 'Kisten-Battle', raeume.flatMap((r) => r.e), raeume.length ? `${raeume.length === 1 ? 'Ein Battle' : `${raeume.length} Battles`} offen` : 'Mach eins auf', raeume.length > 0],
     ['jackpot', 'Gemeinsamer Topf', ich.topf.e, ich.topf.e.length ? `${geld(ich.topf.e.reduce((a, x) => a + x.cent, 0))} im Topf` : 'Topf ist leer', ich.topf.e.length > 0],
     ['duell', 'Münzduell', duelle.map((d) => ({ id: d.von, name: d.name })), duelle.length ? viele(duelle.length) : 'Keiner traut sich', duelle.length > 0],
@@ -787,7 +788,16 @@ function live() {
       const war = ich.flug.e.length; ich.flug = m.flug;
       if (seite === 'crash') { if (spiel?.alle || !halt) spiel?.neu?.(); } else if (!war && m.flug.seit == null && m.flug.e.length === 1 && m.flug.e[0].id !== ich.id) zettel('Rakete für alle', html`<b>${m.flug.e[0].name} steigt mit ${geld(m.flug.e[0].cent)} ein</b>Noch ist die Luke offen.`, '#crash', 'spiel/crash');
     }
-    if (seite === '' && ich && (m.flug || m.tisch || m.raeume || m.duelle || m.topf)) queueMicrotask(malGemeinsam);
+    if (seite === '' && ich && (m.flug || m.derby || m.tisch || m.raeume || m.duelle || m.topf)) queueMicrotask(malGemeinsam);
+    if (m.derbyRunde && ich) {
+      const r = m.derbyRunde; if (r.mein?.erfolge) neueErfolge.push(...r.mein.erfolge);
+      if (seite === 'rennen' && spiel?.alle && spiel.frei) { if (m.ich) { halt = true; neuerStand(m.ich, true); m.ich = null; } spiel.runde(r); }
+      else if (r.mein) zettel(`${PFERDE[r.platz[0]][0]} gewinnt`, html`<b class="${r.mein.netto > 0 ? 'plus' : 'minus'}">${plus(r.mein.netto)}</b>${r.mein.netto > 0 ? 'Dein Pferd hat auch ohne dich gewonnen.' : `${PFERDE[r.mein.pferd][0]} wird ${r.platz.indexOf(r.mein.pferd) + 1}.`}`, '#rennen', 'spiel/rennen');
+    }
+    if (m.derby && ich) {
+      const war = ich.derby.e.length; ich.derby = m.derby;
+      if (seite === 'rennen') spiel?.neu?.(); else if (!war && m.derby.e.length === 1 && m.derby.e[0].id !== ich.id) zettel('Rennen für alle', html`<b>${m.derby.e[0].name} setzt ${geld(m.derby.e[0].cent)}</b>auf ${PFERDE[m.derby.e[0].pferd][0]}. Das Wettbüro ist noch offen.`, '#rennen', 'spiel/rennen');
+    }
     if (m.tisch && ich) {
       const war = ich.tisch.e.length; ich.tisch = m.tisch;
       if (seite === 'roulette') spiel?.neu?.(); else if (!war && m.tisch.e.length === 1 && m.tisch.e[0].id !== ich.id) zettel('Roulette für alle', html`<b>${m.tisch.e[0].name} setzt ${geld(m.tisch.e[0].cent)}</b>Noch ist Zeit zum Mitsetzen.`, '#roulette', 'spiel/roulette');

@@ -292,7 +292,7 @@ export class CasinoServer extends DurableObject {
     anstoss.clear();
   }
   /** Zeigt allen, was gerade auf dem gemeinsamen Roulettetisch liegt und wer in der Rakete sitzt. */
-  anTisch() { const now = Date.now(), tisch = this.casino.tischSicht(now), flug = this.casino.flug.sicht(now); for (const ws of this.ctx.getWebSockets()) this.sende(ws, { tisch, flug }); }
+  anTisch() { const now = Date.now(), tisch = this.casino.tischSicht(now), flug = this.casino.flug.sicht(now), derby = this.casino.derby.sicht(now); for (const ws of this.ctx.getWebSockets()) this.sende(ws, { tisch, flug, derby }); }
   stelleWecker() {
     const t = this.casino.naechste(); if (t === Infinity) return;
     // Solange die Rakete fliegt, zählt jede Zehntelsekunde: zusätzlich zum Wecker eine genaue Uhr im Speicher.

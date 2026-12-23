@@ -1,4 +1,4 @@
-import { $, $$, bau, html, einsatzFeld, flaeche, komma, lauf, ruhig, ton } from '../ui.js';
+import { $, $$, avatar, bau, dauer, einsatzFeld, flaeche, geld, html, komma, lauf, merke, plus, ruhig, ton, warte } from '../ui.js';
 import { PFERDE } from '../odds.js';
 import { hinten, vorne } from './derby.js';
 
@@ -6,6 +6,8 @@ const TRIKOT = ['#ff3348', '#3d7bff', '#ffc83d', '#e9e9f0', '#ff6ac0', '#2fd06a'
 const FELL = [['#7a4422', '#2a140a'], ['#3b2419', '#0f0805'], ['#a8703c', '#f0e2c8'], ['#2b2a33', '#08080c'], ['#c9a06a', '#fff4dc'], ['#8d8f9a', '#3a3b44']];
 const LANG = 100; // Rennstrecke in Pferdelängen-Einheiten
 
+/** Zufall mit festem Startwert: So sehen alle dasselbe Rennen. */
+const wuerfler = (s) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 /** Ein galoppierendes Pferd, ph = Gangphase, v = 0 (steht) bis 1 (voller Galopp). Ursprung am Boden unter der Brust. */
 function pferd(c, i, ph, v) {
   const [fell, maehne] = FELL[i], T = Math.PI * 2, hub = Math.sin(ph * 2) * 2.6 * v, nick = Math.sin(ph) * 0.055 * v;
@@ -29,14 +31,16 @@ function pferd(c, i, ph, v) {
   c.fillStyle = TRIKOT[i]; c.beginPath(); c.moveTo(-7, -20 + w); c.quadraticCurveTo(-3, -31 + w, 11, -31 + w); c.quadraticCurveTo(13, -24 + w, 3, -17 + w); c.closePath(); c.fill(); c.strokeStyle = TRIKOT[i]; c.lineWidth = 4; c.beginPath(); c.moveTo(9, -28 + w); c.lineTo(15, -21 + w); c.lineTo(21, -21); c.stroke(); c.fillStyle = TRIKOT[i]; c.beginPath(); c.arc(14, -35 + w, 5.4, 0, 7); c.fill(); c.fillStyle = '#0006'; c.fillRect(14, -36 + w, 8, 2); c.restore();
 }
 export default function (el, ctx) {
-  let wahl = 0, laeuft = false, weg = false, stopp = null, x = PFERDE.map(() => 0), ph = PFERDE.map((_, i) => i * 1.7), v = PFERDE.map(() => 0), kam = 0, sieger = -1;
+  let wahl = 0, laeuft = false, weg = false, stopp = null, x = PFERDE.map(() => 0), ph = PFERDE.map((_, i) => i * 1.7), v = PFERDE.map(() => 0), kam = 0, sieger = -1, alle = ctx.ich.derby.e.length > 0 || merke('derby') === 'alle', start = 0, wetter = [];
   const staub = [];
-  el.append(bau(html`<div class="tisch"><div class="buehne"><canvas class="voll" role="img" aria-label="Rennbahn mit sechs Pferden"></canvas></div>
-    <div class="pult"><div class="wahl pferdewahl" role="radiogroup" aria-label="Pferd wählen">${PFERDE.map(([n, c], i) => html`<button role="radio" data-p="${i}"><i style="background:${TRIKOT[i]};color:${TINTE[i]}">${i + 1}</i>${n}<small>${komma(100 / c)}×<br>${c} %</small></button>`)}</div></div></div>`));
+  el.append(bau(html`<div class="tisch"><div class="buehne"><canvas class="voll" role="img" aria-label="Rennbahn mit sechs Pferden"></canvas><p class="startuhr" hidden></p></div>
+    <div class="pult"><div class="wahl tischwahl" role="radiogroup" aria-label="Rennen"><button role="radio" data-m="">Allein</button><button role="radio" data-m="alle">Mit allen <i></i></button></div><div class="wahl pferdewahl" role="radiogroup" aria-label="Pferd wählen">${PFERDE.map(([n, c], i) => html`<button role="radio" data-p="${i}"><i style="background:${TRIKOT[i]};color:${TINTE[i]}">${i + 1}</i>${n}<small>${komma(100 / c)}×<br>${c} %</small></button>`)}</div></div></div>`));
   const e = einsatzFeld(ctx), knopf = bau(html`<button class="haupt">Rennen starten</button>`);
-  $('.pult', el).prepend(e.el); $('.pult', el).append(knopf);
+  const wegda = bau(html`<button class="leise wegda" hidden>Wette zurückziehen</button>`), leute = bau(html`<ul class="leute" hidden></ul>`), uhr = $('.startuhr', el);
+  $('.tischwahl', el).after(e.el); $('.pult', el).append(knopf, wegda, leute);
   const F = flaeche($('canvas', el), () => { if (!stopp) male(0); });
-  const zeige = () => $$('.pferdewahl button', el).forEach((b, i) => { b.setAttribute('aria-checked', i === wahl); b.disabled = laeuft; });
+  const drin = () => ctx.ich.derby.e.find((p) => p.id === ctx.ich.id);
+  const zeige = () => $$('.pferdewahl button', el).forEach((b, i) => { b.setAttribute('aria-checked', i === wahl); b.disabled = laeuft || (alle && !!drin()); });
   $('.pferdewahl', el).onclick = (ev) => { const b = ev.target.closest('button'); if (b) { wahl = +b.dataset.p; ton.chip(); zeige(); male(0); } };
   function male(dt) {
     const { c, b: B, h: H } = F; if (!B) return;
@@ -51,16 +55,17 @@ export default function (el, ctx) {
       if (v[i] > 0.4 && Math.random() < 0.65) staub.push({ w: x[i] - 3.2, y: y - 2, vy: -14 - Math.random() * 26, l: 1, s: 3 + Math.random() * 5 });
       c.save(); c.translate(X, y); c.scale(sk, sk); pferd(c, i, ph[i], v[i]); c.restore();
       c.fillStyle = TRIKOT[i]; c.beginPath(); c.roundRect(10, y - bahn * 0.68, 26, 26, 8); c.fill(); c.fillStyle = TINTE[i]; c.font = '700 14px Geist'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(i + 1, 23, y - bahn * 0.68 + 14);
+      const da = alle ? wetter.filter((p) => p.pferd === i) : []; if (da.length) { const eng = B < 560, t = da.length > (eng ? 1 : 2) ? `${da[0].name} und ${da.length > 2 ? `${da.length - 1} andere` : da[1].name}` : da.map((p) => p.name).join(', '); c.font = '600 13px Geist'; c.textAlign = 'left'; const w = c.measureText(t).width, tx = eng && X < B * 0.4 ? B - w - 28 : 41; c.fillStyle = 'rgba(8,8,11,.78)'; c.beginPath(); c.roundRect(tx, y - bahn * 0.68 + 1, w + 18, 24, 12); c.fill(); c.fillStyle = '#fff'; c.fillText(t, tx + 9, y - bahn * 0.68 + 14); }
     }
     if (sieger >= 0) { const X = px(x[sieger]) - 62 * sk, y = oben + (sieger + 0.52) * bahn; c.fillStyle = '#ffcf3f'; c.shadowColor = '#ffcf3f'; c.shadowBlur = 22; c.beginPath(); c.roundRect(X - 78, y - 15, 78, 30, 10); c.fill(); c.shadowBlur = 0; c.fillStyle = '#1a1000'; c.font = '700 16px Geist'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Sieger', X - 39, y + 1); }
     for (const p of staub) { p.l -= dt * 1.9; p.y += p.vy * dt; if (p.l > 0) { c.globalAlpha = p.l * 0.3; c.fillStyle = '#b89468'; c.beginPath(); c.arc(px(p.w), p.y, p.s * (2.2 - p.l), 0, 7); c.fill(); } } c.globalAlpha = 1; for (let i = staub.length; i--;) if (staub[i].l <= 0) staub.splice(i, 1);
     vorne(c, B, H, kam * E);
   }
-  function renne(platz) {
+  function renne(platz, zz = Math.random) {
     if (ruhig()) { x = x.map((_, i) => LANG + 4 - platz.indexOf(i) * 2.5); kam = LANG - 30; male(0); return Promise.resolve(); }
     // Jedes Pferd hat eine eigene Zielzeit; unterwegs schwankt das Tempo, am Ende stimmt die Reihenfolge genau.
-    const zeit = PFERDE.map((_, i) => 8.4 + platz.indexOf(i) * (0.17 + Math.random() * 0.1) + platz.indexOf(i) * 0.05).map((z, i, a) => Math.max(z, ...platz.slice(0, platz.indexOf(i)).map((q) => a[q] + 0.07)));
-    const w = PFERDE.map(() => [0, 1, 2].map((q) => [(Math.random() - 0.5) * (4.6 - q), Math.random() * 6.28, 1.1 + q * 0.9]));
+    const zeit = PFERDE.map((_, i) => 8.4 + platz.indexOf(i) * (0.17 + zz() * 0.1) + platz.indexOf(i) * 0.05).map((z, i, a) => Math.max(z, ...platz.slice(0, platz.indexOf(i)).map((q) => a[q] + 0.07)));
+    const w = PFERDE.map(() => [0, 1, 2].map((q) => [(zz() - 0.5) * (4.6 - q), zz() * 6.28, 1.1 + q * 0.9]));
     let huf = 0; x = x.map(() => 0); kam = 0; sieger = -1;
     return new Promise((ok) => {
       stopp = lauf((t, dt) => {
@@ -83,7 +88,45 @@ export default function (el, ctx) {
   }
   /** Nach dem Zieleinlauf austraben, damit nichts mitten in der Bewegung einfriert. */
   function traben() { const v0 = [...v]; stopp?.(); stopp = lauf((t, dt) => { if (weg || laeuft) return false; const a = Math.max(0, 1 - t / 1.6); for (let i = 0; i < 6; i++) { v[i] = v0[i] * a; x[i] += dt * 7 * a * a; ph[i] += dt * 13 * a; } male(dt); if (a <= 0 && !staub.length) { stopp = null; return false; } return true; }); }
+  /* ---------- Mit allen ---------- */
+  const zeile = (p, betrag, art = '') => html`<li class="${p.id === ctx.ich.id ? 'ich' : ''} ${art}">${avatar(p)}<span><b>${p.name}</b><small>${p.pferd + 1}, ${PFERDE[p.pferd][0]}${p.bereit ? ', bereit' : ''}</small></span><em class="${art === 'sieger' ? 'plus' : art === 'raus' ? 'minus' : ''}">${betrag}</em></li>`;
+  function neu() {
+    $$('.tischwahl button', el).forEach((b) => { b.setAttribute('aria-checked', (b.dataset.m === 'alle') === alle); b.disabled = laeuft; });
+    const d = ctx.ich.derby, ich = drin(); $('.tischwahl i', el).textContent = d.e.length || ''; leute.hidden = !alle; if (laeuft) return;
+    if (!alle) { knopf.disabled = false; knopf.textContent = 'Rennen starten'; wegda.hidden = uhr.hidden = true; e.sperre(false); zeige(); return; }
+    wetter = d.e; start = d.rest == null ? 0 : performance.now() + d.rest; if (ich) wahl = ich.pferd;
+    leute.innerHTML = d.e.length ? d.e.map((p) => zeile(p, geld(p.cent))).join('') : '<li class="leer">Noch keine Wette. Trau dich als Erster.</li>';
+    e.sperre(!!ich); wegda.hidden = !ich; knopf.disabled = !!ich?.bereit; knopf.textContent = !ich ? 'Wetten' : ich.bereit ? 'Warte auf die anderen' : d.e.length > 1 ? 'Ich bin bereit' : 'Sofort starten';
+    if (d.rest != null && sieger >= 0) { stopp?.(); stopp = null; sieger = -1; x = x.map(() => 0); v = v.map(() => 0); kam = 0; }
+    ticke(); zeige(); if (!stopp) male(0);
+  }
+  function ticke() {
+    const s = start && alle && !laeuft ? Math.max(0, Math.ceil((start - performance.now()) / 1000)) : null; uhr.hidden = s == null; if (s == null) return;
+    const t = s ? `Start in ${s} s` : 'Gleich geht es los'; if (uhr.textContent !== t) { uhr.textContent = t; if (s && s <= 3) ton.tick(); }
+  }
+  const takt = setInterval(ticke, 250);
+  /** Das gemeinsame Rennen, auf jedem Gerät derselbe Verlauf. */
+  async function runde(r) {
+    laeuft = true; start = 0; wetter = r.teile; if (r.mein) wahl = r.mein.pferd; e.sperre(true); knopf.disabled = true; knopf.textContent = 'Sie laufen'; wegda.hidden = true; ticke(); neu(); zeige();
+    leute.innerHTML = r.teile.map((p) => zeile(p, geld(p.cent))).join('');
+    if (r.mein && innerWidth < 1080) $('.buehne', el).scrollIntoView({ block: 'center', behavior: 'smooth' });
+    stopp?.(); await renne(r.platz, wuerfler(r.samen)); if (weg) return; sieger = r.platz[0]; male(0);
+    leute.innerHTML = [...r.teile].sort((a, b) => b.zurueck - b.cent - (a.zurueck - a.cent)).map((p) => zeile(p, plus(p.zurueck - p.cent), p.zurueck > p.cent ? 'sieger' : 'raus')).join('');
+    if (r.mein) ctx.fertig(r.mein, sieger === wahl ? `${PFERDE[wahl][0]} gewinnt` : `${PFERDE[sieger][0]} gewinnt, deins wird ${r.platz.indexOf(wahl) + 1}.`); else ton.gewinn();
+    if (!ruhig()) traben(); knopf.textContent = 'Nächstes Rennen gleich'; await warte(dauer(2600)); if (weg) return; laeuft = false; neu();
+  }
+  async function wette() {
+    const ich = drin(); knopf.disabled = true;
+    if (ich) await ctx.zug('derby.bereit', {}); else { const c = e.cent; if (await ctx.zug('derby.rein', { nr: ctx.ich.derby.nr, einsatz: c, pferd: wahl }, c)) ton.chip(); }
+    if (weg || laeuft) return; ctx.zeigeGeld(); neu();
+  }
+  wegda.onclick = async () => { wegda.disabled = true; await ctx.zug('derby.weg', {}); wegda.disabled = false; if (!weg && !laeuft) { ctx.zeigeGeld(); neu(); } };
+  $('.tischwahl', el).onclick = (ev) => {
+    const b = ev.target.closest('button'); if (!b || laeuft || (b.dataset.m === 'alle') === alle) return; if (alle && drin()) return ctx.meldung('Zieh erst deine Wette zurück.');
+    alle = !alle; merke('derby', alle ? 'alle' : 'allein'); wetter = []; ton.chip(); neu(); male(0);
+  };
   knopf.onclick = async () => {
+    if (alle) return wette();
     knopf.disabled = laeuft = true; e.sperre(true); zeige();
     const r = await ctx.zug('rennen', { einsatz: e.cent, pferd: wahl }, e.cent);
     if (r) {
@@ -92,8 +135,8 @@ export default function (el, ctx) {
       sieger = r.platz[0];
       ctx.fertig(r, r.platz[0] === wahl ? `${PFERDE[wahl][0]} gewinnt` : `${PFERDE[r.platz[0]][0]} gewinnt, deins wird ${r.platz.indexOf(wahl) + 1}.`);
     }
-    knopf.disabled = laeuft = false; e.sperre(false); zeige(); if (r && !ruhig()) traben();
+    knopf.disabled = laeuft = false; e.sperre(false); neu(); if (r && !ruhig()) traben();
   };
-  zeige();
-  return { ende() { weg = true; stopp?.(); F.ende(); } };
+  neu();
+  return { neu, runde, get alle() { return alle; }, get frei() { return !laeuft; }, ende() { weg = true; clearInterval(takt); stopp?.(); F.ende(); } };
 }

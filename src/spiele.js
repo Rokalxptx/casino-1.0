@@ -396,16 +396,22 @@ function kiste(p, d) {
 }
 
 /* ---------- Pferderennen ---------- */
-function rennen(p, d) {
-  muss(Number.isInteger(d.pferd) && d.pferd >= 0 && d.pferd < O.PFERDE.length, 'Wähle ein Pferd.');
-  einsatz(p, d.einsatz);
+/** Lost den Zieleinlauf aus: Jeder Platz geht nach den Siegchancen der Pferde, die noch laufen. */
+export function einlauf() {
   const start = O.PFERDE.map((_, i) => i), platz = [];
   while (start.length) {
     let z = randInt(start.reduce((a, i) => a + O.PFERDE[i][1], 0)), j = 0;
     while (z >= O.PFERDE[start[j]][1]) z -= O.PFERDE[start[j++]][1];
     platz.push(start.splice(j, 1)[0]);
   }
-  return { platz, ...ende(p, 'rennen', d.einsatz, platz[0] === d.pferd ? anteil(d.einsatz, 100, O.PFERDE[d.pferd][1]) : 0) };
+  return platz;
+}
+export const rennenGewinn = (platz, pferd, bet) => (platz[0] === pferd ? anteil(bet, 100, O.PFERDE[pferd][1]) : 0);
+function rennen(p, d) {
+  muss(Number.isInteger(d.pferd) && d.pferd >= 0 && d.pferd < O.PFERDE.length, 'Wähle ein Pferd.');
+  einsatz(p, d.einsatz);
+  const platz = einlauf();
+  return { platz, ...ende(p, 'rennen', d.einsatz, rennenGewinn(platz, d.pferd, d.einsatz)) };
 }
 
 /* ---------- Würfel ---------- */
@@ -833,4 +839,4 @@ export const AKTIONEN = {
 };
 /** Geld, das gerade auf einem Tisch liegt. */
 export const imSpiel = (p) =>
-  (p.einlage || 0) + (p.mines?.bet || 0) + (p.crash?.bet || 0) + (p.poker?.bet || 0) + (p.bus?.bet || 0) + (p.muenze?.bet || 0) + (p.holdem?.bet || 0) + (p.turm?.bet || 0) + (p.huhn?.bet || 0) + (p.elfer?.bet || 0) + (p.ballon?.bet || 0) + (p.duell?.bet || 0) + (p.topf?.bet || 0) + (p.tisch?.bet || 0) + (p.flug?.bet || 0) + (p.raum?.bet || 0) + (p.hilo?.bet || 0) + Object.values(p.craps?.w || {}).reduce((a, x) => a + x, 0) + (p.bj ? bjGesetzt(p.bj) : 0);
+  (p.einlage || 0) + (p.mines?.bet || 0) + (p.crash?.bet || 0) + (p.poker?.bet || 0) + (p.bus?.bet || 0) + (p.muenze?.bet || 0) + (p.holdem?.bet || 0) + (p.turm?.bet || 0) + (p.huhn?.bet || 0) + (p.elfer?.bet || 0) + (p.ballon?.bet || 0) + (p.duell?.bet || 0) + (p.topf?.bet || 0) + (p.tisch?.bet || 0) + (p.flug?.bet || 0) + (p.raum?.bet || 0) + (p.derby?.bet || 0) + (p.hilo?.bet || 0) + Object.values(p.craps?.w || {}).reduce((a, x) => a + x, 0) + (p.bj ? bjGesetzt(p.bj) : 0);

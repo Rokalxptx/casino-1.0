@@ -20,7 +20,7 @@ let melde = () => {}, wecker = 0;
 function verschicke() {
   const jetzt = Date.now(); casino.pruefe(jetzt);
   for (const { art = 'topfRunde', runde, mein } of casino.runden.splice(0)) melde(kopie({ [art]: { ...runde, mein: mein.test }, ...(mein.test ? { ich: casino.sicht(ich, jetzt) } : {}) }));
-  melde(kopie({ flug: casino.flug.sicht(jetzt) }));
+  melde(kopie({ flug: casino.flug.sicht(jetzt), derby: casino.derby.sicht(jetzt) }));
   clearTimeout(wecker); const t = casino.naechste(); if (t < Infinity) wecker = setTimeout(verschicke, Math.max(0, t - jetzt) + 20);
 }
 globalThis.ZERO_API = {

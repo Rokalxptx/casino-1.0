@@ -9,7 +9,7 @@ const TAG = 24 * 3600e3, HAUS = ['Rüdiger', 'Oma Gerda', 'Der Croupier'];
 export const GEWERTET = 5;
 const muss = (b, t) => { if (!b) throw new Fehler(t); };
 /** Läuft in diesem Spiel gerade eine Runde? Die zählt dann noch nicht mit. */
-const offen = (p, spiel) => spiel !== 'roulette' && (!!p[{ blackjack: 'bj' }[spiel] || spiel] || (spiel === 'crash' && !!p.flug));
+const offen = (p, spiel) => spiel !== 'roulette' && (!!p[{ blackjack: 'bj' }[spiel] || spiel] || (spiel === 'crash' && !!p.flug) || (spiel === 'rennen' && !!p.derby));
 
 export class Arena {
   constructor(casino) {
