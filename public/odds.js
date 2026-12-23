@@ -324,6 +324,11 @@ export const HUHN = { leicht: [12, 1], mittel: [6, 1], schwer: [4, 1], irre: [5,
 export const HUHN_SPUREN = 16;
 export const huhnPays = (stufe, n) => { const [v, u] = HUHN[stufe]; return [BigInt(v) ** BigInt(n), BigInt(v - u) ** BigInt(n)]; };
 
+/* ---------- Elfmeter: Der Torwart deckt so viele der fünf Ecken ---------- */
+export const ELFER = { kreisliga: 1, bundesliga: 2, wm: 3 };
+export const ELFER_TORE = 10;
+export const elferPays = (liga, n) => [5n ** BigInt(n), BigInt(5 - ELFER[liga]) ** BigInt(n)];
+
 /* ---------- Mega-Rad: 53 Felder ---------- */
 // Ein Feld mit Quote m gibt es 48 / m Mal. Auf x2 und x3 wird mit doppelter oder dreifacher Quote weitergedreht:
 // V = (48 + 5 V) / 53, also V = 1.

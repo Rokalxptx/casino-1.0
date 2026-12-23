@@ -3,6 +3,7 @@
 import { START, SPINS_PER_DAY } from '../public/odds.js';
 import { gueltig } from '../public/design.js';
 import { stufe } from '../public/level.js';
+import { festtag, standVon, zaehle } from '../public/aufgaben.js';
 import { ERFOLGE } from '../public/erfolge.js';
 import { AKTIONEN, Fehler, bjDarf, crashEnde, crashPruefen, hiloSicht, imSpiel } from './spiele.js';
 import { mitternacht, montag, plusTage, tag } from './zeit.js';
@@ -114,6 +115,7 @@ export class Casino {
   /** Verlauf für das Profil: Vermögen nach jeder Runde und die letzten Ergebnisse. */
   merke(p, r, now) {
     if (!r.fertig && r.plus == null) return;
+    if (r.fertig) zaehle(p, r, this.heute);
     p.kurve = [...(p.kurve || []), vermoegen(p)].slice(-60);
     for (const [kiste, ding, z] of r.skins || []) {
       const k = `${kiste}-${ding}`, s = ((p.skins ||= {})[k] ||= { n: 0, z: 1, t: now });
@@ -157,7 +159,7 @@ export class Casino {
       muenze: p.muenze && { bet: p.muenze.bet, n: p.muenze.n },
       sicbos: p.sicbos || [],
       holdem: p.holdem && { bet: p.holdem.bet, H: p.holdem.used.slice(0, 2), B: p.holdem.used.slice(2, 5) },
-      turm: p.turm || null, huhn: p.huhn || null, megas: p.megas || [], pfand: p.pfand || 0, hilo: hiloSicht(p.hilo),
+      turm: p.turm || null, huhn: p.huhn || null, elfer: p.elfer || null, megas: p.megas || [], pfand: p.pfand || 0, aufgaben: standVon(p, this.heute), aufgabenN: p.aufgabenN || 0, geschenk: festtag(this.heute) && p.geschenk !== this.heute, hilo: hiloSicht(p.hilo),
       poker: p.poker && { bet: p.poker.bet, karten: p.poker.used.slice(0, 5) },
       bj: p.bj && { bet: p.bj.bet, D: [p.bj.D[0]], i: p.bj.i, H: p.bj.H.map((h) => ({ k: h.k, bet: h.bet })), darf: bjDarf(p) },
     };

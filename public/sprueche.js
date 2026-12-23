@@ -67,6 +67,7 @@ const EIGEN = {
   muenze: { v: ['Zwei Seiten hatte sie. Zwei.', 'Doppelt oder nichts. Du mochtest schon immer nichts.', 'Die Münze lacht. Man hört es, wenn man genau hinhört.'], g: ['Aufgehört, solange es lief. Wer bist du und was hast du mit dem Spieler gemacht?'] },
   vulkan: { v: ['Der Berg schläft. Dein Geld jetzt auch.', 'Du hast ein Opfer gebracht. Der Vulkan wollte ein größeres.', 'Viel Rauch, kein Feuer.'], g: ['Heiß! Nicht anfassen, gleich weiterverspielen.', 'Der Berg hat gehustet. Direkt in deine Tasche.'] },
   huhn: { v: ['Heute gibt es Frikassee.', 'Warum ging das Huhn über die Straße? Weil du es gezwungen hast.', 'Der Laster hatte Vorfahrt.', 'Das Huhn hatte Familie, du Monster.', 'Platt wie dein Konto.'], g: ['Das Huhn lebt und du bist reicher. Es will Prozente.', 'Aufgehört, bevor es knallt. Das Huhn dankt.', 'Feiges Huhn. Und das Tier auch.'] },
+  elfer: { v: ['Ecke angeschaut, Ecke angesagt, Ecke gehalten.', 'Der Ball war gut. Der Schütze war das Problem.', 'Den hätte meine Oma gehalten. Mit dem Rollator.', 'Elfmeter verschießen ist auch eine Tradition.', 'Im Fernsehen würden sie jetzt in Zeitlupe lachen.'], g: ['Der Torwart fragt nach deiner Nummer.', 'Eiskalt verwandelt. Wie ein Tiefkühlhuhn.', 'Drin ist drin. Sagt sogar der Videobeweis.'] },
   megarad: { v: ['48 Mal am Feld vorbei. Und an der Vernunft.', 'Das Rad dreht sich weiter. Im Gegensatz zu deinem Glück.', 'Du hast auf alles gesetzt außer auf das Richtige.'], g: ['Der Zeiger war müde und ist bei dir liegen geblieben.', 'Rund läuft es ja selten bei dir. Heute schon.'] },
   battle: { v: ['Verloren gegen jemanden, den es gar nicht gibt.', 'Dein Gegner war ein Computer. Er hat trotzdem gegrinst.', 'Alles weg, und zugeschaut haben sie auch noch.'], g: ['Alles eingesackt. Die anderen weinen jetzt in ihre Tastaturen.', 'Kistenweise Beute. Räuber und Gendarm war gestern.'] },
   upgrade: { v: ['Aus wenig mach viel. Aus viel mach nichts.', 'Verpufft. Man riecht es noch.', 'Die Nadel hat dich angeschaut und gelacht.', 'Upgrade fehlgeschlagen. Versuch es mal bei dir selbst.'], g: ['Aus Schrott wird Gold. Alchemisten hassen diesen Trick.', 'Das hätte nie klappen dürfen. Behalt es für dich.'] },
@@ -79,6 +80,9 @@ Object.assign(S, {
   nacht: ['Um diese Uhrzeit spielt nur, wer schon verloren hat.', 'Andere schlafen jetzt. Kluge andere.', 'Morgen früh wirst du das hier bereuen. Heute nicht.'],
   tschuess: ['Geh ruhig. Das Geld bleibt ja hier.', 'Du kommst wieder. Sie kommen alle wieder.', 'Endlich. Ich mach dann mal das Licht aus.'],
   auf: ['Level {s}. Vom Zocken wird man also doch besser. In irgendwas.', 'Level {s}. Dafür gibt es nichts außer Respekt. Wenig Respekt.', 'Level {s}. Deine Freizeit möchte ich haben.'],
+  fertig: ['Hol dir die Belohnung in der Lobby. Bevor ich sie ausgebe.', 'Fleißig. Fast schon verdächtig. Das Geld liegt in der Lobby.', 'Abholen kannst du es in der Lobby. Verspielen auch gleich.'],
+  lohn: ['Für ehrliche Arbeit bezahlt. Ein seltsames Gefühl, oder?', 'Hier, dein Lohn. Steuern zieht das Mega-Rad ab.', 'Gib nicht alles auf einmal aus. Ach, wem erzähl ich das.'],
+  geschenk: ['Frohe Weihnachten. Ja, auch dir.', 'Oma hätte Socken geschenkt.', 'Der Weihnachtsmann hat kurz überlegt. Dann hat er doch was dagelassen.', 'Unterm Baum lag noch Bargeld. Verrat es keinem.'],
   pfand: ['Ehrliche Arbeit. Steht dir nicht.', 'Riecht nach Bier und Neuanfang.', 'Damit kommst du bestimmt wieder groß raus. Also klein.', 'Die Bank an der Ecke gibt Kredite. Diese Mülltonne gibt mehr.'],
 });
 let letzter = '';
@@ -96,7 +100,7 @@ export function wahl(art, w = {}) {
   return s.replace(/\{(\w)\}/g, (_, k) => w[k] ?? '');
 }
 
-const SPIEL = { roulette: 'beim Roulette', slot: 'am Automaten', plinko: 'beim Plinko', baccarat: 'beim Baccarat', mines: 'im Minenfeld', crash: 'beim Crash', poker: 'beim Video Poker', blackjack: 'beim Blackjack', slot5: 'an Zero Deluxe', bus: 'im Bus', los: 'mit Rubbellosen', kiste: 'beim Kistenöffnen', rennen: 'beim Pferderennen', wuerfel: 'beim Würfeln', muenze: 'beim Münzwurf', holdem: 'beim Hold’em', sicbo: 'beim Sic Bo', keno: 'beim Keno', turm: 'am Turm', hilo: 'bei Hi-Lo', vulkan: 'am Vulkan', huhn: 'mit dem Huhn', megarad: 'am Mega-Rad', battle: 'im Kisten-Battle', upgrade: 'im Upgrader' };
+const SPIEL = { roulette: 'beim Roulette', slot: 'am Automaten', plinko: 'beim Plinko', baccarat: 'beim Baccarat', mines: 'im Minenfeld', crash: 'beim Crash', poker: 'beim Video Poker', blackjack: 'beim Blackjack', slot5: 'an Zero Deluxe', bus: 'im Bus', los: 'mit Rubbellosen', kiste: 'beim Kistenöffnen', rennen: 'beim Pferderennen', wuerfel: 'beim Würfeln', muenze: 'beim Münzwurf', holdem: 'beim Hold’em', sicbo: 'beim Sic Bo', keno: 'beim Keno', turm: 'am Turm', hilo: 'bei Hi-Lo', vulkan: 'am Vulkan', huhn: 'mit dem Huhn', elfer: 'vom Elfmeterpunkt', megarad: 'am Mega-Rad', battle: 'im Kisten-Battle', upgrade: 'im Upgrader' };
 const F = {
   verlust: ['{n} hat {g} {o} liegen gelassen.', '{n} verschenkt {g} {o}.', '{g} weg {o}. {n} sagt, das war Absicht.', '{n} hat {o} gelernt, wie sich {g} Verlust anfühlt.', 'Schweigeminute: {n}, {g}, {o}.', '{n} finanziert {o} die neue Kaffeemaschine. {g}.'],
   gewinn: ['{n} räumt {g} {o} ab.', '{n} holt {g} {o}. Unverschämt.', '{g} für {n} {o}. Verdächtig.', '{n} grinst {o}. {g} Gründe dafür.', 'Jemand soll {n} aufhalten. {g} {o}.'],

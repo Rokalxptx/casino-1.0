@@ -1,4 +1,5 @@
 // Spielregeln. Jede Funktion ändert das Spielerdokument p und gibt das Ergebnis zurück.
+import { GESCHENKE, aufgaben, festtag, standVon } from '../public/aufgaben.js';
 import * as O from '../public/odds.js';
 import { randInt, randUnit, anteil, malFaktor } from './rng.js';
 
@@ -535,6 +536,30 @@ function huhnCash(p) {
   return { n: r.n, stufe: r.stufe, ...ende(p, 'huhn', r.bet, anteil(r.bet, ...O.huhnPays(r.stufe, r.n))) };
 }
 
+/* ---------- Elfmeter ---------- */
+function elferStart(p, d) {
+  muss(!p.elfer, 'Der Ball liegt schon auf dem Punkt.');
+  muss(typeof d.liga === 'string' && Object.hasOwn(O.ELFER, d.liga), 'Unbekannte Liga.');
+  einsatz(p, d.einsatz);
+  p.elfer = { bet: d.einsatz, liga: d.liga, n: 0 };
+  return {};
+}
+function elferSchuss(p, d) {
+  const r = p.elfer;
+  muss(r, 'Leg erst den Ball hin.');
+  muss(Number.isInteger(d.ecke) && d.ecke >= 0 && d.ecke < 5, 'Ziel aufs Tor.');
+  const ecken = [0, 1, 2, 3, 4], deckt = Array.from({ length: O.ELFER[r.liga] }, () => ecken.splice(randInt(ecken.length), 1)[0]);
+  if (deckt.includes(d.ecke)) { p.elfer = null; return { deckt, gehalten: true, n: r.n, liga: r.liga, ...ende(p, 'elfer', r.bet, 0) }; }
+  r.n++;
+  return { deckt, ...(r.n === O.ELFER_TORE ? elferCash(p) : { n: r.n }) };
+}
+function elferCash(p) {
+  const r = p.elfer;
+  muss(r && r.n, 'Schieß erst ein Tor.');
+  p.elfer = null;
+  return { n: r.n, liga: r.liga, ...ende(p, 'elfer', r.bet, anteil(r.bet, ...O.elferPays(r.liga, r.n))) };
+}
+
 /* ---------- Mega-Rad ---------- */
 function megarad(p, d) {
   const wetten = Object.entries(d.wetten || {});
@@ -584,6 +609,22 @@ function pfand(p, d, now) {
   return { flaschen: d.n, plus };
 }
 
+/* ---------- Tagesaufgaben und Weihnachten ---------- */
+function aufgabe(p, d, now, heute) {
+  const s = structuredClone(standVon(p, heute)), a = Number.isInteger(d.i) && aufgaben(heute)[d.i];
+  muss(a && s.n[d.i] >= a.ziel, 'Die Aufgabe ist noch nicht geschafft.');
+  muss(!s.geholt[d.i], 'Die Belohnung hast du schon.');
+  s.geholt[d.i] = true; p.aufgaben = s; p.aufgabenN = (p.aufgabenN || 0) + 1; p.bal += a.lohn;
+  return { plus: a.lohn };
+}
+function geschenk(p, d, now, heute) {
+  muss(festtag(heute), 'Heute ist nicht Weihnachten.');
+  muss(p.geschenk !== heute, 'Für heute hast du schon ausgepackt.');
+  const plus = GESCHENKE[randInt(GESCHENKE.length)] * 100;
+  p.geschenk = heute; p.bal += plus;
+  return { plus };
+}
+
 /* ---------- Glücksrad ---------- */
 function rad(p, d, now, heute) {
   if (p.radTag !== heute) { p.radTag = heute; p.radN = 0; }
@@ -611,8 +652,9 @@ export const AKTIONEN = {
   'hilo.start': hiloStart, 'hilo.tipp': hiloTipp, 'hilo.cash': hiloCash,
   vulkan, megarad, battle, upgrade, pfand,
   'huhn.start': huhnStart, 'huhn.lauf': huhnLauf, 'huhn.cash': huhnCash,
-  rad,
+  'elfer.start': elferStart, 'elfer.schuss': elferSchuss, 'elfer.cash': elferCash,
+  aufgabe, geschenk, rad,
 };
 /** Geld, das gerade auf einem Tisch liegt. */
 export const imSpiel = (p) =>
-  (p.mines?.bet || 0) + (p.crash?.bet || 0) + (p.poker?.bet || 0) + (p.bus?.bet || 0) + (p.muenze?.bet || 0) + (p.holdem?.bet || 0) + (p.turm?.bet || 0) + (p.huhn?.bet || 0) + (p.hilo?.bet || 0) + (p.bj ? bjGesetzt(p.bj) : 0);
+  (p.mines?.bet || 0) + (p.crash?.bet || 0) + (p.poker?.bet || 0) + (p.bus?.bet || 0) + (p.muenze?.bet || 0) + (p.holdem?.bet || 0) + (p.turm?.bet || 0) + (p.huhn?.bet || 0) + (p.elfer?.bet || 0) + (p.hilo?.bet || 0) + (p.bj ? bjGesetzt(p.bj) : 0);

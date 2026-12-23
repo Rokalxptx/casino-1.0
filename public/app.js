@@ -5,6 +5,8 @@ import { DINGE, KISTENFARBE, STUFENFARBE, STUFEN, zustand } from './dinge.js';
 import { ERFOLGE } from './erfolge.js';
 import { wahl, flurfunk, spielspruch } from './sprueche.js';
 import { ab, punkte, stufe, titel } from './level.js';
+import { MUETZE, schnee } from './winter.js';
+import { aufgaben } from './aufgaben.js';
 import { pfandSeite } from './pfand.js';
 import { gluecksrad } from './rad.js';
 import { ECKEN, KONTRAST, LEUCHTEN, RUECKEN, SCHRIFT, STANDARD, THEMEN, gueltig, wende } from './design.js';
@@ -14,6 +16,7 @@ const api = globalThis.ZERO_API || netz;
 /** t Titel, k Kurztext, a Leuchtfarbe, g Gruppen, r Regeln in Kurzform, h Hausvorteil */
 const SPIELE = {
   vulkan: { t: 'Vulkan', k: 'Lawinen, Freispiele, bis 20×', a: '#ff6a1e', g: 'automat', h: '0 %', n: 1, r: ['Neun gleiche Steine irgendwo auf dem Feld gewinnen. Sie zerplatzen, neue fallen nach, und der Multiplikator steigt.', 'Vier Vulkane bringen acht Freispiele mit doppelten Stufen, bis zu 20×.', 'Alle Lawinen und Freispiele zusammen geben im Schnitt genau einen Einsatz zurück.'] },
+  elfer: { t: 'Elfmeter', k: 'Fünf Ecken, ein Torwart', a: '#a6f02a', g: 'sofort', h: '0 %', n: 1, r: ['Such dir eine Ecke aus und schieß. Geht der Ball rein, steigt die Quote, und du darfst noch mal.', 'In der Kreisliga hält der Torwart eine von fünf Ecken, in der Bundesliga zwei, im WM-Finale drei. Welche, wird bei jedem Schuss neu gelost.', 'Jedes Tor zahlt genau das, was es an Risiko kostet. Nach jedem Treffer kannst du aufhören.'] },
   huhn: { t: 'Hühnerstraße', k: '16 Spuren, ein Huhn', a: '#ffd23f', g: 'sofort', h: '0 %', n: 1, r: ['Bring das Huhn Spur für Spur über die Straße und steig aus, bevor es ein Laster erwischt.', 'Leicht überlebt es jede Spur zu 91,7 %, irre nur zu 60 %.', 'Jede Spur zahlt genau das, was sie an Risiko kostet.'] },
   battle: { t: 'Kisten-Battle', k: 'Du gegen bis zu drei', a: '#ff4a5e', g: 'sofort', h: '0 %', n: 1, r: ['Alle öffnen dieselben Kisten. Wer am Ende am meisten hat, bekommt alles. Die Gegner steuert das Haus.', 'Im verrückten Modus gewinnt der mieseste Fund.', 'Jeder hat dieselbe Chance, bei Gleichstand entscheidet das Los.'] },
   megarad: { t: 'Mega-Rad', k: '53 Felder, bis 48× und mehr', a: '#b04aff', g: 'tisch', h: '0 %', n: 1, r: ['Setz auf 2, 4, 6, 12, 24 oder 48. Bleibt das Rad dort stehen, bekommst du so viel mal deinen Einsatz.', 'Auf ×2 und ×3 wird mit doppelter oder dreifacher Quote weitergedreht.', 'Jede Zahl kommt genau so oft vor, wie ihre Quote verlangt: die 2 auf 24 Feldern, die 48 auf einem.'] },
@@ -80,7 +83,7 @@ function neuerStand(neu, vonAussen) {
   ich = ctx.ich = neu;
   if (vonAussen && seite !== 'design') nimmDesign(neu.design);
   if (!halt) { zeigeGeld(); if (vonAussen) spiel?.neu?.(); }
-  if (seite === '' && vonAussen && !rad?.dreht) radInfo();
+  if (seite === '' && vonAussen && !rad?.dreht) { radInfo(); malTag(); }
 }
 
 /* ---------- Croupier ---------- */
@@ -132,7 +135,7 @@ const ctx = {
     }
     offeneZuege--; unterwegs -= abzug;
     if (!ich) return null;
-    if (a.ich.nr > ich.nr) ich = ctx.ich = a.ich;
+    if (a.ich.nr > ich.nr) { geschafft(ich.aufgaben, a.ich.aufgaben); ich = ctx.ich = a.ich; }
     if (a.result.erfolge) neueErfolge.push(...a.result.erfolge);
     wach();
     return a.result;
@@ -140,7 +143,7 @@ const ctx = {
   async crashEnde(signal) {
     try { const a = await api.ruf('crash', {}, signal); if (!a.ich.crash && ich) { ich = ctx.ich = a.ich; if (a.result?.erfolge) neueErfolge.push(...a.result.erfolge); } return a; } catch { return null; }
   },
-  ehre() { if (neueErfolge.length) ehre(neueErfolge.splice(0)); aufstieg(); },
+  ehre() { if (neueErfolge.length) ehre(neueErfolge.splice(0)); aufstieg(); if (neuGeschafft.length) { const t = neuGeschafft.splice(0); setTimeout(() => { if (ich) croupier(wahl('fertig'), `Aufgabe geschafft: ${t[0]}`, 'plus'); }, 2600); } },
   fertig(r, titel) {
     zeigeGeld();
     const n = r.netto, vorher = ich.bal - n;
@@ -168,6 +171,9 @@ const ctx = {
   regen: () => regen(),
 };
 const neueErfolge = [];
+
+const neuGeschafft = [];
+function geschafft(alt, neu) { if (alt.tag !== neu.tag) return; aufgaben(neu.tag).forEach((a, i) => { if (alt.n[i] < a.ziel && neu.n[i] >= a.ziel) neuGeschafft.push(a.text); }); }
 
 /* ---------- Level ---------- */
 let level = 0;
@@ -210,7 +216,7 @@ const ICON = {
   profil: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.500c.8-4.3 3.6-6.2 7.5-6.200s6.7 1.9 7.5 6.2"/>',
 };
 const svg = (d, art = '') => html`<svg viewBox="0 0 24 24" class="${art}" aria-hidden="true">${roh(d)}</svg>`;
-const LOGO = roh('<svg viewBox="0 0 40 40" class="zeichen" aria-hidden="true"><ellipse cx="20" cy="20" rx="10" ry="14.5"/></svg>');
+const LOGO = roh('<svg viewBox="0 0 40 40" class="zeichen" aria-hidden="true"><ellipse cx="20" cy="20" rx="10" ry="14.5"/>' + MUETZE + '</svg>');
 function kopfzeile() {
   kopf.hidden = false;
   kopf.innerHTML = html`<a class="logo" href="#" aria-label="Casino Zero, zu den Spielen">${LOGO}<span>Casino Zero</span></a>
@@ -223,7 +229,7 @@ function kopfzeile() {
 async function zeigeSeite() {
   if (!ich) return;
   const nr = ++aufbau;
-  spiel?.ende?.(); spiel = null; rad?.ende(); rad = null; clearInterval(uhr);
+  spiel?.ende?.(); spiel = null; rad?.ende(); rad = null; clearInterval(uhr); tauen(); tauen = () => {};
   verdeckt = 0;
   if (halt) zeigeGeld();
   seite = location.hash.slice(1);
@@ -254,19 +260,33 @@ function bilanz() {
 const kachel = (k) => html`<a href="#${k}" class="kachel" data-g="${SPIELE[k].g}" style="--a:${SPIELE[k].a}">${bild('spiel/' + k)}<span><b>${SPIELE[k].t}</b><small>${SPIELE[k].k}</small></span>${SPIELE[k].n ? html`<i class="neuheit">Neu</i>` : ''}</a>`;
 
 /* ---------- Startseite ---------- */
+let tauen = () => {};
+/** Tagesaufgaben und an Weihnachten das Geschenk. */
+function malTag() {
+  const el = $('.tag'), s = ich.aufgaben; if (!el) return;
+  el.innerHTML = html`${ich.geschenk ? html`<li class="paket"><b>Frohe Weihnachten</b><span>Ein Geschenk vom Haus. Nicht gewöhnen.</span><button class="haupt" data-g>Auspacken</button></li>` : ''}${aufgaben(s.tag).map((a, i) => { const da = s.n[i] >= a.ziel; return html`<li class="${s.geholt[i] ? 'geholt' : da ? 'da' : ''}"><b>${a.text}</b><i><s style="width:${((s.n[i] / a.ziel) * 100).toFixed(1)}%"></s></i>${s.geholt[i] ? html`<span>Abgeholt. Morgen gibt es Neues.</span>` : da ? html`<button class="haupt" data-i="${i}">${geld(a.lohn)} abholen</button>` : html`<span>${s.n[i]} von ${a.ziel}<em>${geld(a.lohn)}</em></span>${a.spiel ? html`<a href="#${a.spiel}" aria-label="${SPIELE[a.spiel].t} öffnen"></a>` : ''}`}</li>`; })}`;
+}
+async function tagKlick(e) {
+  const b = e.target.closest('button'); if (!b) return; b.disabled = true;
+  const r = 'g' in b.dataset ? await ctx.zug('geschenk', {}) : await ctx.zug('aufgabe', { i: +b.dataset.i });
+  if (r) { zeigeGeld(); ton.gross(); regen(); croupier(wahl('g' in b.dataset ? 'geschenk' : 'lohn'), html`${'g' in b.dataset ? 'Ausgepackt' : 'Aufgabe geschafft'} <em>${plus(r.plus)}</em>`, 'plus'); ctx.ehre(); }
+  malTag();
+}
 let gruppe = '';
 function saal() {
-  const pleite = ich.bal + ich.imSpiel < 100;
+  const pleite = ich.bal + ich.imSpiel < 100, zuletzt = [...new Set(ich.letzte.map((x) => x.s))].filter((k) => SPIELE[k]).slice(0, 6);
   haupt.append(bau(html`<div class="saal">
     <section class="held"><div class="heldtext"><h1>${pleite ? 'Pleite? Mitkommen.' : 'Dreh dir dein Tagesgeld'}</h1><p class="radinfo"></p><div class="drehs" aria-hidden="true">${Array.from({ length: SPINS_PER_DAY }, () => html`<i></i>`)}</div><div class="heldknoepfe"><button class="haupt gross" id="drehen">Rad drehen</button>${pleite ? html`<a class="knopf leise gross" href="#pfand">Pfand sammeln</a>` : ''}</div></div><div class="radplatz">${bild('spiel/rad', 'Glücksrad mit 16 gleich großen Feldern')}</div></section>
     <div class="laufband" hidden><ul></ul></div>
+    <section class="heute"><h2>Heute zu tun</h2><ul class="tag"></ul></section>
+    ${zuletzt.length > 1 ? html`<section class="zuletzt"><h2>Zuletzt gespielt</h2><div>${zuletzt.map((k) => html`<a href="#${k}" style="--a:${SPIELE[k].a}">${bild('spiel/' + k)}<b>${SPIELE[k].t}</b></a>`)}</div></section>` : ''}
     <div class="filter" role="radiogroup" aria-label="Spiele filtern">${GRUPPEN.map(([k, t]) => html`<button role="radio" data-g="${k}">${t}</button>`)}</div>
     <section class="galerie" aria-label="Spiele">${Object.keys(SPIELE).map(kachel)}</section>
     <div class="unten"><section class="kurzliste"><h2>Wer hat am meisten?</h2><ol class="liste"></ol><a href="#rangliste" class="knopf leise">Ganze Rangliste</a></section>
     <section class="funk"><h2>Flurfunk</h2><ul></ul></section></div></div>`));
   const filtere = () => { $$('.filter button').forEach((b) => b.setAttribute('aria-checked', b.dataset.g === gruppe)); $$('.galerie .kachel').forEach((a) => { a.hidden = !!gruppe && a.dataset.g !== gruppe; }); };
   $('.filter').onclick = (e) => { const b = e.target.closest('button'); if (b) { gruppe = b.dataset.g; filtere(); } };
-  filtere();
+  filtere(); malTag(); $('.tag').onclick = tagKlick; tauen = schnee($('.saal'));
   rad = gluecksrad($('.radplatz'));
   $('#drehen').onclick = radDrehen;
   radInfo(); uhr = setInterval(radInfo, 1000);
@@ -409,7 +429,7 @@ function profil() {
   const s = Object.entries(ich.stats).sort((a, b) => b[1].n - a[1].n);
   const ges = s.reduce((a, [, x]) => ({ n: a.n + x.n, d: a.d + x.aus - x.ein }), { n: 0, d: 0 });
   const wert = (t, v, art = '') => html`<div><dt>${t}</dt><dd class="${art}">${v}</dd></div>`;
-  haupt.append(bau(html`<div class="profil"><header><span class="avatar" aria-hidden="true">${ich.name[0].toUpperCase()}</span><div><h1>${ich.name}</h1><p>Dabei seit ${datum(ich.seit, { day: 'numeric', month: 'long', year: 'numeric' })}${ich.chef && !api.probe ? ', Chef des Hauses' : ''}</p></div><div class="stand"><span><b>${titel(stufe(ich))}</b>Level ${stufe(ich)}</span><i><s style="width:${fortschritt().toFixed(1)}%"></s></i><small>Noch ${zahl(ab(stufe(ich) + 1) - punkte(ich))} Punkte bis Level ${stufe(ich) + 1}. Jede Runde gibt 1, ein neuer Skin 5, ein Erfolg 15.</small></div></header>
+  haupt.append(bau(html`<div class="profil"><header><span class="avatar" aria-hidden="true">${ich.name[0].toUpperCase()}</span><div><h1>${ich.name}</h1><p>Dabei seit ${datum(ich.seit, { day: 'numeric', month: 'long', year: 'numeric' })}${ich.chef && !api.probe ? ', Chef des Hauses' : ''}</p></div><div class="stand"><span><b>${titel(stufe(ich))}</b>Level ${stufe(ich)}</span><i><s style="width:${fortschritt().toFixed(1)}%"></s></i><small>Noch ${zahl(ab(stufe(ich) + 1) - punkte(ich))} Punkte bis Level ${stufe(ich) + 1}. Jede Runde gibt 1, ein neuer Skin 5, eine Tagesaufgabe 10, ein Erfolg 15.</small></div></header>
     <dl class="werte">${wert('Runden', zahl(ges.n))}${wert('An den Tischen', plus(ges.d), ges.d < 0 ? 'minus' : ges.d ? 'plus' : '')}${wert('Vom Glücksrad', plus(ich.rad.summe), ich.rad.summe ? 'plus' : '')}${wert('Bester Gewinn', geld(ich.best))}</dl>
     ${kurve(ich.kurve)}
     ${s.length ? html`<div class="tabelle"><table><thead><tr><th>Spiel</th><th>Runden</th><th>Gesetzt</th><th>Ergebnis</th></tr></thead><tbody>${s.map(([k, x]) => html`<tr><td>${SPIELE[k] ? bild('spiel/' + k) : ''}${SPIELE[k]?.t || k}</td><td>${zahl(x.n)}</td><td>${zahl(x.ein / 100)} €</td><td class="${x.aus < x.ein ? 'minus' : 'plus'}">${plus(x.aus - x.ein)}</td></tr>`)}</tbody></table></div>` : html`<p>Noch keine Runde gespielt.</p>`}

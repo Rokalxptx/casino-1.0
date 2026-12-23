@@ -34,6 +34,8 @@ export default {
     const res = await env.ASSETS.fetch(req);
     const neu = new Response(res.body, res);
     for (const [k, v] of Object.entries(SICHER)) neu.headers.set(k, v);
+    // Bilder, Schrift und three.js ändern sich selten: Der Browser darf sie einen Tag behalten und danach im Hintergrund prüfen.
+    if (res.ok && /^\/(bilder\/|fonts\/|drei\/three\.js$)/.test(url.pathname)) neu.headers.set('cache-control', 'public, max-age=86400, stale-while-revalidate=604800');
     return neu;
   },
 };
