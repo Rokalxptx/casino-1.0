@@ -2,6 +2,8 @@
 
 Casino mit Spielgeld für mehrere Spieler: echte Wahrscheinlichkeiten, Hausvorteil 0. Läuft im Browser auf Windows und Handy, alle Geräte sind live synchron.
 
+15 Spiele: Roulette, Blackjack, Video Poker, Baccarat, zwei Automaten, Crash, Mines, Plinko, Ride the Bus, Rubbellose, Kisten, Pferderennen, Würfel und Münzwurf.
+
 ## Regeln
 
 - Jeder startet mit 10.000 € und hat ein eigenes Konto mit Passwort.
@@ -13,8 +15,8 @@ Casino mit Spielgeld für mehrere Spieler: echte Wahrscheinlichkeiten, Hausvorte
 ## Online stellen (Cloudflare, kostenlos)
 
 1. Konto anlegen: https://dash.cloudflare.com/sign-up
-2. **Workers & Pages** öffnen, **Create**, dann **Import a repository** und GitHub verbinden.
-3. `casino-zero` auswählen, alle Einstellungen lassen, **Deploy**.
+2. [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) öffnen, **Create application**, **GitHub** wählen und verbinden.
+3. Das Repository auswählen, als Projektname **casino-zero** eintragen (muss zu `name` in `wrangler.jsonc` passen), **Save and Deploy**.
 4. Die Adresse `casino-zero.….workers.dev` öffnen und **sofort das erste Konto anlegen**. Das erste Konto ist der Chef und kann Passwörter zurücksetzen und Spieler löschen.
 
 Jeder Push auf `main` geht danach automatisch live. Konten und Geld bleiben dabei erhalten.

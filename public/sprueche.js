@@ -19,7 +19,7 @@ const S = {
     'Das Glücksrad hat Mitleid. Ich nicht.',
   ],
   serie: [
-    '{s} Mal in Folge verloren. Das ist fast schon Talent.', '{s} Niederlagen am Stück. Der Kessel mag dich nicht.',
+    '{s} Mal in Folge verloren. Das ist fast schon Talent.', '{s} Niederlagen am Stück. Der Zufall mag dich nicht.',
     'Serie: {s} verloren. Andere sammeln Briefmarken.',
   ],
   gewinn: [
@@ -44,7 +44,7 @@ export function wahl(art, w = {}) {
   return s.replace(/\{(\w)\}/g, (_, k) => w[k] ?? '');
 }
 
-const SPIEL = { roulette: 'beim Roulette', slot: 'am Automaten', plinko: 'beim Plinko', baccarat: 'beim Baccarat', mines: 'im Minenfeld', crash: 'beim Crash', poker: 'beim Video Poker', blackjack: 'beim Blackjack' };
+const SPIEL = { roulette: 'beim Roulette', slot: 'am Automaten', plinko: 'beim Plinko', baccarat: 'beim Baccarat', mines: 'im Minenfeld', crash: 'beim Crash', poker: 'beim Video Poker', blackjack: 'beim Blackjack', slot5: 'an Zero Deluxe', bus: 'im Bus', los: 'mit Rubbellosen', kiste: 'beim Kistenöffnen', rennen: 'beim Pferderennen', wuerfel: 'beim Würfeln', muenze: 'beim Münzwurf' };
 const F = {
   verlust: ['{n} hat {g} {o} liegen gelassen.', '{n} verschenkt {g} {o}.', '{g} weg {o}. {n} sagt, das war Absicht.'],
   gewinn: ['{n} räumt {g} {o} ab.', '{n} holt {g} {o}. Unverschämt.', '{g} für {n} {o}. Verdächtig.'],

@@ -102,6 +102,21 @@ test('Geld geht nie verloren: Kontobewegung = Netto jeder Runde', () => {
     probe('mines.start', { einsatz: 777, minen: 3 });
     for (let f = 0; p.mines && f < 4; f++) probe('mines.auf', { feld: f });
     if (p.mines) probe('mines.cash', {});
+    probe('slot5', { einsatz: 777 });
+    const l = probe('los', { los: ['klee', 'schatz', 'teppich', 'wahnsinn'][i % 4] });
+    const dreier = [...new Set(l.felder)].filter((x) => l.felder.filter((y) => y === x).length >= 3);
+    assert.deepEqual(dreier, l.treffer ? [l.treffer] : []);
+    assert.equal(l.zurueck, l.treffer);
+    probe('kiste', { kiste: ['hinterhof', 'neon', 'tresor', 'drachen'][i % 4] });
+    assert.equal(new Set(probe('rennen', { einsatz: 777, pferd: i % 6 }).platz).size, 6);
+    probe('wuerfel', { einsatz: 777, chance: 1 + (i % 95), hoch: i % 2 === 0 });
+    probe('bus.start', { einsatz: 777 });
+    while (p.bus) {
+      const n = p.bus.k.length, t = O.BUS[n].find((x) => O.busChance(x, p.bus.k)[0] > 0);
+      if (n === 3 && i % 2) probe('bus.cash', {}); else probe('bus.tipp', { tipp: t });
+    }
+    probe('muenze.start', { einsatz: 777 });
+    while (p.muenze) if (p.muenze.n === 3) probe('muenze.cash', {}); else probe('muenze.wurf', { seite: 'kopf' });
     probe('poker.deal', { einsatz: 100 }); probe('poker.draw', { halten: [0, 1] });
     probe('bj.start', { einsatz: 500 });
     while (p.bj) {
@@ -122,4 +137,16 @@ test('Pokerhände', () => {
   const k = (s) => s.split(' ').map((x) => '23456789TJQKA'.indexOf(x[0]) + 13 * 'cdhs'.indexOf(x[1]));
   const f = { 'Ts Js Qs Ks As': 'royal', 'As 2s 3s 4s 5s': 'sflush', '9d 9h 9s 9c 2c': 'vier', '9d 9h 9s 2d 2c': 'full', '2s 5s 9s Js Ks': 'flush', '2c 3d 4h 5s 6s': 'strasse', 'As 2d 3d 4d 5d': 'strasse', '9d 9h 9s 3d 2c': 'drei', '9d 9h 3s 3d 2c': 'zweipaar', 'Jd Jh 3s 4d 2c': 'paar', 'Td Th 3s 4d 2c': null, 'Qs Ks As 2s 3d': null };
   for (const [h, soll] of Object.entries(f)) assert.equal(O.pokerHand(k(h)), soll, h);
+});
+
+test('Häufigkeiten im Spiel passen zu den Chancen (Simulation)', () => {
+  const [c, p] = neu();
+  p.bal = 1e14;
+  const n = 40_000, quote = (a, d, ok) => { let t = 0; for (let i = 0; i < n; i++) if (ok(c.spiele(p, a, d, T).result)) t++; return t / n; };
+  const nah = (ist, soll, was) => assert.ok(Math.abs(ist - soll) < 5 * Math.sqrt((soll * (1 - soll)) / n), `${was}: ${ist} statt ${soll}`);
+  nah(quote('rennen', { einsatz: 100, pferd: 4 }, (r) => r.platz[0] === 4), 0.09, 'Pferd');
+  nah(quote('wuerfel', { einsatz: 100, chance: 20, hoch: true }, (r) => r.ok), 0.2, 'Würfel');
+  nah(quote('los', { los: 'klee' }, (r) => r.treffer), 0.284713, 'Los');
+  nah(quote('kiste', { kiste: 'neon' }, (r) => O.KISTE_STUFE[r.ding] === 1), 0.1598, 'Kiste');
+  nah(quote('roulette', { wetten: { n0: 100 } }, (r) => r.zahl === 0), 1 / 37, 'Zero');
 });

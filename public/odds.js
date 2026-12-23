@@ -121,3 +121,77 @@ export function bjSumme(karten) {
   return { s, soft: asse > 0 };
 }
 export const istBJ = (karten) => karten.length === 2 && bjSumme(karten).s === 21;
+
+/* ---------- Automat mit 5 Walzen, 10 Linien ---------- */
+export const SYMBOLE5 = ['zero', 'sieben', 'diamant', 'glocke', 'pflaume', 'zitrone', 'kirsche'];
+// Je Walze: 1x Zero (Joker), 1x Sieben, 2x Diamant, 3x Glocke, 4x Pflaume, 4x Zitrone, 5x Kirsche
+export const WALZEN5 = [
+  [6, 4, 5, 3, 6, 2, 5, 4, 0, 6, 3, 5, 4, 6, 1, 5, 3, 6, 4, 2],
+  [5, 6, 3, 4, 6, 1, 5, 4, 6, 2, 3, 5, 6, 0, 4, 5, 2, 6, 3, 4],
+  [4, 6, 2, 5, 3, 6, 4, 0, 5, 6, 3, 4, 1, 6, 5, 2, 4, 6, 3, 5],
+  [6, 5, 4, 1, 6, 3, 5, 2, 6, 4, 5, 3, 0, 6, 4, 2, 5, 6, 3, 4],
+  [5, 4, 6, 3, 2, 6, 5, 4, 1, 6, 3, 5, 4, 6, 0, 3, 6, 2, 5, 4],
+];
+/** Gewinn je Linie für 3, 4, 5 gleiche von links, in Linieneinsätzen (ein Zehntel des Einsatzes). */
+export const PLAN5 = [null, [60, 250, 6750], [20, 120, 500], [15, 40, 150], [6, 20, 75], [4, 15, 50], [3, 10, 30]];
+export const LINIEN5 = [
+  [1, 1, 1, 1, 1], [0, 0, 0, 0, 0], [2, 2, 2, 2, 2], [0, 1, 2, 1, 0], [2, 1, 0, 1, 2],
+  [0, 0, 1, 2, 2], [2, 2, 1, 0, 0], [1, 0, 1, 2, 1], [1, 2, 1, 0, 1], [0, 1, 1, 1, 0],
+];
+export function linie5(s) {
+  const sym = s.find((x) => x !== 0) ?? 1;
+  let n = 0;
+  while (n < 5 && (s[n] === sym || s[n] === 0)) n++;
+  return { sym, n, pay: n >= 3 ? PLAN5[sym][n - 3] : 0 };
+}
+
+/* ---------- Ride the Bus: ein Deck, ohne Zurücklegen ---------- */
+export const BUS = [['rot', 'schwarz'], ['hoeher', 'tiefer'], ['innen', 'aussen'], ['kreuz', 'karo', 'herz', 'pik']];
+/** Trifft der Tipp zu, wenn nach den Karten vorher die Karte k kommt? Gleicher Rang verliert immer. */
+export function busTrifft(tipp, vorher, k) {
+  const r = rang(k), f = farbe(k);
+  switch (tipp) {
+    case 'rot': return f === 1 || f === 2;
+    case 'schwarz': return f === 0 || f === 3;
+    case 'hoeher': return r > rang(vorher[0]);
+    case 'tiefer': return r < rang(vorher[0]);
+    default:
+  }
+  const a = Math.min(rang(vorher[0]), rang(vorher[1])), b = Math.max(rang(vorher[0]), rang(vorher[1]));
+  if (tipp === 'innen') return r > a && r < b;
+  if (tipp === 'aussen') return r < a || r > b;
+  return f === ['kreuz', 'karo', 'herz', 'pik'].indexOf(tipp);
+}
+/** Treffer unter den verbleibenden Karten: [treffer, rest]. Auszahlung ist rest / treffer. */
+export function busChance(tipp, vorher) {
+  let t = 0;
+  for (let k = 0; k < 52; k++) if (!vorher.includes(k) && busTrifft(tipp, vorher, k)) t++;
+  return [t, 52 - vorher.length];
+}
+
+/* ---------- Rubbellose: Stück je 1.000.000 Lose ---------- */
+export const LOSE = {
+  klee: { name: 'Glücksklee', preis: 5_00, plan: [[1, 150000], [2, 90000], [5, 30000], [10, 12000], [50, 2400], [500, 300], [10000, 13]] },
+  schatz: { name: 'Schatztruhe', preis: 50_00, plan: [[1, 120000], [2, 100000], [4, 40000], [10, 14000], [25, 4800], [100, 1200], [1000, 140]] },
+  teppich: { name: 'Roter Teppich', preis: 500_00, plan: [[0.5, 200000], [1, 150000], [2, 100000], [5, 40000], [20, 7500], [100, 1000], [1000, 100]] },
+  wahnsinn: { name: 'Totaler Wahnsinn', preis: 5000_00, plan: [[1, 100000], [2, 150000], [5, 60000], [10, 15000], [50, 1500], [100, 500], [500, 50]] },
+};
+
+/* ---------- Kisten: Fundraten wie bei CS:GO ---------- */
+// 79,92 % / 15,98 % / 3,2 % / 0,64 % / 0,26 %, verteilt auf 3 + 2 + 2 + 2 + 2 Gegenstände, je 10.000 Kisten.
+export const KISTE_CHANCE = [2664, 2664, 2664, 799, 799, 160, 160, 32, 32, 13, 13];
+export const KISTE_STUFE = [0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4];
+/** Wert je Gegenstand in Prozent des Kistenpreises. */
+export const KISTEN = {
+  hinterhof: { name: 'Hinterhof', preis: 10_00, wert: [8, 23, 49, 97, 169, 406, 679, 1880, 3226, 6920, 11338] },
+  neon: { name: 'Neonlicht', preis: 100_00, wert: [8, 24, 34, 76, 128, 438, 777, 1920, 3471, 7870, 14766] },
+  tresor: { name: 'Tresorraum', preis: 1000_00, wert: [4, 11, 24, 71, 153, 432, 785, 2180, 3742, 8730, 16878] },
+  drachen: { name: 'Drachenhort', preis: 10000_00, wert: [1, 5, 10, 37, 83, 268, 689, 2530, 5037, 12390, 23474] },
+};
+
+/* ---------- Pferderennen: Siegchance in Prozent, zahlt 100 / Chance ---------- */
+export const PFERDE = [['Blitz von Böblingen', 30], ['Rüdiger', 24], ['Dönerspieß', 18], ['Kein Plan', 14], ['Lasagne', 9], ['Dreibein', 5]];
+
+/* ---------- Würfel (0,00 bis 99,99) und Münzwurf ---------- */
+export const WUERFEL_MIN = 1, WUERFEL_MAX = 95;
+export const MUENZE_MAX = 20;

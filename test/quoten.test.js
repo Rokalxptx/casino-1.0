@@ -38,3 +38,38 @@ test('Mines: Ausstieg nach jedem Feld hat Erwartungswert 0', () => {
     assert.equal(num * pn, den * pd);
   }
 });
+
+test('5 Walzen: jede Linie zahlt über alle 3,2 Mio. Stellungen genau 3,2 Mio. Linieneinsätze', () => {
+  // Alle Walzen haben dieselbe Bestückung, also reicht es, über Symbole mit Häufigkeit zu summieren.
+  const h = [1, 1, 2, 3, 4, 4, 5];
+  for (const w of O.WALZEN5) assert.deepEqual(h.map((_, s) => w.filter((x) => x === s).length), h);
+  let summe = 0;
+  const rek = (s, n) => { if (s.length === 5) { summe += n * O.linie5(s).pay; return; } h.forEach((c, i) => rek([...s, i], n * c)); };
+  rek([], 1);
+  assert.equal(summe, 20 ** 5);
+});
+
+test('Ride the Bus: Chance mal Auszahlung ist bei jedem Tipp 1, Chancen stimmen', () => {
+  assert.deepEqual(O.busChance('rot', []), [26, 52]);
+  assert.deepEqual(O.busChance('hoeher', [0]), [48, 51]);  // auf eine Zwei
+  assert.deepEqual(O.busChance('hoeher', [12]), [0, 51]);  // auf ein Ass
+  assert.deepEqual(O.busChance('innen', [0, 12]), [44, 50]);
+  assert.deepEqual(O.busChance('aussen', [0, 12]), [0, 50]);
+  assert.deepEqual(O.busChance('innen', [5, 18]), [0, 50]); // Pärchen
+  assert.deepEqual(O.busChance('kreuz', [0, 1, 13]), [11, 49]);
+});
+
+test('Rubbellose: eine Million Lose zahlen genau ihren Preis aus', () => {
+  for (const [k, l] of Object.entries(O.LOSE)) {
+    assert.equal(l.plan.reduce((s, [m, n]) => s + m * n, 0), 1_000_000, k);
+    assert.ok(l.plan.length >= 7, k);
+    for (const [m] of l.plan) assert.ok(Number.isInteger(m * l.preis));
+  }
+});
+
+test('Kisten: 10.000 Kisten enthalten genau ihren Preis', () => {
+  assert.equal(O.KISTE_CHANCE.reduce((a, b) => a + b), 10_000);
+  for (const [k, c] of Object.entries(O.KISTEN)) assert.equal(c.wert.reduce((s, w, i) => s + w * O.KISTE_CHANCE[i], 0), 1_000_000, k);
+});
+
+test('Pferde: Siegchancen ergeben 100 %', () => assert.equal(O.PFERDE.reduce((s, [, c]) => s + c, 0), 100));

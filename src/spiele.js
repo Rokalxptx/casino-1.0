@@ -256,6 +256,123 @@ function bjEnde(p) {
   return { D: r.D, H, ...ende(p, 'blackjack', bjGesetzt(r), zurueck) };
 }
 
+/* ---------- Automat mit 5 Walzen ---------- */
+function slot5(p, d) {
+  einsatz(p, d.einsatz);
+  const stopps = O.WALZEN5.map(() => randInt(20));
+  const linien = [];
+  let summe = 0;
+  O.LINIEN5.forEach((reihen, i) => {
+    const l = O.linie5(reihen.map((r, w) => O.WALZEN5[w][(stopps[w] + r + 19) % 20]));
+    if (!l.pay) return;
+    summe += l.pay;
+    linien.push({ i, ...l });
+  });
+  return { stopps, linien, mult: summe / 10, ...ende(p, 'slot5', d.einsatz, anteil(d.einsatz, summe, 10)) };
+}
+
+/* ---------- Ride the Bus ---------- */
+function busStart(p, d) {
+  muss(!p.bus, 'Es läuft schon eine Fahrt.');
+  einsatz(p, d.einsatz);
+  p.bus = { bet: d.einsatz, k: [], num: 1, den: 1 };
+  return {};
+}
+function busTipp(p, d) {
+  const r = p.bus;
+  muss(r, 'Steig erst ein.');
+  muss(O.BUS[r.k.length].includes(d.tipp), 'Dieser Tipp geht hier nicht.');
+  const [treffer, rest] = O.busChance(d.tipp, r.k);
+  muss(treffer > 0, 'Das kann nicht mehr passieren. Nimm den anderen Tipp.');
+  const k = ziehe([...r.k], 1), ok = O.busTrifft(d.tipp, r.k, k);
+  r.k.push(k);
+  if (!ok) {
+    p.bus = null;
+    return { karten: r.k, falsch: true, ...ende(p, 'bus', r.bet, 0) };
+  }
+  r.num *= rest; r.den *= treffer;
+  return r.k.length === 4 ? busCash(p) : { karten: r.k };
+}
+function busCash(p) {
+  const r = p.bus;
+  muss(r && r.k.length, 'Tippe erst auf eine Karte.');
+  p.bus = null;
+  return { karten: r.k, mult: r.num / r.den, ...ende(p, 'bus', r.bet, anteil(r.bet, r.num, r.den)) };
+}
+
+/* ---------- Rubbellose ---------- */
+function los(p, d) {
+  muss(Object.hasOwn(O.LOSE, d.los), 'Dieses Los gibt es nicht.');
+  const { preis, plan } = O.LOSE[d.los];
+  einsatz(p, preis);
+  let z = randInt(1_000_000), mult = 0;
+  for (const [m, n] of plan) { if (z < n) { mult = m; break; } z -= n; }
+  // Der Gewinn steht dreimal auf dem Los, alle anderen Beträge höchstens zweimal.
+  const felder = mult ? [mult, mult, mult] : [];
+  const topf = plan.flatMap(([m]) => (m === mult ? [] : [m, m]));
+  while (felder.length < 9) felder.push(topf.splice(randInt(topf.length), 1)[0]);
+  for (let i = 8; i > 0; i--) { const j = randInt(i + 1); [felder[i], felder[j]] = [felder[j], felder[i]]; }
+  return { felder: felder.map((m) => m * preis), treffer: mult ? mult * preis : 0, ...ende(p, 'los', preis, mult * preis) };
+}
+
+/* ---------- Kisten ---------- */
+function kiste(p, d) {
+  muss(Object.hasOwn(O.KISTEN, d.kiste), 'Diese Kiste gibt es nicht.');
+  const { preis, wert } = O.KISTEN[d.kiste];
+  einsatz(p, preis);
+  let z = randInt(10_000), i = 0;
+  while (z >= O.KISTE_CHANCE[i]) z -= O.KISTE_CHANCE[i++];
+  return { ding: i, ...ende(p, 'kiste', preis, (preis / 100) * wert[i]) };
+}
+
+/* ---------- Pferderennen ---------- */
+function rennen(p, d) {
+  muss(Number.isInteger(d.pferd) && d.pferd >= 0 && d.pferd < O.PFERDE.length, 'Wähle ein Pferd.');
+  einsatz(p, d.einsatz);
+  const start = O.PFERDE.map((_, i) => i), platz = [];
+  while (start.length) {
+    let z = randInt(start.reduce((a, i) => a + O.PFERDE[i][1], 0)), j = 0;
+    while (z >= O.PFERDE[start[j]][1]) z -= O.PFERDE[start[j++]][1];
+    platz.push(start.splice(j, 1)[0]);
+  }
+  return { platz, ...ende(p, 'rennen', d.einsatz, platz[0] === d.pferd ? anteil(d.einsatz, 100, O.PFERDE[d.pferd][1]) : 0) };
+}
+
+/* ---------- Würfel ---------- */
+function wuerfel(p, d) {
+  muss(Number.isInteger(d.chance) && d.chance >= O.WUERFEL_MIN && d.chance <= O.WUERFEL_MAX, 'Wähle eine Chance von 1 bis 95 %.');
+  einsatz(p, d.einsatz);
+  const wurf = randInt(10_000);
+  const ok = d.hoch ? wurf >= 10_000 - d.chance * 100 : wurf < d.chance * 100;
+  return { wurf, ok, ...ende(p, 'wuerfel', d.einsatz, ok ? anteil(d.einsatz, 100, d.chance) : 0) };
+}
+
+/* ---------- Münzwurf: doppelt oder nichts ---------- */
+function muenzeStart(p, d) {
+  muss(!p.muenze, 'Es läuft schon eine Runde.');
+  einsatz(p, d.einsatz);
+  p.muenze = { bet: d.einsatz, n: 0 };
+  return {};
+}
+function muenzeWurf(p, d) {
+  const r = p.muenze;
+  muss(r, 'Setz erst etwas.');
+  muss(d.seite === 'kopf' || d.seite === 'zahl', 'Kopf oder Zahl?');
+  const seite = randInt(2) ? 'kopf' : 'zahl';
+  if (seite !== d.seite) {
+    p.muenze = null;
+    return { seite, ...ende(p, 'muenze', r.bet, 0) };
+  }
+  r.n++;
+  return r.n >= O.MUENZE_MAX ? { seite, ...muenzeCash(p) } : { seite };
+}
+function muenzeCash(p) {
+  const r = p.muenze;
+  muss(r && r.n, 'Wirf erst einmal.');
+  p.muenze = null;
+  return { mult: 2 ** r.n, ...ende(p, 'muenze', r.bet, r.bet * 2 ** r.n) };
+}
+
 /* ---------- Glücksrad ---------- */
 function rad(p, d, now, heute) {
   if (p.radTag !== heute) { p.radTag = heute; p.radN = 0; }
@@ -274,8 +391,11 @@ export const AKTIONEN = {
   'crash.start': crashStart, 'crash.cash': crashCash,
   'poker.deal': pokerDeal, 'poker.draw': pokerDraw,
   'bj.start': bjStart, 'bj.zug': bjZug,
+  slot5, los, kiste, rennen, wuerfel,
+  'bus.start': busStart, 'bus.tipp': busTipp, 'bus.cash': busCash,
+  'muenze.start': muenzeStart, 'muenze.wurf': muenzeWurf, 'muenze.cash': muenzeCash,
   rad,
 };
 /** Geld, das gerade auf einem Tisch liegt. */
 export const imSpiel = (p) =>
-  (p.mines?.bet || 0) + (p.crash?.bet || 0) + (p.poker?.bet || 0) + (p.bj ? bjGesetzt(p.bj) : 0);
+  (p.mines?.bet || 0) + (p.crash?.bet || 0) + (p.poker?.bet || 0) + (p.bus?.bet || 0) + (p.muenze?.bet || 0) + (p.bj ? bjGesetzt(p.bj) : 0);

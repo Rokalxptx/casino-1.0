@@ -114,6 +114,8 @@ export class Casino {
       stats: p.stats, best: p.best, kugel: p.kugel || [], crashs: p.crashs || [],
       mines: p.mines && { bet: p.mines.bet, minen: p.mines.lage.length, offen: p.mines.offen },
       crash: p.crash && { bet: p.crash.bet, auto: p.crash.auto, seit: now - p.crash.t0 },
+      bus: p.bus && { bet: p.bus.bet, k: p.bus.k, mult: p.bus.num / p.bus.den },
+      muenze: p.muenze && { bet: p.muenze.bet, n: p.muenze.n },
       poker: p.poker && { bet: p.poker.bet, karten: p.poker.used.slice(0, 5) },
       bj: p.bj && { bet: p.bj.bet, D: [p.bj.D[0]], i: p.bj.i, H: p.bj.H.map((h) => ({ k: h.k, bet: h.bet })), darf: bjDarf(p) },
     };

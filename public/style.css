@@ -73,8 +73,9 @@ svg text { font-family: Barlow, sans-serif; font-weight: 700; }
 .t-roulette, .t-slot { grid-column: span 2; }
 @media (hover: hover) { .tisch:hover > svg { transform: translateY(-5px); } }
 .gruen { background: var(--gruen); } .petrol { background: var(--petrol); } .rot { background: var(--rot); } .blau { background: var(--blau); } .orange { background: var(--orange); } .ocker { background: var(--ocker); } .pflaume { background: var(--pflaume); }
-.t-roulette { order: 1 } .t-blackjack { order: 2 } .t-crash { order: 3 } .t-poker { order: 4 } .t-mines { order: 5 } .t-slot { order: 6 } .t-plinko { order: 7 } .t-baccarat { order: 8; }
-@media (min-width: 901px) { .t-plinko, .t-baccarat { grid-column: span 2; } }
+.t-roulette { order: 1 } .t-blackjack { order: 2 } .t-crash { order: 3 } .t-los { order: 4 } .t-kiste { order: 5 } .t-bus { order: 6 } .t-slot { order: 7 } .t-poker { order: 8 } .t-mines { order: 9 } .t-rennen { order: 10 } .t-plinko { order: 11 } .t-slot5 { order: 12 } .t-wuerfel { order: 13 } .t-baccarat { order: 14 } .t-muenze { order: 15 } 
+.tische { grid-auto-flow: dense; }
+.t-kiste, .t-rennen { grid-column: span 2; } @media (min-width: 901px) { .t-plinko { grid-column: span 2; } } @media (max-width: 900px) { .t-slot { grid-column: auto; height: 190px; } }
 .unten { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
 .unten section, .tafel, .quoten, .profil { background: var(--tief); border-radius: 14px; padding: 24px; }
 .unten section { display: grid; gap: 14px; align-content: start; }
@@ -95,7 +96,7 @@ li.ich { background: var(--samt) !important; } li.ich .name { font-weight: 700; 
   .radplatz { height: 215px; width: 370px; max-width: none; margin: 16px 0 0; }
   .tische { gap: 10px; } .tisch { height: 190px; font-size: 15px; }
   .tisch > span { padding: 8px 12px 12px; } .tisch b { font-size: 20px; }
-  .t-roulette, .t-slot { height: 200px; }
+  .t-roulette { height: 200px; }
   .unten { grid-template-columns: 1fr; gap: 14px; } .unten section, .tafel, .quoten, .profil { padding: 18px 14px; }
 }
 
@@ -209,6 +210,44 @@ output.schwarz { background: var(--schwarz); } output.null { background: #138a4e
 .fuenf [aria-pressed=true] { transform: translateY(-9px); } .fuenf [aria-pressed=true] span { visibility: visible; }
 .poker .karte { width: 104px; height: 148px; } .poker .karte b { font-size: 36px; } .poker .karte i { font-size: 62px; } .poker .info { text-align: center; margin-top: 10px; }
 @media (max-width: 760px) { .gewinnplan.zwei { grid-template-columns: 1fr 1fr; margin-bottom: 20px; } .gewinnplan.zwei li { font-size: 15px; padding: 3px 8px; } .fuenf { gap: 5px; } .fuenf button { flex: 1; } .fuenf span { font-size: 14px; padding: 1px 5px; } .poker .karte { width: 100%; height: auto; aspect-ratio: 5 / 7.4; padding: 4px 6px; } .poker .karte b { font-size: 24px; } .poker .karte i { font-size: 34px; right: 5px; bottom: 5px; } }
+
+/* Neue Tische */
+.nacht { background: #2b2d4f; } .tuerkis { background: #127a8a; } .backstein { background: #9a3d22; } .pink { background: #b0306e; } .wiese { background: #4a7a22; } .stahl { background: #3d566e; }
+.bus .buehne { text-align: center; } .busfrage { font: 400 clamp(23px, 3.4vw, 32px)/1.2 Limelight, serif; min-height: 1.2em; text-wrap: balance; }
+.vier { display: flex; justify-content: center; gap: 14px; margin: 22px 0; } .platz4 { border-radius: 12px; padding: 5px; } .platz4.dran { box-shadow: 0 0 0 4px var(--messing); } .platz4.falsch { box-shadow: 0 0 0 4px #17131c; opacity: .75; }
+.bus .karte { width: 100px; height: 142px; } .bus .karte b { font-size: 35px; } .bus .karte i { font-size: 58px; }
+.tipps { display: flex; gap: 8px; flex: 1 1 100%; } .tipps button { flex: 1; min-height: 64px; font-size: 20px; font-weight: 700; line-height: 1.2; } .tipps small { display: block; font-size: 15px; font-weight: 500; }
+.trot { background: var(--rot); } .tweiss { background: var(--elfenbein); color: var(--schwarz); } .raus { flex: 1 1 100%; }
+@media (max-width: 560px) { .vier { gap: 3px; } .platz4 { padding: 4px; flex: 1; } .bus .karte { width: 100%; height: auto; aspect-ratio: 5 / 7.2; padding: 5px 7px; } .bus .karte b { font-size: 27px; } .bus .karte i { font-size: 38px; right: 6px; } .tipps { flex-wrap: wrap; } .tipps button { flex: 1 1 40%; } }
+
+.kiosk { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; } .losverkauf { background: var(--a); border-radius: 12px; padding: 16px 12px; display: grid; justify-items: center; gap: 3px; line-height: 1.25; border-top: 6px dotted var(--wein); border-bottom: 6px dotted var(--wein); }
+.losverkauf svg { width: 58px; height: 58px; margin-bottom: 4px; } .losverkauf b { font: 400 21px/1.15 Limelight, serif; } .preis { background: var(--b); color: #2b0c18; font-weight: 700; border-radius: 6px; padding: 3px 14px; margin-top: 6px; font-size: 19px; }
+.theke { margin-top: 18px; min-height: 160px; display: grid; justify-items: center; } .theke > p { background: var(--tief); padding: 16px 20px; border-radius: 12px; align-self: start; }
+.schein { background: var(--a); border-radius: 14px; padding: 18px; width: min(100%, 540px); border: 4px solid var(--b); } .schein header { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; margin-bottom: 14px; } .schein header svg { width: 54px; height: 54px; grid-row: 1 / 3; } .schein h2 { font: 400 29px/1.1 Limelight, serif; }
+.rubbel { position: relative; border-radius: 8px; overflow: hidden; } .rubbel ol { display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); aspect-ratio: 480 / 300; background: #fbf3e2; color: #2b0c18; } .rubbel li { display: grid; place-items: center; font-weight: 700; font-size: clamp(15px, 3.6vw, 22px); border: 1px dashed #c9b48a; font-variant-numeric: tabular-nums; }
+.rubbel canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; transition: opacity .4s; } .rubbel canvas.weg { opacity: 0; pointer-events: none; } .fertig .drei { background: #138a4e; color: #fff; }
+.schein footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 12px; font-size: 15px; } .schein footer .leise { background: #0003; flex: none; }
+@media (max-width: 760px) { .kiosk { grid-template-columns: 1fr 1fr; gap: 8px; } .losverkauf { padding: 10px 6px; font-size: 15px; } .losverkauf svg { width: 42px; height: 42px; } .schein { padding: 12px; } }
+
+.regal { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; } .regal button { display: grid; justify-items: center; line-height: 1.25; padding: 12px 6px; background: #ffffff12; border-radius: 10px; } .regal button:disabled { opacity: .6; } .regal svg { width: min(120px, 90%); } .regal b { font: 400 20px Limelight, serif; } .regal [aria-checked=true] { background: var(--elfenbein); color: var(--wein); opacity: 1; }
+.rolle { position: relative; overflow: hidden; margin: 18px -24px -4px; background: #17182e; padding: 12px 0; } .zug { display: flex; gap: 8px; width: max-content; } .zeiger { position: absolute; inset: 0 auto; left: 50%; width: 4px; margin-left: -2px; background: var(--messing); }
+.kisten li { background: linear-gradient(#3d3f66, #4a4c78); border-bottom: 7px solid var(--f); border-radius: 6px; padding: 8px; text-align: center; font-size: 15px; line-height: 1.2; display: flex; flex-direction: column; align-items: center; gap: 3px; } .zug li { width: 150px; height: 144px; flex: none; justify-content: space-between; } .zug .gezogen { background: var(--f); color: #17131c; font-weight: 700; } .kisten li svg { width: 104px; height: 70px; } .kisten li b { font-size: 19px; color: var(--messing); } .kisten li small { font-size: 14px; color: #d5d3e6; }
+.inhalt { background: var(--tief); border-radius: 14px; padding: 18px; margin-top: 12px; } .inhalt h2 { margin-bottom: 12px; } .inhalt ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; } .inhalt li span { flex: 1; }
+@media (max-width: 760px) { .regal { grid-template-columns: 1fr 1fr; gap: 8px; } .regal svg { width: 74px; } .rolle { margin-inline: -10px; } .zug li { width: 122px; height: 132px; font-size: 14px; } .inhalt { padding: 12px; } .inhalt ul { grid-template-columns: 1fr 1fr; } }
+
+.slot5 .buehne { display: grid; grid-template-columns: 1.7fr 1fr; gap: 14px 26px; align-items: center; } .slot5 .automat { grid-row: 1 / 3; } .slot5 .walzen { grid-template-columns: repeat(5, 1fr); gap: 5px; } .slot5 .walze { aspect-ratio: 1 / 3; } .slot5 .band svg { aspect-ratio: 1; padding: 11%; }
+.linien { position: absolute; inset: 7px; width: calc(100% - 14px); height: calc(100% - 14px); pointer-events: none; } .linien polyline { fill: none; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; opacity: .85; }
+.plan5 th, .plan5 td { padding: 3px 8px; border-color: #0003; } .plan5 th { color: inherit; } .plan5 span, .joker span { display: inline-block; background: var(--elfenbein); border-radius: 5px; padding: 3px 5px; line-height: 0; } .plan5 svg, .joker svg { width: 25px; height: 25px; } .plan5 .an { background: var(--messing); color: #331505; font-weight: 700; } .joker span { vertical-align: middle; }
+@media (max-width: 760px) { .slot5 .buehne { grid-template-columns: 1fr; } .slot5 .automat { grid-row: auto; padding: 10px; } }
+
+.bahnen { background: #b98a52; border-radius: 8px; overflow: hidden; border: 5px solid var(--elfenbein); } .bahn { display: grid; grid-template-columns: 34px 1fr; height: 62px; border-bottom: 2px dashed #fbf3e266; } .bahn:last-child { border: 0; } .nr { display: grid; place-items: center; font-weight: 700; } .platz1 { background: #e8b44a; }
+.lauf { position: relative; margin-right: 76px; } .lauf::after { content: ''; position: absolute; left: calc(100% + 70px); top: 0; bottom: 0; width: 6px; background: repeating-linear-gradient(#fbf3e2 0 6px, #17131c 6px 12px); } .gaul { position: absolute; left: 0; top: 4px; width: 80px; } .gaul svg { display: block; width: 100%; overflow: visible; }
+.galopp svg { animation: hopp .28s infinite alternate ease-in-out; } .galopp .bahn:nth-child(2n) svg { animation-delay: -.1s; } .galopp .bahn:nth-child(3n) svg { animation-delay: -.19s; } @keyframes hopp { from { transform: rotate(-4deg); } to { transform: translateY(-5px) rotate(4deg); } } .galopp .b1 { animation: bein .28s infinite alternate; transform-origin: 40px 38px; } .galopp .b2 { animation: bein .28s infinite alternate-reverse; transform-origin: 38px 38px; } @keyframes bein { from { transform: skewX(-22deg); } to { transform: skewX(22deg); } }
+.pferdewahl { display: grid; grid-template-columns: repeat(3, 1fr); } @media (max-width: 760px) { .pferdewahl { grid-template-columns: 1fr 1fr; } .bahn { height: 50px; grid-template-columns: 26px 1fr; } .gaul { width: 64px; } .lauf { margin-right: 62px; } .lauf::after { left: calc(100% + 55px); } }
+
+.skala { height: 30px; background: var(--rot); border-radius: 8px; position: relative; margin: 26px 10px 8px; } .gut { position: absolute; inset: 0 auto; background: #1f9d5b; border-radius: 8px; } .nadel { position: absolute; left: 50%; top: -10px; width: 8px; height: 50px; margin-left: -4px; border-radius: 4px; background: var(--elfenbein); box-shadow: 0 0 0 3px var(--schwarz); } .striche { display: flex; justify-content: space-between; padding: 6px 4px 0; } .mult.ja { color: #9df0bb; } .mult.nein { color: #ffb3aa; } .wuerfel .regler output { font-weight: 700; }
+.muenzwurf .buehne { text-align: center; padding-top: 110px; perspective: 900px; } .muenze { width: 170px; height: 170px; margin: 0 auto 26px; position: relative; transform-style: preserve-3d; } .muenze > div { position: absolute; inset: 0; border-radius: 50%; background: #ffd34d; border: 9px solid #e0a52e; box-shadow: 0 0 0 3px #9a6410; backface-visibility: hidden; -webkit-backface-visibility: hidden; display: grid; place-items: center; } .zahlseite { transform: rotateX(180deg); font: 400 106px/1 Limelight, serif; color: #9a6410; } .kopf svg { width: 100%; }
+.zuege.drei { grid-template-columns: 1fr 1fr 1.3fr; } @media (max-width: 560px) { .zuege.drei { grid-template-columns: 1fr 1fr; } .drei .leise { grid-column: 1 / -1; } }
 
 /* Croupier */
 #croupier { position: fixed; z-index: 30; right: 24px; bottom: 24px; width: min(400px, calc(100vw - 24px)); cursor: pointer; }

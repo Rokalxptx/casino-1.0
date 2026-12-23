@@ -11,7 +11,7 @@ cat > dist/index.html <<'H'
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Casino Zero Testversion</title>
-<meta name="claude:search" content="Casino-Spiel mit Spielgeld auf Deutsch: Glücksrad, Roulette, Blackjack, Spielautomat, Crash, Video Poker, Mines, Plinko und Baccarat mit echten Wahrscheinlichkeiten und ohne Hausvorteil. Weinroter Teppich, bunte Spieltische, freche Croupier-Sprüche. Testversion für einen Spieler.">
+<meta name="claude:search" content="Casino-Spiel mit Spielgeld auf Deutsch: Glücksrad, Roulette, Blackjack, Spielautomat, Crash, Video Poker, Mines, Plinko und Baccarat mit echten Wahrscheinlichkeiten und ohne Hausvorteil. Dazu Ride the Bus, Rubbellose, Kisten, Pferderennen, Würfel und Münzwurf. Weinroter Teppich, bunte Spieltische, freche Croupier-Sprüche. Testversion für einen Spieler.">
 <link rel="stylesheet" href="public/style.css">
 <style>.probe{background:#f8eed9;color:#2b0c18;text-align:center;padding:7px 14px;font-size:15px}</style>
 </head>

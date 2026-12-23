@@ -11,6 +11,13 @@ import baccarat from './spiele/baccarat.js';
 import plinko from './spiele/plinko.js';
 import crash from './spiele/crash.js';
 import mines from './spiele/mines.js';
+import bus from './spiele/bus.js';
+import lose from './spiele/los.js';
+import kisten from './spiele/kisten.js';
+import slot5 from './spiele/slot5.js';
+import rennen from './spiele/rennen.js';
+import wuerfel from './spiele/wuerfel.js';
+import muenze from './spiele/muenze.js';
 
 const api = globalThis.ZERO_API || netz;
 const SPIELE = {
@@ -22,6 +29,13 @@ const SPIELE = {
   mines: { t: 'Mines', k: '25 Felder, du wählst die Minen', f: 'ocker', bau: mines },
   plinko: { t: 'Plinko', k: 'Bis zu 170× am Rand', f: 'pflaume', bau: plinko },
   baccarat: { t: 'Baccarat', k: 'Spieler, Bank oder unentschieden', f: 'blau', bau: baccarat },
+  kiste: { t: 'Kisten öffnen', k: 'Vom Kaugummi bis zum Karambit', f: 'nacht', bau: kisten },
+  los: { t: 'Rubbellose', k: 'Lose für 5 € bis 5.000 €', f: 'tuerkis', bau: lose },
+  bus: { t: 'Ride the Bus', k: 'Vier Karten, vier Fragen', f: 'backstein', bau: bus },
+  slot5: { t: 'Zero Deluxe', k: 'Fünf Walzen, zehn Linien', f: 'pink', bau: slot5 },
+  rennen: { t: 'Pferderennen', k: 'Setz auf Rüdiger. Oder lieber nicht.', f: 'wiese', bau: rennen },
+  wuerfel: { t: 'Würfel', k: 'Du bestimmst das Risiko', f: 'stahl', bau: wuerfel },
+  muenze: { t: 'Münzwurf', k: 'Doppelt oder nichts', f: 'ocker', bau: muenze },
 };
 const haupt = $('#haupt'), kopf = $('#kopf'), rufer = $('#croupier');
 let ich = null, feed = [], halt = false, spiel = null, liveAus = null, seite = '', tafelDaten = null, uhr;
@@ -249,6 +263,12 @@ function quoten() {
   const Q = [
     ['Roulette', '37 Fächer wie in jedem europäischen Casino. Ein echtes Casino zahlt auf eine Zahl das 36-Fache, hier ist es das 37-Fache. Rot, Schwarz und Co. zahlen 37/18, also 2,06×.', '0 %'],
     ['Einarmiger Bandit', 'Drei Walzen mit je 20 Stopps, 8.000 Stellungen. Alle Gewinne zusammen ergeben genau 8.000 Einsätze. Etwa jeder fünfte Zug gewinnt.', '0 %'],
+    ['Zero Deluxe', 'Fünf Walzen mit je 20 Stopps, 3,2 Millionen Stellungen. Jede der zehn Linien zahlt über alle Stellungen genau ihren Einsatz zurück.', '0 %'],
+    ['Rubbellose', 'Von einer Million Losen jeder Sorte steht fest, wie viele was gewinnen. Zusammen zahlen sie genau ihren Preis aus. Echte Lose geben oft nur etwa die Hälfte zurück.', '0 %'],
+    ['Kisten', 'Fundraten wie bei CS:GO: 79,92 % blau, 15,98 % lila, 3,2 % pink, 0,64 % rot, 0,26 % gold. Der Inhalt ist im Schnitt genau so viel wert wie die Kiste kostet und wird sofort ausgezahlt.', '0 %'],
+    ['Ride the Bus', 'Ein Deck, gezogene Karten kommen nicht zurück. Jeder Tipp zahlt nach den Karten, die wirklich noch im Stapel sind.', '0 %'],
+    ['Pferderennen', 'Die Siegchancen stehen an jedem Pferd, die Quote ist 100 geteilt durch die Chance.', '0 %'],
+    ['Würfel und Münzwurf', 'Würfel zahlen 100 geteilt durch deine Chance. Die Münze ist fair und verdoppelt.', '0 %'],
     ['Baccarat', 'Acht Decks, echte Ziehregeln. Spieler gewinnt 44,6 %, Bank 45,9 %, unentschieden 9,5 %. Die Quoten sind genau daran angepasst.', '0 %'],
     ['Plinko', '12 Reihen, an jedem Stift 50 zu 50. Die Mitte trifft der Ball in 22,6 % der Fälle, einen Rand in einem von 2.048.', '0 %'],
     ['Crash', 'Die Chance, dass die Rakete x erreicht, ist genau 1/x. 2× klappt also jedes zweite Mal.', '0 %'],
