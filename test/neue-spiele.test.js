@@ -68,15 +68,13 @@ test('Neue Spiele: Geld stimmt, nichts Verdecktes ist sichtbar', () => {
   p.bal = 200; assert.throws(() => z('holdem.start', { einsatz: 100 }), /doppelten/);
   assert.equal(p.kurve.length, 60); assert.equal(p.letzte.length, 12);
 });
-test('Konto löschen: Chef gibt die Rolle erst weiter, Spuren verschwinden', () => {
+test('Konto löschen: Spuren verschwinden, niemand erbt Rechte', () => {
   const [c, p] = neu(), q = c.neu('b', 'Max', {}, T);
   c.tafel(T + 8 * 864e5);
-  assert.throws(() => c.loescheSelbst(p), /Chef/);
-  c.chefWechsel(p, q); assert.deepEqual([p.chef, q.chef], [false, true]);
   c.loescheSelbst(p);
   const t = c.tafel(T + 8 * 864e5);
   assert.ok(!JSON.stringify(t).includes('Anna'));
-  c.loescheSelbst(q); assert.equal(c.neu('c', 'Neu', {}, T + 8 * 864e5).chef, true);
+  c.loescheSelbst(q); const r = c.neu('c', 'Neu', {}, T + 8 * 864e5); assert.ok(!r.chef && !r.admin);
 });
 test('Plinko: viele Bälle in einer Aktion', () => {
   const [c, p] = neu(), r = c.spiele(p, 'plinko', { einsatz: 1000, risiko: 'mittel', anzahl: 50 }, T).result;

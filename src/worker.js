@@ -57,10 +57,17 @@ export class CasinoServer extends DurableObject {
       set: (k, v) => sql.exec(`INSERT OR REPLACE INTO meta VALUES (?, ?)`, k, JSON.stringify(v)),
     });
     this.versuche = new Map();
-    // Zweiter Weg zum Admin-Konto: ein Geheimnis namens ADMIN_PASSWORT bei Cloudflare. Im Code steht nie ein Passwort.
-    if (env.ADMIN_PASSWORT && !this.casino.admin()) ctx.blockConcurrencyWhile(async () => { try { await this.legeAdminAn(String(env.ADMIN_PASSWORT)); } catch (e) { console.error(e); } });
+    // Einziger Weg zum Admin-Konto: ein Geheimnis namens ADMIN_PASSWORT bei Cloudflare. Im Code steht nie ein Passwort.
+    if (env.ADMIN_PASSWORT) ctx.blockConcurrencyWhile(async () => { try { await this.adminGeheimnis(String(env.ADMIN_PASSWORT)); } catch (e) { console.error(e); } });
   }
 
+  /** Ein neues Geheimnis setzt das Passwort neu, ein schon übernommenes lässt eine spätere Änderung im Profil in Ruhe. */
+  async adminGeheimnis(pw) {
+    const { store } = this.casino, war = store.get('adminGeheimnis');
+    if (war && this.casino.admin() && gleich(await pwHash(pw, war.salt), war.hash)) return;
+    await this.legeAdminAn(pw);
+    const salt = zufall(16); store.set('adminGeheimnis', { salt, hash: await pwHash(pw, salt) });
+  }
   async legeAdminAn(pw) {
     pruefePw(pw);
     const salt = zufall(16), hash = await pwHash(pw, salt), p = this.casino.legeAdminAn(zufall(8), { salt, hash }, Date.now());
@@ -195,32 +202,6 @@ export class CasinoServer extends DurableObject {
       this.raus(ich.id);
       return antwort({ ok: true }, 200, cookie('', url, 0));
     }
-    if (pfad === 'chef') {
-      if (!ich.chef) return antwort({ fehler: 'Das darf nur der Chef.' }, 403);
-      if (d.tun === 'admin') {
-        this.bremse('pw:' + ich.id, 8, 15);
-        await this.legeAdminAn(String(d.pw || ''));
-        this.anSpieler(ich.id, this.casino.sicht(ich, Date.now())); this.anAlle();
-        return antwort({ ok: true });
-      }
-      const p = this.casino.players.get(String(d.id));
-      if (!p || p.id === ich.id || p.admin) throw new Fehler('Diesen Spieler gibt es nicht.');
-      if (d.tun === 'passwort') {
-        const neu = zufall(4);
-        await this.setzePw(p, neu);
-        return antwort({ neu });
-      }
-      if (d.tun === 'loeschen') {
-        this.casino.entferne(p.id);
-        this.raus(p.id);
-        return antwort({ ok: true });
-      }
-      if (d.tun === 'chef') {
-        this.casino.chefWechsel(ich, p);
-        for (const x of [ich, p]) this.anSpieler(x.id, this.casino.sicht(x, Date.now()));
-        return antwort({ ok: true });
-      }
-    }
     if (pfad === 'admin') {
       if (!ich.admin) return antwort({ fehler: 'Das darf nur der Admin.' }, 403);
       const p = this.casino.players.get(String(d.id)), now = Date.now();
@@ -237,17 +218,7 @@ export class CasinoServer extends DurableObject {
         return antwort({ neu });
       }
       if (d.tun === 'loeschen') {
-        if (p.chef && this.casino.leute().length > 1) throw new Fehler('Der Chef lässt sich nicht löschen. Mach erst jemand anderen zum Chef.');
         this.casino.entferne(p.id); this.casino.adminLog({ tun: 'loescht', wen: p.name }, now); this.raus(p.id);
-        return antwort({ ok: true });
-      }
-      if (d.tun === 'chef') {
-        const alt = this.casino.leute().find((x) => x.chef);
-        if (alt === p) throw new Fehler(`${p.name} ist schon der Chef.`);
-        if (alt) this.casino.chefWechsel(alt, p); else { p.chef = true; this.casino.store.save(p); }
-        this.casino.adminLog({ tun: 'chef', wen: p.name }, now);
-        for (const x of [alt, p]) if (x) this.anSpieler(x.id, this.casino.sicht(x, now));
-        this.anAlle();
         return antwort({ ok: true });
       }
     }

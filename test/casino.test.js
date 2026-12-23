@@ -12,11 +12,11 @@ const speicher = () => {
 const T = Date.parse('2026-12-23T10:00:00Z');
 const neu = () => { const c = new Casino(speicher()); return [c, c.neu('a', 'Anna', {}, T)]; };
 
-test('Start mit 10.000 €, erster Spieler ist Chef', () => {
+test('Start mit 10.000 €, niemand bekommt dabei Rechte', () => {
   const [c, p] = neu();
   assert.equal(p.bal, 1_000_000);
-  assert.equal(p.chef, true);
-  assert.equal(c.neu('b', 'Max', {}, T).chef, false);
+  assert.ok(!p.chef && !p.admin);
+  assert.ok(!c.neu('b', 'Max', {}, T).admin);
 });
 
 test('Glücksrad: 3x pro Tag, neu ab 0 Uhr deutscher Zeit, unabhängig vom Kontostand', () => {

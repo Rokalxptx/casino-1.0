@@ -14,14 +14,14 @@ Casino mit Spielgeld für mehrere Spieler: echte Wahrscheinlichkeiten, Hausvorte
 - Crash startet bei 0,5×. Jede fünfte Rakete kommt nicht bis 1,25×, ab da ist jeder Ausstieg genau fair.
 - Beim Pferderennen für alle setzt jeder auf sein Pferd, dann sehen alle dasselbe Rennen. Die Pferde sind 3D-Formen aus `werkstatt/pferd` (`pferd.c` rendert, `farbe.py` färbt).
 - Crash und Kisten-Battle gehen auch zusammen: In der Rakete für alle springt jeder selbst ab, beim Battle öffnen 2 bis 4 Spieler dieselben Kisten und der Sieger bekommt alles.
-- Jeder kann sein Konto unter Profil selbst löschen. Der Chef übergibt vorher seine Rolle.
+- Jeder kann sein Konto unter Profil selbst löschen.
 
 ## Online stellen (Cloudflare, kostenlos)
 
 1. Konto anlegen: https://dash.cloudflare.com/sign-up
 2. [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) öffnen, **Create application**, **GitHub** wählen und verbinden.
 3. Das Repository auswählen, den vorgeschlagenen Projektnamen **casino-1-0** lassen (steht so auch als `name` in `wrangler.jsonc`), **Save and Deploy**.
-4. Die Adresse `casino-1-0.….workers.dev` öffnen und **sofort das erste Konto anlegen**. Das erste Konto ist der Chef und kann Passwörter zurücksetzen und Spieler löschen.
+4. Die Adresse `casino-1-0.….workers.dev` öffnen und Konten anlegen. Verwalten kann nur das Konto „Admin“, siehe unten.
 
 Jeder Push auf `main` geht danach automatisch live. Konten und Geld bleiben dabei erhalten.
 
@@ -49,4 +49,4 @@ npm test
 
 ## Admin-Konto
 
-Der Chef legt das Konto „Admin“ im Profil unter „Spieler verwalten“ an und wählt dabei das Passwort. Alternativ legt es der Server selbst an, wenn bei Cloudflare ein Secret `ADMIN_PASSWORT` gesetzt ist. Im Code steht kein Passwort. Der Admin steht in keiner Rangliste, alle seine Handlungen erscheinen rot im Flurfunk und im Protokoll.
+Nur das Konto „Admin“ kann Spieler verwalten, kein anderes Konto kommt an diese Rechte. Angelegt wird es allein bei Cloudflare: im Projekt unter **Settings, Variables and Secrets** ein Secret `ADMIN_PASSWORT` mit mindestens 6 Zeichen setzen. Ein neuer Wert dort setzt das Passwort neu und meldet alle Geräte des Admins ab. Im Code steht kein Passwort. Der Admin steht in keiner Rangliste, alle seine Handlungen erscheinen rot im Flurfunk und im Protokoll.

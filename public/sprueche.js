@@ -153,7 +153,7 @@ const F = {
   spitze: ['{n} überholt {m} und führt die Woche mit {g} an.', '{m} ist nicht mehr Erster. {n} winkt von oben.'], spitzeneu: ['{n} führt die Woche mit {g} an.'],
   neu: ['{n} ist neu hier und hat noch Geld.', '{n} betritt das Casino. Noch lächelnd.'],
 };
-const ADMINTEXT = { da: 'Der Admin ist eingezogen. Benehmt euch.', gibt: '{n} gibt {w} {g}', nimmt: '{n} nimmt {w} {g} ab', passwort: '{n} setzt das Passwort von {w} zurück', loescht: '{n} löscht das Konto {w}', chef: '{n} macht {w} zum Chef' };
+const ADMINTEXT = { da: 'Der Admin ist eingezogen. Benehmt euch.', gibt: '{n} gibt {w} {g}', nimmt: '{n} nimmt {w} {g} ab', passwort: '{n} setzt das Passwort von {w} zurück', loescht: '{n} löscht das Konto {w}', chef: '{n} hat das Haus neu geordnet' };
 export function flurfunk(m, geld) {
   if (m.art === 'admin') return (ADMINTEXT[m.tun] || '{n} war da').replace('{g}', geld(m.cent || 0)).replace('{n}', m.name).replace('{w}', m.wen === m.name ? 'sich selbst' : m.wen);
   if (m.art === 'runde') return `${m.name} spielt ${SPIEL[m.spiel] || 'hier'}`;

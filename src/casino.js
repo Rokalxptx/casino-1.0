@@ -46,6 +46,8 @@ export class Casino {
     this.flug = new Flug(this);
     this.raum = new Raum(this);
     this.derby = new Derby(this);
+    // Rechte hat allein das Konto „Admin“. Reste der früheren Chef-Rolle verschwinden hier.
+    for (const p of this.players.values()) if ('chef' in p || (p.admin && p.name !== ADMIN)) { delete p.chef; if (p.name !== ADMIN) delete p.admin; store.save(p); }
   }
 
   /** Alle, die in Ranglisten zählen. Das Admin-Konto steht daneben. */
@@ -60,7 +62,7 @@ export class Casino {
     this.wechsel(now);
     const p = {
       id, name, ...extra, bal: START, wocheStart: START, seit: this.heute,
-      stats: {}, best: 0, serie: 0, chef: !this.leute().length,
+      stats: {}, best: 0, serie: 0,
     };
     this.players.set(id, p);
     this.store.save(p);
@@ -72,10 +74,9 @@ export class Casino {
   admin() { return [...this.players.values()].find((p) => p.admin) || null; }
   legeAdminAn(id, extra, now) {
     this.wechsel(now);
-    const alt = this.admin();
-    if (alt) { Object.assign(alt, extra); this.store.save(alt); return alt; }
-    if (this.finde(ADMIN)) throw new Fehler(`Ein Spieler heißt schon „${ADMIN}“. Lösch den erst.`);
-    const p = { id, name: ADMIN, ...extra, admin: true, bal: START, wocheStart: START, seit: this.heute, stats: {}, best: 0, serie: 0, chef: false };
+    const alt = this.admin() || this.finde(ADMIN);
+    if (alt) { Object.assign(alt, extra, { name: ADMIN, admin: true }); this.store.save(alt); return alt; }
+    const p = { id, name: ADMIN, ...extra, admin: true, bal: START, wocheStart: START, seit: this.heute, stats: {}, best: 0, serie: 0 };
     this.players.set(id, p); this.store.save(p);
     this.adminLog({ tun: 'da' }, now);
     return p;
@@ -98,7 +99,7 @@ export class Casino {
     this.wechsel(now);
     return {
       spieler: [...this.players.values()].map((p) => ({
-        id: p.id, name: p.name, bild: p.bild, admin: !!p.admin, chef: !!p.chef, bal: p.bal, imSpiel: imSpiel(p), woche: vermoegen(p) - p.wocheStart, seit: p.seit, stufe: stufe(p), best: p.best,
+        id: p.id, name: p.name, bild: p.bild, admin: !!p.admin, bal: p.bal, imSpiel: imSpiel(p), woche: vermoegen(p) - p.wocheStart, seit: p.seit, stufe: stufe(p), best: p.best,
         runden: Object.values(p.stats).reduce((a, x) => a + x.n, 0), skins: Object.keys(p.skins || {}).length, erfolge: Object.keys(p.erfolge || {}).length, letzte: p.letzte || [],
       })).sort((a, b) => b.admin - a.admin || b.bal + b.imSpiel - a.bal - a.imSpiel),
       protokoll: this.store.get('protokoll') || [],
@@ -121,16 +122,10 @@ export class Casino {
     this.store.set('wochen', (this.store.get('wochen') || []).map((w) => ({ ...w, liste: w.liste.filter((p) => p.id !== id) })));
   }
 
-  /** Selbst löschen: Der Chef muss seine Rolle vorher weitergeben, solange noch jemand anderes da ist. */
   loescheSelbst(p) {
-    if (p.chef && this.leute().length > 1) throw new Fehler('Du bist der Chef. Mach erst unter „Spieler verwalten“ jemand anderen zum Chef.');
     this.entferne(p.id);
   }
   design(p, d) { p.design = gueltig(d); this.store.save(p); }
-  chefWechsel(alt, neu) {
-    alt.chef = false; neu.chef = true;
-    this.store.save(alt); this.store.save(neu);
-  }
 
   /**
    * Tageswechsel um 0 Uhr. Läuft vor jeder Aktion: Solange niemand etwas tut,
@@ -382,7 +377,7 @@ export class Casino {
     // Laufende Nummer, damit bei vielen schnellen Zügen nie ein älterer Stand einen neueren überschreibt.
     this.nr = Math.max((this.nr || 0) + 1, now * 1000);
     return {
-      nr: this.nr, id: p.id, name: p.name, chef: !!p.chef, admin: !!p.admin, ...(p.chef ? { adminDa: !!this.admin() } : {}), bal: p.bal, imSpiel: imSpiel(p),
+      nr: this.nr, id: p.id, name: p.name, admin: !!p.admin, bal: p.bal, imSpiel: imSpiel(p),
       woche: vermoegen(p) - p.wocheStart, seit: p.seit,
       rad: { rest: SPINS_PER_DAY - (p.radTag === this.heute ? p.radN : 0), naechste: mitternacht(plusTage(this.heute, 1)), summe: p.radSumme || 0 },
       stats: p.stats, best: p.best, kurve: p.kurve || [], letzte: p.letzte || [],
@@ -422,7 +417,7 @@ export class Casino {
       heute: this.heute, montag: montag(this.heute),
       naechsterTag: mitternacht(plusTage(this.heute, 1)),
       wochenende: mitternacht(plusTage(montag(this.heute), 7)),
-      jetzt: alle.map((p) => ({ id: p.id, name: p.name, bild: p.bild, zeig: vorzeige(p), v: vermoegen(p), chef: !!p.chef, stufe: stufe(p) })).sort((a, b) => b.v - a.v),
+      jetzt: alle.map((p) => ({ id: p.id, name: p.name, bild: p.bild, zeig: vorzeige(p), v: vermoegen(p), stufe: stufe(p) })).sort((a, b) => b.v - a.v),
       woche: alle.map((p) => ({ id: p.id, name: p.name, v: vermoegen(p) - p.wocheStart, stufe: stufe(p) })).sort((a, b) => b.v - a.v),
       tage: this.store.get('tage') || [], wochen: this.store.get('wochen') || [], feed: this.feed, koenig: this.koenig(), turniere: this.store.get('turniere') || [],
       liga: alle.map((p) => ({ id: p.id, name: p.name, bild: p.bild, w: p.w ?? START_WERTUNG, siege: p.kampfSiege || 0, pokale: p.pokale || 0 })).sort((a, b) => b.w - a.w || b.siege - a.siege),

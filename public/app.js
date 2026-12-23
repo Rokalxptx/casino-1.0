@@ -657,12 +657,11 @@ function profil() {
   const s = Object.entries(ich.stats).sort((a, b) => b[1].n - a[1].n);
   const ges = s.reduce((a, [, x]) => ({ n: a.n + x.n, d: a.d + x.aus - x.ein }), { n: 0, d: 0 });
   const wert = (t, v, art = '') => html`<div><dt>${t}</dt><dd class="${art}">${v}</dd></div>`;
-  haupt.append(bau(html`<div class="profil"><header><button class="bildwahl" id="bildwahl" aria-label="Profilbild ändern">${avatar({ ...ich, krone: ich.koenig })}</button><div><h1>${ich.name}</h1><p>Dabei seit ${datum(ich.seit, { day: 'numeric', month: 'long', year: 'numeric' })}${ich.admin ? ', Admin' : ich.chef && !api.probe ? ', Chef des Hauses' : ''}</p></div><div class="stand"><span><b>${titel(stufe(ich))}</b>Level ${stufe(ich)}</span><i><s style="width:${fortschritt().toFixed(1)}%"></s></i><small>Noch ${zahl(ab(stufe(ich) + 1) - punkte(ich))} Punkte bis Level ${stufe(ich) + 1}. Jede Runde gibt 1, ein neuer Skin 5, eine Tagesaufgabe 10, ein Erfolg 15.</small></div></header>
+  haupt.append(bau(html`<div class="profil"><header><button class="bildwahl" id="bildwahl" aria-label="Profilbild ändern">${avatar({ ...ich, krone: ich.koenig })}</button><div><h1>${ich.name}</h1><p>Dabei seit ${datum(ich.seit, { day: 'numeric', month: 'long', year: 'numeric' })}${ich.admin ? ', Admin' : ''}</p></div><div class="stand"><span><b>${titel(stufe(ich))}</b>Level ${stufe(ich)}</span><i><s style="width:${fortschritt().toFixed(1)}%"></s></i><small>Noch ${zahl(ab(stufe(ich) + 1) - punkte(ich))} Punkte bis Level ${stufe(ich) + 1}. Jede Runde gibt 1, ein neuer Skin 5, eine Tagesaufgabe 10, ein Erfolg 15.</small></div></header>
     <dl class="werte">${wert('Runden', zahl(ges.n))}${wert('An den Tischen', plus(ges.d), ges.d < 0 ? 'minus' : ges.d ? 'plus' : '')}${wert('Vom Glücksrad', plus(ich.rad.summe), ich.rad.summe ? 'plus' : '')}${wert('Bester Gewinn', geld(ich.best))}</dl>
     ${ich.zeig ? html`<section class="lieblingsplatz"><div><h2>Dein Lieblingsskin</h2><p>Damit gibst du in der Rangliste und auf deiner Karte an.</p><button class="leise" id="skinwahl">Anderen aussuchen</button></div>${sockel(ich.zeig, ich.skins[ich.zeig]?.z)}</section>` : ''}
     ${kurve(ich.kurve)}
     ${s.length ? html`<div class="tabelle"><table><thead><tr><th>Spiel</th><th>Runden</th><th>Gesetzt</th><th>Ergebnis</th></tr></thead><tbody>${s.map(([k, x]) => html`<tr><td>${SPIELE[k] ? bild('spiel/' + k) : ''}${SPIELE[k]?.t || k}</td><td>${zahl(x.n)}</td><td>${zahl(x.ein / 100)} €</td><td class="${x.aus < x.ein ? 'minus' : 'plus'}">${plus(x.aus - x.ein)}</td></tr>`)}</tbody></table></div>` : html`<p>Noch keine Runde gespielt.</p>`}
-    ${ich.chef && !api.probe ? html`<section class="chef"><h2>Spieler verwalten</h2><p>Du bist der Chef, deshalb siehst nur du das hier.</p><ol class="liste"></ol><form id="adminpw"><h3>Admin-Konto</h3><p>${ich.adminDa ? 'Das Konto „Admin“ gibt es schon. Hier bekommt es ein neues Passwort.' : 'Legt das Konto „Admin“ an. Es kann allen Geld geben und abziehen, steht nicht in der Rangliste, und jede seiner Taten steht rot im Flurfunk.'}</p><label>Passwort für „Admin“<input type="password" name="pw" autocomplete="new-password" minlength="6" required></label><button class="leise">${ich.adminDa ? 'Neues Passwort setzen' : 'Admin-Konto anlegen'}</button></form></section>` : ''}
     ${api.probe ? '' : html`<div class="zwei"><form id="pw"><h2>Passwort ändern</h2><label>Altes Passwort<input type="password" name="alt" autocomplete="current-password" required></label><label>Neues Passwort<input type="password" name="neu" autocomplete="new-password" minlength="6" required></label><button class="leise">Passwort ändern</button></form>
     <section><h2>Als App installieren</h2><p><b>Windows:</b> In Chrome oder Edge oben rechts im Menü auf „Installieren“ klicken.</p><p><b>iPhone:</b> In Safari auf Teilen, dann „Zum Home-Bildschirm“.</p><p><b>Android:</b> In Chrome im Menü „App installieren“.</p></section></div>
     <label class="schalter"><input type="checkbox" id="ruhe" ${roh(ich.ruhe ? 'checked' : '')}><i></i><span><b>Ohren zuhalten</b>Andere können dir dann keine Sticheleien schicken.</span></label>
@@ -676,13 +675,6 @@ function profil() {
     try { await api.ruf('passwort', Object.fromEntries(new FormData(e.target))); e.target.reset(); live(); croupier('Passwort geändert. Deine anderen Geräte sind abgemeldet.', '', 'hinweis'); } catch (x) { croupier(x.message, '', 'hinweis'); }
   };
   $('#ruhe').onchange = async (e) => { const an = e.target.checked; try { ich.ruhe = (await api.ruf('spiel', { aktion: 'ruhe', daten: { an } })).ich.ruhe; } catch (x) { e.target.checked = !an; ctx.meldung(x.message); } };
-  if (ich.chef) {
-    chefListe();
-    $('#adminpw').onsubmit = async (e) => {
-      e.preventDefault(); const neu = !ich.adminDa;
-      try { await api.ruf('chef', { tun: 'admin', pw: new FormData(e.target).get('pw') }); ich.adminDa = true; e.target.reset(); zeigeSeite(); croupier(neu ? 'Melde dich ab und mit dem Namen „Admin“ wieder an.' : 'Das neue Passwort gilt ab sofort.', neu ? 'Admin-Konto angelegt' : '', 'hinweis'); } catch (x) { croupier(x.message, '', 'hinweis'); }
-    };
-  }
 }
 /** Konto endgültig löschen: nur mit Passwort. */
 function kontoLoeschen() {
@@ -693,24 +685,6 @@ function kontoLoeschen() {
     try { liveAus?.(); await api.ruf('loeschen', { pw: new FormData(e.target).get('pw') }); d.close(); merke('name', ''); abgemeldet(); croupier('Konto gelöscht. Es war uns ein Vergnügen. Also mir.', '', 'hinweis'); } catch (x) { live(); $('.fehler', d).textContent = x.message; $('.gefahr', d).disabled = false; }
   };
   d.showModal();
-}
-async function chefListe() {
-  await holeTafel();
-  const ol = $('.chef ol');
-  if (!ol || !tafelDaten) return;
-  ol.innerHTML = zeilen(tafelDaten.jetzt.filter((p) => p.id !== ich.id), false, (p) => html`<span class="tun"><button class="leise" data-id="${p.id}" data-tun="chef">Zum Chef machen</button><button class="leise" data-id="${p.id}" data-tun="passwort">Neues Passwort</button><button class="leise gefahr" data-id="${p.id}" data-tun="loeschen">Löschen</button></span>`) || '<li>Noch keine anderen Spieler.</li>';
-  ol.onclick = async (e) => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    const { id, tun } = b.dataset, name = tafelDaten.jetzt.find((p) => p.id === id).name;
-    const ok = await (tun === 'loeschen' ? frage(`${name} löschen?`, 'Konto und Geld sind dann endgültig weg.', 'Löschen') : tun === 'chef' ? frage(`${name} zum Chef machen?`, `Nur ${name} kann dann noch Spieler verwalten. Du bist danach ein normaler Spieler.`, 'Zum Chef machen') : frage(`Neues Passwort für ${name}?`, 'Das alte Passwort gilt dann nicht mehr.', 'Neues Passwort'));
-    if (!ok) return;
-    try {
-      const a = await api.ruf('chef', { id, tun });
-      if (a.neu) await frage(`Passwort für ${name}`, `Das neue Passwort lautet: ${a.neu}. Gib es ${name} weiter, danach lässt es sich im Profil ändern.`, 'Notiert');
-      if (tun === 'chef') { ich.chef = false; zeigeSeite(); croupier(`${name} ist jetzt der Chef.`, '', 'hinweis'); } else chefListe();
-    } catch (x) { croupier(x.message, '', 'hinweis'); }
-  };
 }
 
 /* ---------- Anmeldung ---------- */
