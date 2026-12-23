@@ -28,7 +28,7 @@ test('Gegeneinander: Genau der Gewinner bekommt das Geld', () => {
     // Herausforderung: Wer mehr Punkte hat, bekommt beide Einsätze
     const vor = [a.bal, b.bal], { id } = c.spiele(a, 'kampf.neu', { spiel: 'wuerfel', runden: 3, einsatz: x }, t).result; c.spiele(b, 'kampf.an', { id }, t); const netto = [0, 0];
     for (let q = 0; q < 40 && c.arena.kaempfe.length; q++) for (const [j, p] of [a, b].entries()) if (c.arena.kaempfe.length && c.arena.kaempfe[0].p[p.id].length < c.arena.kaempfe[0].runden) netto[j] += c.spiele(p, 'wuerfel', { einsatz: 100, chance: 50 }, t).result.netto;
-    const post = a.kpost.filter((m) => m.art === 'ende').pop(), e = post.s === post.t ? 0 : post.s > post.t ? x : -x; assert.deepEqual([a.bal - vor[0] - netto[0], b.bal - vor[1] - netto[1]], [e, -e]); assert.equal(a.einlage, 0); assert.equal(b.einlage, 0); a.kpost = []; b.kpost = [];
+    const post = a.kpost.filter((m) => m.art === 'ende').pop(), e = post.s === post.t ? 0 : post.s > post.t ? x : -x; assert.deepEqual([a.bal - vor[0] - netto[0], b.bal - vor[1] - netto[1]], [e, 0 - e]); assert.equal(a.einlage, 0); assert.equal(b.einlage, 0); a.kpost = []; b.kpost = [];
   }
 });
 test('Roulette nimmt bis zu einer Milliarde an, allein und am Tisch für alle', () => {
