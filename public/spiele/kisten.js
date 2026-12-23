@@ -25,12 +25,12 @@ export default function (el, ctx) {
     $$('.pult .wahl button', el).forEach((b) => { b.setAttribute('aria-checked', +b.dataset.n === n); b.disabled = dreht; }); knopf.textContent = n > 1 ? `${n} für ${geld(c.preis * n)} öffnen` : `Für ${geld(c.preis)} öffnen`; knopf.disabled = dreht;
     $('.pult h2', el).textContent = c.name; $('.pult .info', el).textContent = `${da} von 11 Skins gesammelt. Bester Fund: ${geld(wert(10))}.`;
     $('.inhalt h2', el).textContent = `Das steckt in „${c.name}“`;
-    $('.inhalt ul', el).innerHTML = c.wert.map((_, i) => html`<li class="${KISTE_STUFE[i] === 4 ? 'gold da' : ''}" style="--f:${STUFENFARBE[KISTE_STUFE[i]]}">${bild(`ding/${kiste}-${i}`)}<span><small>${STUFEN[KISTE_STUFE[i]]}, ${komma(KISTE_CHANCE[i] / 100)} %</small><b>${DINGE[kiste][i][0]}</b><em>${geld(wert(i))}</em></span></li>`).reverse().join('');
+    $('.inhalt ul', el).innerHTML = c.wert.map((_, i) => html`<li class="${KISTE_STUFE[i] === 4 ? 'gold da' : ''}" style="--f:${STUFENFARBE[KISTE_STUFE[i]]}"><button class="drehe" data-lupe="${kiste}-${i}" aria-label="${DINGE[kiste][i][0]} in 3D ansehen">${bild(`ding/${kiste}-${i}`)}</button><span><small>${STUFEN[KISTE_STUFE[i]]}, ${komma(KISTE_CHANCE[i] / 100)} %</small><b>${DINGE[kiste][i][0]}</b><em>${geld(wert(i))}</em></span></li>`).reverse().join('');
   }
   function zeigeFund(r) {
     const i = r.ding, [waffe, titel] = DINGE[kiste][i][0].split(' | '), st = KISTE_STUFE[i];
-    const f = bau(html`<div class="fund" style="--f:${STUFENFARBE[st]}">${r.neuerSkin ? html`<span class="neuda">Neu im Lexikon</span>` : ''}${bild(`ding/${kiste}-${i}`, DINGE[kiste][i][0])}<p class="stufe">${waffe}, ${STUFEN[st]}</p><h2>${titel}</h2><p class="wert">${geld(r.zurueck)}</p><div class="abrieb" style="--z:${(r.zustand * 100).toFixed(1)}%"><i></i></div><small>${zustand(r.zustand)}, Abnutzung ${komma(r.zustand)}</small><button class="leise">Weiter</button></div>`);
-    $('img', f).loading = 'eager'; $('.buehne', el).append(f); if (innerWidth < 1080) $('.buehne', el).scrollIntoView({ block: 'center', behavior: 'smooth' }); $('button', f).onclick = () => f.remove();
+    const f = bau(html`<div class="fund" style="--f:${STUFENFARBE[st]}">${r.neuerSkin ? html`<span class="neuda">Neu im Lexikon</span>` : ''}${bild(`ding/${kiste}-${i}`, DINGE[kiste][i][0])}<p class="stufe">${waffe}, ${STUFEN[st]}</p><h2>${titel}</h2><p class="wert">${geld(r.zurueck)}</p><div class="abrieb" style="--z:${(r.zustand * 100).toFixed(1)}%"><i></i></div><small>${zustand(r.zustand)}, Abnutzung ${komma(r.zustand)}</small><div class="fundknopf"><button class="leise" data-lupe="${kiste}-${i}" data-z="${r.zustand}">In 3D ansehen</button><button class="leise" data-weiter>Weiter</button></div></div>`);
+    $('img', f).loading = 'eager'; $('.buehne', el).append(f); if (innerWidth < 1080) $('.buehne', el).scrollIntoView({ block: 'center', behavior: 'smooth' }); $('[data-weiter]', f).onclick = () => f.remove();
   }
   /** Mehrere Funde auf einmal, die besten zuerst. */
   function zeigeFunde(r) {

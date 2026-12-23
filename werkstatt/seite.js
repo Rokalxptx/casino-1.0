@@ -1,12 +1,15 @@
 import * as T from '/drei/three.js';
 import * as M from '/drei/modelle.js';
-import { skin } from './waffen.js';
+import { skin } from '/drei/waffen.js';
+import { foto } from './foto.js';
 window.skin = skin;
+window.fotografiere = (bau, o) => foto(r, env, bau(T, M), o);
+let r, env;
 await document.fonts.load('700 100px Geist');
-const r = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+r = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
 r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = 0.95; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap;
 document.body.append(r.domElement);
-const env = M.studio(r);
+env = M.studio(r);
 /** Rendert ein Modell freigestellt. o: {w,h,fov,von:[x,y,z],auf:[x,y,z],rand,glut} ; passt die Kamera an die Größe an. */
 window.rendere = (bau, o = {}) => {
   const s = new T.Scene(), w = o.w ?? 640, h = o.h ?? 640, ding = bau(T, M);

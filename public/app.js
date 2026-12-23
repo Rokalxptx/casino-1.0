@@ -17,6 +17,8 @@ import { hintergrund } from './hintergrund.js';
 import { jubel } from './jubel.js';
 
 const api = globalThis.ZERO_API || netz;
+// Skins öffnen sich überall im Haus unter der Lupe
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-lupe]'); if (b) import('./lupe.js').then((m) => m.lupe(b.dataset.lupe, b.dataset.z ? +b.dataset.z : undefined)); });
 /** t Titel, k Kurztext, a Leuchtfarbe, g Gruppen, r Regeln in Kurzform, h Hausvorteil */
 const SPIELE = {
   korb: { t: 'Basketball', k: 'Vom Korbleger bis zum Oberrang', a: '#ff7a2f', g: 'sofort', h: '0 %', n: 1, r: ['Such dir aus, von wo du wirfst. Je weiter weg, desto mehr gibt es.', 'Der Korbleger sitzt in drei von vier Versuchen und zahlt 1,33×. Vom Oberrang trifft einer von 60 und zahlt 60×.', 'Quote mal Chance ist überall genau 1.'] },
@@ -444,7 +446,7 @@ async function holeTafel() {
 }
 /** Ergänzt Bild und Krone, die in alten Ranglisten nicht mitgespeichert sind. */
 const voll = (p) => ({ ...p, bild: tafelDaten?.jetzt.find((x) => x.id === p.id)?.bild, krone: tafelDaten?.koenig === p.id });
-const zeilen = (l, plusZeichen, tun) => { const max = Math.max(1, ...l.map((p) => Math.abs(p.v))); return l.map((p, i) => html`<li class="${p.id === ich.id ? 'ich' : ''}" style="--w:${((Math.abs(p.v) / max) * 100).toFixed(1)}%"><span class="platz p${i + 1}">${i + 1}</span>${avatar(voll(p))}<span class="name"><span>${p.name}${tafelDaten?.da?.includes(p.id) ? html`<i class="da" title="Online"></i>` : ''}</span>${p.stufe ? html`<small>${titel(p.stufe)}, Level ${p.stufe}</small>` : ''}</span><b class="${plusZeichen ? (p.v < 0 ? 'minus' : p.v ? 'plus' : '') : ''}">${plusZeichen ? plus(p.v) : geld(p.v)}</b>${tun ? tun(p) : p.id !== ich.id && tafelDaten?.jetzt.some((x) => x.id === p.id) ? html`<button class="mehrvon" data-spieler="${p.id}" aria-label="${p.name} ansehen"></button>` : ''}</li>`).join(''); };
+const zeilen = (l, plusZeichen, tun) => { const max = Math.max(1, ...l.map((p) => Math.abs(p.v))); return l.map((p, i) => html`<li class="${p.id === ich.id ? 'ich' : ''}" style="--w:${((Math.abs(p.v) / max) * 100).toFixed(1)}%"><span class="platz p${i + 1}">${i + 1}</span>${avatar(voll(p))}<span class="name"><span>${p.name}${tafelDaten?.da?.includes(p.id) ? html`<i class="anwesend" title="Online"></i>` : ''}</span>${p.stufe ? html`<small>${titel(p.stufe)}, Level ${p.stufe}</small>` : ''}</span><b class="${plusZeichen ? (p.v < 0 ? 'minus' : p.v ? 'plus' : '') : ''}">${plusZeichen ? plus(p.v) : geld(p.v)}</b>${tun ? tun(p) : p.id !== ich.id && tafelDaten?.jetzt.some((x) => x.id === p.id) ? html`<button class="mehrvon" data-spieler="${p.id}" aria-label="${p.name} ansehen"></button>` : ''}</li>`).join(''); };
 
 /* ---------- Lexikon ---------- */
 let lexKiste = 'hinterhof';
@@ -460,7 +462,7 @@ function lexikon() {
     <section><h2>Größte Gewinne</h2>${ich.top.length ? html`<ol class="top">${ich.top.map((x, i) => html`<li style="--a:${SPIELE[x.s]?.a || '#fff'}"><span class="platz p${i + 1}">${i + 1}</span>${bild('spiel/' + x.s)}<span class="name"><b>${SPIELE[x.s]?.t || x.s}</b><small>${uhrzeit(x.t)}${x.m ? html`, ${komma(x.m)}×` : ''}</small></span><b class="plus">${plus(x.n)}</b></li>`)}</ol>` : html`<p>Noch kein Gewinn. Das wird schon. Vielleicht.</p>`}</section></div>`));
   const zeige = () => {
     $$('.kistenwahl button').forEach((b) => b.setAttribute('aria-checked', b.dataset.k === lexKiste));
-    $('.skins').innerHTML = DINGE[lexKiste].map(([name], i) => { const s = sk[`${lexKiste}-${i}`], st = KISTE_STUFE[i], [waffe, titel] = name.split(' | '); return html`<li class="${s ? 'da' : ''} ${st === 4 ? 'gold' : ''}" style="--f:${STUFENFARBE[st]}">${bild(`ding/${lexKiste}-${i}`, s ? name : '')}<span><small>${s ? waffe : STUFEN[st]}</small><b>${s ? titel : 'Noch nicht gezogen'}</b><em>${geld(wertVon(lexKiste, i))}</em>${s ? html`<small>${zustand(s.z)} (${komma(s.z)}), ${s.n}× gezogen</small>` : ''}</span></li>`; }).reverse().join('');
+    $('.skins').innerHTML = DINGE[lexKiste].map(([name], i) => { const s = sk[`${lexKiste}-${i}`], st = KISTE_STUFE[i], [waffe, titel] = name.split(' | '); return html`<li class="${s ? 'da' : ''} ${st === 4 ? 'gold' : ''}" style="--f:${STUFENFARBE[st]}">${s ? html`<button class="drehe" data-lupe="${lexKiste}-${i}" data-z="${s.z}" aria-label="${name} in 3D ansehen">${bild(`ding/${lexKiste}-${i}`)}</button>` : bild(`ding/${lexKiste}-${i}`)}<span><small>${s ? waffe : STUFEN[st]}</small><b>${s ? titel : 'Noch nicht gezogen'}</b><em>${geld(wertVon(lexKiste, i))}</em>${s ? html`<small>${zustand(s.z)} (${komma(s.z)}), ${s.n}× gezogen</small>` : ''}</span></li>`; }).reverse().join('');
   };
   $('.kistenwahl').onclick = (e) => { const b = e.target.closest('button'); if (b) { lexKiste = b.dataset.k; ton.chip(); zeige(); } };
   zeige();

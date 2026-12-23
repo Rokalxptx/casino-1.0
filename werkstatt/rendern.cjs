@@ -8,6 +8,6 @@ const W = path.join(__dirname, '..'), typ = { '.js': 'text/javascript', '.html':
   await p.goto(`http://localhost:${s.address().port}/werkstatt/seite.html`); await p.waitForFunction('window.fertig', null, { timeout: 60000 });
   const teil = process.argv.slice(2), nr = +(process.env.TEIL || 0), von = +(process.env.VON || 1);
   const liste = Object.entries(require('./liste.cjs')).filter(([n]) => !teil.length || teil.some((t) => n.includes(t))).filter((_, i) => i % von === nr);
-  for (const [n, [f, o]] of liste) { const t = Date.now(), u = await p.evaluate(`rendere(${f}, ${JSON.stringify(o || {})})`); const z = path.join(process.env.ZIEL || path.join(W, 'public/bilder'), n + '.webp'); fs.mkdirSync(path.dirname(z), { recursive: true }); fs.writeFileSync(z, Buffer.from(u.split(',')[1], 'base64')); console.log(n, Date.now() - t, 'ms', fs.statSync(z).size >> 10, 'kB'); }
+  for (const [n, [f, o]] of liste) { const t = Date.now(), u = await p.evaluate(`${o?.foto ? 'fotografiere' : 'rendere'}(${f}, ${JSON.stringify(o || {})})`); const z = path.join(process.env.ZIEL || path.join(W, 'public/bilder'), n + '.webp'); fs.mkdirSync(path.dirname(z), { recursive: true }); fs.writeFileSync(z, Buffer.from(u.split(',')[1], 'base64')); console.log(n, Date.now() - t, 'ms', fs.statSync(z).size >> 10, 'kB'); }
   await b.close(); s.close();
 })();
