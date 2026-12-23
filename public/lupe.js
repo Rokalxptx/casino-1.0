@@ -20,7 +20,7 @@ export async function lupe(ding, z) {
   if (!s) { hilfe.textContent = 'Dieses Gerät zeigt nur das Bild.'; return; }
   if (!offen) { s.ende(); return; }
   buehne = s; const { T } = s;
-  let modell; try { modell = skin(art, muster, a, b, i + k.length * 13, st, name, matchMedia('(pointer: coarse)').matches ? 512 : 1024); } catch (e) { console.error(e); s.ende(); buehne = null; hilfe.textContent = 'Dieses Gerät zeigt nur das Bild.'; return; }
+  let modell; try { modell = skin(art, muster, a, b, i + k.length * 13, st, name, matchMedia('(pointer: coarse)').matches ? 512 : 1024, z); } catch (e) { console.error(e); s.ende(); buehne = null; hilfe.textContent = 'Dieses Gerät zeigt nur das Bild.'; return; }
   const kasten = new T.Box3().setFromObject(modell), mitte = kasten.getCenter(new T.Vector3()), mass = kasten.getSize(new T.Vector3()), halt = new T.Group(), kipp = new T.Group();
   modell.position.sub(mitte); halt.add(modell); halt.scale.setScalar(Math.min(9 / Math.hypot(mass.x, mass.z), 5 / mass.y)); kipp.add(halt); s.szene.add(kipp); s.licht.position.set(4, 9, 10); s.licht.intensity = 3;
   for (const [x, y] of [[-8, 3], [8, 5]]) { const l = new T.DirectionalLight(new T.Color(STUFENFARBE[st]).lerp(new T.Color('#ffffff'), 0.4), 2.6); l.position.set(x, y, -6); s.szene.add(l); }
