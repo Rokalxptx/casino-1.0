@@ -323,13 +323,13 @@ function los(p, d) {
 }
 
 /* ---------- Kisten ---------- */
+const ziehKiste = () => { let z = randInt(10_000), i = 0; while (z >= O.KISTE_CHANCE[i]) z -= O.KISTE_CHANCE[i++]; return i; };
 function kiste(p, d) {
   muss(Object.hasOwn(O.KISTEN, d.kiste), 'Diese Kiste gibt es nicht.');
   const { preis, wert } = O.KISTEN[d.kiste];
   einsatz(p, preis);
-  let z = randInt(10_000), i = 0;
-  while (z >= O.KISTE_CHANCE[i]) z -= O.KISTE_CHANCE[i++];
-  return { kiste: d.kiste, ding: i, zustand: randInt(10_000) / 10_000, ...ende(p, 'kiste', preis, (preis / 100) * wert[i]) };
+  const i = ziehKiste(), zustand = randInt(10_000) / 10_000;
+  return { kiste: d.kiste, ding: i, zustand, skins: [[d.kiste, i, zustand]], ...ende(p, 'kiste', preis, (preis / 100) * wert[i]) };
 }
 
 /* ---------- Pferderennen ---------- */
@@ -487,6 +487,103 @@ function hiloCash(p) {
 }
 export const hiloSicht = (r) => r && { bet: r.bet, k: r.k, n: r.s.length, mult: hiloMult(r) };
 
+/* ---------- Vulkan ---------- */
+function vulkanSpin(frei) {
+  const summe = O.VULKAN_CHANCE.reduce((a, b) => a + b, 0) - (frei ? O.VULKAN_CHANCE[6] : 0), stufen = frei ? O.VULKAN_FREI : O.VULKAN_STUFEN;
+  const zieh = () => { let z = randInt(summe), i = 0; while (z >= O.VULKAN_CHANCE[i]) z -= O.VULKAN_CHANCE[i++]; return i; };
+  // Spaltenweise von oben nach unten: Platz = Spalte * 5 + Zeile.
+  let feld = Array.from({ length: 30 }, zieh), zehntel = 0;
+  const start = feld, wellen = [];
+  for (;;) {
+    const n = Array(7).fill(0);
+    for (const x of feld) n[x]++;
+    const weg = O.VULKAN.map((_, i) => i).filter((i) => O.vulkanPlan(i, n[i]));
+    if (!weg.length) return { feld: start, wellen, zehntel, bonus: n[6] >= O.VULKAN_BONUS };
+    const mult = stufen[Math.min(wellen.length, stufen.length - 1)], plus = weg.reduce((a, i) => a + O.vulkanPlan(i, n[i]), 0) * mult, neu = [];
+    for (let s = 0; s < 6; s++) { const rest = feld.slice(s * 5, s * 5 + 5).filter((x) => !weg.includes(x)); while (rest.length < 5) rest.unshift(zieh()); neu.push(...rest); }
+    zehntel += plus; feld = neu; wellen.push({ weg, mult, plus, feld });
+  }
+}
+function vulkan(p, d) {
+  einsatz(p, d.einsatz);
+  const spins = [vulkanSpin(false)];
+  if (spins[0].bonus) for (let i = 0; i < O.VULKAN_SPINS; i++) spins.push(vulkanSpin(true));
+  const zehntel = spins.reduce((a, s) => a + s.zehntel, 0);
+  return { spins, mult: zehntel / 10, ...ende(p, 'vulkan', d.einsatz, anteil(d.einsatz, zehntel, 10)) };
+}
+
+/* ---------- Hühnerstraße ---------- */
+function huhnStart(p, d) {
+  muss(!p.huhn, 'Dein Huhn ist schon unterwegs.');
+  muss(Object.hasOwn(O.HUHN, d.stufe), 'Unbekannte Schwierigkeit.');
+  einsatz(p, d.einsatz);
+  p.huhn = { bet: d.einsatz, stufe: d.stufe, n: 0 };
+  return {};
+}
+function huhnLauf(p) {
+  const r = p.huhn;
+  muss(r, 'Setz erst ein Huhn an die Straße.');
+  const [v, u] = O.HUHN[r.stufe];
+  if (randInt(v) < u) { p.huhn = null; return { boom: true, n: r.n, stufe: r.stufe, ...ende(p, 'huhn', r.bet, 0) }; }
+  r.n++;
+  return r.n === O.HUHN_SPUREN ? huhnCash(p) : { n: r.n };
+}
+function huhnCash(p) {
+  const r = p.huhn;
+  muss(r && r.n, 'Lauf erst über eine Spur.');
+  p.huhn = null;
+  return { n: r.n, stufe: r.stufe, ...ende(p, 'huhn', r.bet, anteil(r.bet, ...O.huhnPays(r.stufe, r.n))) };
+}
+
+/* ---------- Mega-Rad ---------- */
+function megarad(p, d) {
+  const wetten = Object.entries(d.wetten || {});
+  muss(wetten.length > 0 && wetten.length <= O.MEGA_QUOTEN.length, 'Setz erst auf ein Feld.');
+  let summe = 0, mult = 1, f;
+  for (const [k, c] of wetten) { muss(O.MEGA_QUOTEN.some((m) => String(m) === k) && Number.isSafeInteger(c) && c >= O.MIN_BET && c <= O.MAX_BET, 'Ungültiger Einsatz.'); summe += c; }
+  einsatz(p, summe);
+  const felder = [];
+  do { felder.push(randInt(O.MEGARAD.length)); f = O.MEGARAD[felder.at(-1)]; if (typeof f === 'string') mult *= +f[1]; } while (typeof f === 'string');
+  p.megas = [f, ...(p.megas || [])].slice(0, 16);
+  return { felder, quote: f, mult, ...ende(p, 'megarad', summe, (d.wetten[f] || 0) * f * mult) };
+}
+
+/* ---------- Kisten-Battle ---------- */
+function battle(p, d) {
+  const k = d.kisten;
+  muss(Array.isArray(k) && k.length >= 1 && k.length <= O.BATTLE_MAX && k.every((x) => typeof x === 'string' && Object.hasOwn(O.KISTEN, x)), 'Wähle 1 bis 6 Kisten.');
+  muss(Number.isInteger(d.gegner) && d.gegner >= 1 && d.gegner <= O.BATTLE_GEGNER, 'Wähle 1 bis 3 Gegner.');
+  const kosten = k.reduce((a, x) => a + O.KISTEN[x].preis, 0);
+  einsatz(p, kosten);
+  const zuege = Array.from({ length: d.gegner + 1 }, () => k.map((x) => [ziehKiste(), randInt(10_000) / 10_000]));
+  const summen = zuege.map((z) => z.reduce((a, [i], j) => a + O.kistenWert(k[j], i), 0));
+  // Alle haben dieselbe Chance. Bei Gleichstand entscheidet das Los, damit das so bleibt.
+  const ziel = d.verrueckt ? Math.min(...summen) : Math.max(...summen), vorn = summen.flatMap((s, i) => (s === ziel ? [i] : []));
+  const sieger = vorn[randInt(vorn.length)], topf = summen.reduce((a, b) => a + b, 0), ich = sieger === 0;
+  return { kisten: k, zuege, summen, sieger, topf, verrueckt: !!d.verrueckt, skins: ich ? zuege.flatMap((z) => z.map(([i, z_], j) => [k[j], i, z_])) : [], ...ende(p, 'battle', kosten, ich ? topf : 0) };
+}
+
+/* ---------- Upgrader ---------- */
+function upgrade(p, d) {
+  muss(typeof d.kiste === 'string' && Object.hasOwn(O.KISTEN, d.kiste) && Number.isInteger(d.ding) && d.ding >= 0 && d.ding < 11, 'Wähle einen Skin.');
+  const wert = O.kistenWert(d.kiste, d.ding);
+  muss(d.einsatz <= wert * O.UPGRADE_MAX, 'Der Skin muss mehr wert sein als dein Einsatz. Nimm einen teureren oder setz weniger.');
+  einsatz(p, d.einsatz);
+  const w = randInt(wert), ok = w < d.einsatz;
+  return { kiste: d.kiste, ding: d.ding, chance: d.einsatz / wert, lage: w / wert, ok, skins: ok ? [[d.kiste, d.ding, randInt(10_000) / 10_000]] : [], ...ende(p, 'upgrade', d.einsatz, ok ? wert : 0) };
+}
+
+/* ---------- Pfand sammeln ---------- */
+function pfand(p, d, now) {
+  muss(p.bal + imSpiel(p) < 100, 'Pfand ist nur für Pleitegeier. Du hast noch Geld.');
+  muss(Number.isInteger(d.n) && d.n >= 0 && d.n <= O.PFAND_MAX, 'So viele Flaschen gab es gar nicht.');
+  muss(now - (p.pfandT || 0) >= 8000, 'Der Automat braucht kurz Pause.');
+  p.pfandT = now; p.pfand = (p.pfand || 0) + d.n;
+  const plus = d.n * O.PFAND_CENT;
+  p.bal += plus;
+  return { flaschen: d.n, plus };
+}
+
 /* ---------- Glücksrad ---------- */
 function rad(p, d, now, heute) {
   if (p.radTag !== heute) { p.radTag = heute; p.radN = 0; }
@@ -512,8 +609,10 @@ export const AKTIONEN = {
   sicbo, keno,
   'turm.start': turmStart, 'turm.auf': turmAuf, 'turm.cash': turmCash,
   'hilo.start': hiloStart, 'hilo.tipp': hiloTipp, 'hilo.cash': hiloCash,
+  vulkan, megarad, battle, upgrade, pfand,
+  'huhn.start': huhnStart, 'huhn.lauf': huhnLauf, 'huhn.cash': huhnCash,
   rad,
 };
 /** Geld, das gerade auf einem Tisch liegt. */
 export const imSpiel = (p) =>
-  (p.mines?.bet || 0) + (p.crash?.bet || 0) + (p.poker?.bet || 0) + (p.bus?.bet || 0) + (p.muenze?.bet || 0) + (p.holdem?.bet || 0) + (p.turm?.bet || 0) + (p.hilo?.bet || 0) + (p.bj ? bjGesetzt(p.bj) : 0);
+  (p.mines?.bet || 0) + (p.crash?.bet || 0) + (p.poker?.bet || 0) + (p.bus?.bet || 0) + (p.muenze?.bet || 0) + (p.holdem?.bet || 0) + (p.turm?.bet || 0) + (p.huhn?.bet || 0) + (p.hilo?.bet || 0) + (p.bj ? bjGesetzt(p.bj) : 0);

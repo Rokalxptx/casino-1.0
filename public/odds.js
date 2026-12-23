@@ -307,3 +307,34 @@ export const HILO_MAX = 1_000_000;
 export const hiloChance = (tipp, k) => (tipp === 'hoeher' ? 12 - rang(k) : tipp === 'tiefer' ? rang(k) : 1);
 export const hiloTrifft = (tipp, alt, neu) => { const d = rang(neu) - rang(alt); return tipp === 'hoeher' ? d > 0 : tipp === 'tiefer' ? d < 0 : d === 0; };
 export const hiloPays = (schritte) => schritte.reduce(([a, b], n) => [a * 13n, b * BigInt(n)], [1n, 1n]);
+
+/* ---------- Vulkan: 6 x 5 Felder, neun oder mehr gleiche irgendwo gewinnen und machen Platz für neue ---------- */
+// Chancen je Feld in Zehnmillionsteln. Sie sind so gewählt, dass samt Nachfallen, Multiplikatoren und Freispielen
+// genau ein Einsatz zurückkommt; werkstatt/vulkan.mjs rechnet das exakt nach.
+export const VULKAN = ['topas', 'smaragd', 'saphir', 'amethyst', 'rubin', 'maske', 'vulkan'];
+export const VULKAN_CHANCE = [1999066, 1850000, 1700000, 1600000, 1400000, 1210000, 240934];
+/** Zehntel des Einsatzes für 9 bis 10, 11 bis 12, ab 13 Stück. */
+export const VULKAN_PLAN = [[1, 3, 10], [2, 4, 20], [3, 6, 30], [4, 10, 50], [6, 20, 100], [20, 80, 500]];
+export const VULKAN_STUFEN = [1, 2, 3, 5, 10], VULKAN_FREI = [2, 4, 6, 10, 20];
+export const VULKAN_AB = 9, VULKAN_BONUS = 4, VULKAN_SPINS = 8;
+export const vulkanPlan = (sym, n) => (sym > 5 || n < VULKAN_AB ? 0 : VULKAN_PLAN[sym][n < 11 ? 0 : n < 13 ? 1 : 2]);
+
+/* ---------- Hühnerstraße: [von, Unfälle], jede Spur zahlt von / (von - Unfälle) ---------- */
+export const HUHN = { leicht: [12, 1], mittel: [6, 1], schwer: [4, 1], irre: [5, 2] };
+export const HUHN_SPUREN = 16;
+export const huhnPays = (stufe, n) => { const [v, u] = HUHN[stufe]; return [BigInt(v) ** BigInt(n), BigInt(v - u) ** BigInt(n)]; };
+
+/* ---------- Mega-Rad: 53 Felder ---------- */
+// Ein Feld mit Quote m gibt es 48 / m Mal. Auf x2 und x3 wird mit doppelter oder dreifacher Quote weitergedreht:
+// V = (48 + 5 V) / 53, also V = 1.
+export const MEGARAD = [2, 'x3', 4, 6, 2, 2, 12, 4, 2, 6, 2, 4, 2, 48, 2, 4, 24, 6, 2, 2, 12, 4, 2, 6, 2, 4, 2, 2, 4, 6, 2, 2, 12, 4, 2, 6, 2, 4, 'x2', 2, 24, 2, 4, 6, 2, 2, 12, 4, 2, 6, 2, 4, 2];
+export const MEGA_QUOTEN = [2, 4, 6, 12, 24, 48];
+
+/* ---------- Kisten-Battle und Upgrader ---------- */
+export const BATTLE_MAX = 6, BATTLE_GEGNER = 3;
+export const kistenWert = (k, i) => (KISTEN[k].preis / 100) * KISTEN[k].wert[i];
+/** Der Upgrader nimmt höchstens 90 % des Wunschwerts als Einsatz. Die Chance ist Einsatz durch Wert. */
+export const UPGRADE_MAX = 0.9;
+
+/* ---------- Pfand sammeln: nur für Pleitegeier ---------- */
+export const PFAND_CENT = 25, PFAND_MAX = 20;

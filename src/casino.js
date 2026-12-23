@@ -2,6 +2,7 @@
 // der Speicher wird hereingereicht (siehe worker.js).
 import { START, SPINS_PER_DAY } from '../public/odds.js';
 import { gueltig } from '../public/design.js';
+import { stufe } from '../public/level.js';
 import { ERFOLGE } from '../public/erfolge.js';
 import { AKTIONEN, Fehler, bjDarf, crashEnde, crashPruefen, hiloSicht, imSpiel } from './spiele.js';
 import { mitternacht, montag, plusTage, tag } from './zeit.js';
@@ -114,9 +115,9 @@ export class Casino {
   merke(p, r, now) {
     if (!r.fertig && r.plus == null) return;
     p.kurve = [...(p.kurve || []), vermoegen(p)].slice(-60);
-    if (r.spiel === 'kiste') {
-      const k = `${r.kiste}-${r.ding}`, s = ((p.skins ||= {})[k] ||= { n: 0, z: 1, t: now });
-      s.n++; s.z = Math.min(s.z, r.zustand);
+    for (const [kiste, ding, z] of r.skins || []) {
+      const k = `${kiste}-${ding}`, s = ((p.skins ||= {})[k] ||= { n: 0, z: 1, t: now });
+      s.n++; s.z = Math.min(s.z, z);
       if (s.n === 1) r.neuerSkin = true;
     }
     if (r.netto > 0) p.top = [...(p.top || []), { s: r.spiel, n: r.netto, m: Math.round((r.zurueck / r.gesetzt) * 100) / 100, t: now }].sort((a, b) => b.n - a.n).slice(0, 10);
@@ -156,7 +157,7 @@ export class Casino {
       muenze: p.muenze && { bet: p.muenze.bet, n: p.muenze.n },
       sicbos: p.sicbos || [],
       holdem: p.holdem && { bet: p.holdem.bet, H: p.holdem.used.slice(0, 2), B: p.holdem.used.slice(2, 5) },
-      turm: p.turm || null, hilo: hiloSicht(p.hilo),
+      turm: p.turm || null, huhn: p.huhn || null, megas: p.megas || [], pfand: p.pfand || 0, hilo: hiloSicht(p.hilo),
       poker: p.poker && { bet: p.poker.bet, karten: p.poker.used.slice(0, 5) },
       bj: p.bj && { bet: p.bj.bet, D: [p.bj.D[0]], i: p.bj.i, H: p.bj.H.map((h) => ({ k: h.k, bet: h.bet })), darf: bjDarf(p) },
     };
@@ -169,8 +170,8 @@ export class Casino {
       heute: this.heute, montag: montag(this.heute),
       naechsterTag: mitternacht(plusTage(this.heute, 1)),
       wochenende: mitternacht(plusTage(montag(this.heute), 7)),
-      jetzt: alle.map((p) => ({ id: p.id, name: p.name, v: vermoegen(p), chef: !!p.chef })).sort((a, b) => b.v - a.v),
-      woche: alle.map((p) => ({ id: p.id, name: p.name, v: vermoegen(p) - p.wocheStart })).sort((a, b) => b.v - a.v),
+      jetzt: alle.map((p) => ({ id: p.id, name: p.name, v: vermoegen(p), chef: !!p.chef, stufe: stufe(p) })).sort((a, b) => b.v - a.v),
+      woche: alle.map((p) => ({ id: p.id, name: p.name, v: vermoegen(p) - p.wocheStart, stufe: stufe(p) })).sort((a, b) => b.v - a.v),
       tage: this.store.get('tage') || [], wochen: this.store.get('wochen') || [], feed: this.feed,
     };
   }
