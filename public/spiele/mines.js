@@ -1,25 +1,27 @@
-import { $, bau, bild, html, einsatzFeld, geld, komma, merke, ton } from '../ui.js';
+import { $, $$, bau, bild, html, einsatzFeld, geld, komma, merke, ton } from '../ui.js';
 import { minesPays } from '../odds.js';
 import { funken, mitte } from '../funken.js';
 
 const STEIN = ['gem', 'gem-blau', 'gem-lila', 'gem-gelb', 'gem-rot'], STAUB = ['#1fd08a', '#2f8cff', '#a04aff', '#ffc21a', '#ff2a4a'], art_ = (i) => (i * 7 + (i >> 2)) % 5;
 
+const VORWAHL = [1, 3, 5, 10, 24];
 const mult = (m, k) => { const [n, d] = minesPays(m, k); return Number((n * 10000n) / d) / 10000; };
 export default function (el, ctx) {
   let ende = null, warten = false, minen = +merke('minen') || 5;
   el.append(bau(html`<div class="tisch"><div class="buehne"><div class="brett">${Array.from({ length: 25 }, (_, i) => html`<button data-f="${i}" aria-label="Feld ${i + 1}"><span class="oben f${(i * 5 + (i >> 1)) % 3 + 1}"></span><span class="unten"></span></button>`)}</div></div>
-    <div class="pult"><div class="regler"><label for="minen"><span>Minen: <output></output></span></label><input type="range" id="minen" min="1" max="24"></div></div></div>`));
+    <div class="pult"><div class="minenwahl"><div class="feld"><button type="button" data-m="-1" aria-label="Eine Mine weniger">−</button><label for="minen">${bild('teil/bombe')}<output></output></label><button type="button" data-m="1" aria-label="Eine Mine mehr">+</button></div><input type="range" id="minen" min="1" max="24" aria-label="Anzahl der Minen"><div class="schnell">${VORWAHL.map((n) => html`<button type="button" data-n="${n}" aria-label="${n} Minen">${n}</button>`)}</div></div></div></div>`));
   const e = einsatzFeld(ctx), knopf = bau(html`<button class="haupt"></button>`), info = bau(html`<p class="info"></p>`);
-  $('.pult', el).prepend(e.el); $('.pult', el).append(info, knopf);
-  const regler = $('input[type=range]', el), brett = $('.brett', el), buehne = $('.buehne', el), fk = funken(buehne, { glut: 5, farbe: '#ffb060' });
+  $('.minenwahl', el).after(e.el); $('.pult', el).append(info, knopf);
+  const regler = $('#minen', el), wahl = $('.minenwahl', el), brett = $('.brett', el), buehne = $('.buehne', el), fk = funken(buehne, { glut: 5, farbe: '#ffb060' });
   const splitter = (i, f, n, k) => fk.knall(...mitte(brett.children[i], buehne), f, n, k);
   [...brett.children].forEach((b, i) => b.style.setProperty('--g', STAUB[art_(i)]));
-  regler.value = minen;
-  regler.oninput = () => { minen = +regler.value; merke('minen', minen); zeige(); };
+  const nimm = (n) => { minen = Math.min(24, Math.max(1, n)); merke('minen', minen); ton.tick(); zeige(); };
+  regler.oninput = () => nimm(+regler.value);
+  wahl.onclick = (ev) => { const b = ev.target.closest('button'); if (b) nimm(b.dataset.n ? +b.dataset.n : minen + +b.dataset.m); };
   function zeige() {
     const r = ctx.ich.mines, m = r ? r.minen : minen, n = r ? r.offen.length : 0;
-    regler.value = m; $('.regler output', el).textContent = m;
-    regler.disabled = !!r; e.sperre(!!r);
+    regler.value = m; regler.style.setProperty('--p', `${((m - 1) / 23) * 100}%`); $('output', wahl).textContent = m === 1 ? '1 Mine' : `${m} Minen`;
+    $$('button, input', wahl).forEach((b) => { b.disabled = !!r || (b.dataset.m === '-1' && m === 1) || (b.dataset.m === '1' && m === 24); if (b.dataset.n) b.setAttribute('aria-pressed', +b.dataset.n === m); }); wahl.classList.toggle('zu', !!r); e.sperre(!!r);
     [...brett.children].forEach((b, i) => {
       const auf = !!(r || ende)?.offen.includes(i), mine = !r && !!ende?.lage.includes(i), rest = !r && !!ende && !auf && !mine;
       // Nach der Runde klappt der Rest auf, von der Unglücksstelle nach außen.
