@@ -100,14 +100,16 @@ function zeigeGeld() {
   requestAnimationFrame(schritt);
 }
 /** Nach einem Update passen neue Dateien nicht zu den schon geladenen. Dann lädt sich die Seite beim nächsten Seitenwechsel neu. */
-let version, veraltet = false;
+let version, veraltet = false, aufgeschoben = null;
 function neuLaden() {
   const war = +sessionStorage.getItem('neugeladen') || 0; if (Date.now() - war < 15e3) return false;
   sessionStorage.setItem('neugeladen', Date.now()); location.reload(); return true;
 }
 function neuerStand(neu, vonAussen) {
   // Während eigene Züge laufen, bringt ihre Antwort ohnehin den neuesten Stand.
-  if (vonAussen && (offeneZuege || (ich && neu.nr < ich.nr))) return;
+  // Ein Stand von außen, der dabei eintrifft, kann aber noch neuer sein: Er wartet, bis die Antwort da ist.
+  if (vonAussen && offeneZuege) { if (!(aufgeschoben?.nr > neu.nr)) aufgeschoben = neu; return; }
+  if (vonAussen && ich && neu.nr < ich.nr) return;
   ich = ctx.ich = neu;
   if (neu.v !== (version ??= neu.v)) veraltet = true;
   if (vonAussen && seite !== 'design') nimmDesign(neu.design);
@@ -156,7 +158,7 @@ const ctx = {
     try {
       a = await api.ruf('spiel', { aktion, daten });
     } catch (e) {
-      offeneZuege--; unterwegs -= abzug;
+      offeneZuege--; unterwegs -= abzug; if (aufgeschoben && !offeneZuege && ich) { const s = aufgeschoben; aufgeschoben = null; if (s.nr > ich.nr) ich = ctx.ich = s; }
       if (e.status === 401) { abgemeldet(); return null; }
       auto = null; zeigeGeld(); ctx.meldung(e.message);
       if (e.status === 0 || e.status === 500) holeStand();
@@ -164,6 +166,7 @@ const ctx = {
     }
     offeneZuege--; unterwegs -= abzug;
     if (!ich) return null;
+    if (aufgeschoben) { if (aufgeschoben.nr > a.ich.nr) a.ich = aufgeschoben; if (!offeneZuege) aufgeschoben = null; }
     if (a.ich.v !== version) veraltet = true;
     if (a.ich.nr > ich.nr) { geschafft(ich.aufgaben, a.ich.aufgaben); ich = ctx.ich = a.ich; }
     if (a.result.erfolge) neueErfolge.push(...a.result.erfolge);
@@ -369,7 +372,7 @@ async function zeigeSeite() {
   if (!mod && neuLaden()) return;
   if (!mod) { haupt.append(bau(html`<div class="leerseite"><h1>Das Spiel lädt nicht</h1><p>Prüf dein Internet und lade die Seite neu.</p><a class="knopf haupt" href="#">Zu den Spielen</a></div>`)); return; }
   const el = bau(html`<div class="spielseite s-${seite}" style="--a:${s.a}"><header class="spielkopf"><a href="#" class="zurueck" aria-label="Zurück zu den Spielen">${svg('<path d="M14.5 5l-7 7 7 7"/>')}</a><h1>${s.t}</h1>${MESSBAR.includes(seite) && !ich.admin ? html`<a class="knopf leise herausfordern" href="#arena" data-kampf="${seite}" aria-label="Jemanden in diesem Spiel herausfordern">${svg(ICON.arena)}<span>Herausfordern</span></a>` : ''}</header><div class="leiste"></div><div class="tischplatz"></div>
-    <div class="unterm"><section class="regeln"><h2>So geht’s</h2><ul>${s.r.map((x) => html`<li>${x}</li>`)}</ul><p class="vorteil"><span>Hausvorteil</span><b>${s.h}</b></p></section>
+    <div class="unterm"><section class="regeln"><h2>So geht’s</h2><ul>${[...s.r, ...(MITALLEN[seite]?.[0].startsWith('mit-') ? ['Unter „Mit allen“ fällt ein Ergebnis für alle. Nach dem ersten Einsatz bleiben 20 Sekunden zum Mitmachen. Sind alle bereit, geht es sofort los.'] : [])].map((x) => html`<li>${x}</li>`)}</ul><p class="vorteil"><span>Hausvorteil</span><b>${s.h}</b></p></section>
     <section class="meine"><h2>Deine Bilanz</h2><div></div></section></div>
     <section class="mehr"><h2>Weiter spielen</h2><div class="streifen">${Object.keys(SPIELE).filter((k) => k !== seite).sort((x, y) => (SPIELE[y].g === s.g) - (SPIELE[x].g === s.g)).slice(0, 9).map((k) => kachel(k))}</div></section></div>`);
   haupt.append(el); bilanz(); malLeiste();
@@ -383,7 +386,7 @@ function malLeiste() {
   malArenaKarte();
 }
 /** Welche Einstellung einen direkt an den gemeinsamen Tisch setzt. */
-const MITALLEN = { crash: ['flugtisch', 'alle'], roulette: ['tisch', 'alle'], rennen: ['derby', 'alle'], battle: ['battleart', 'echt'] };
+const MITALLEN = { crash: ['flugtisch', 'alle'], roulette: ['tisch', 'alle'], rennen: ['derby', 'alle'], battle: ['battleart', 'echt'], ...Object.fromEntries(['murmel', 'megarad', 'baccarat', 'sicbo', 'keno'].map((k) => [k, ['mit-' + k, 'alle']])) };
 /** Startseite: Was läuft gerade mit anderen, und wo ist noch Platz? */
 function malGemeinsam() {
   const el = $('.tischreihe'); if (!el) return;
@@ -392,10 +395,12 @@ function malGemeinsam() {
     ['crash', 'Rakete für alle', ich.flug.e, ich.flug.seit != null ? 'Fliegt gerade' : ich.flug.e.length ? 'Luke ist offen' : 'Startplatz frei', ich.flug.e.length > 0 && ich.flug.seit == null],
     ['roulette', 'Roulettetisch', ich.tisch.e, ich.tisch.e.length ? 'Einsätze laufen' : 'Tisch ist leer', ich.tisch.e.length > 0],
     ['rennen', 'Pferderennen', ich.derby.e, ich.derby.e.length ? 'Wetten sind offen' : 'Pferde warten', ich.derby.e.length > 0],
+    ...[['murmel', 'Murmelrennen', 'Murmeln liegen bereit'], ['megarad', 'Mega-Rad', 'Rad steht still'], ['sicbo', 'Sic Bo', 'Würfel im Becher'], ['baccarat', 'Baccarat', 'Karten gemischt'], ['keno', 'Keno', 'Kugeln in der Trommel']].map(([k, t, leer]) => [k, t, ich.gem[k].e, ich.gem[k].e.length ? 'Einsätze laufen' : leer, ich.gem[k].e.length > 0]),
     ['battle', 'Kisten-Battle', raeume.flatMap((r) => r.e), raeume.length ? `${raeume.length === 1 ? 'Ein Battle' : `${raeume.length} Battles`} offen` : 'Mach eins auf', raeume.length > 0],
     ['jackpot', 'Gemeinsamer Topf', ich.topf.e, ich.topf.e.length ? `${geld(ich.topf.e.reduce((a, x) => a + x.cent, 0))} im Topf` : 'Topf ist leer', ich.topf.e.length > 0],
     ['duell', 'Münzduell', duelle.map((d) => ({ id: d.von, name: d.name })), duelle.length ? viele(duelle.length) : 'Keiner traut sich', duelle.length > 0],
   ];
+  l.sort((a, b) => b[4] - a[4]);
   const neu = String(l.map(([k, t, e, text, an]) => html`<a href="#${k}" data-t="${k}" class="${an ? 'offen_' : ''}" style="--a:${SPIELE[k].a}">${bild('spiel/' + k)}<span><b>${t}</b><small>${text}${wir(e) ? ', du bist dabei' : ''}</small></span><i class="koepfe">${e.slice(0, 4).map((p) => avatar(voll(p)))}${e.length > 4 ? html`<em>+${e.length - 4}</em>` : ''}</i></a>`).join(''));
   if (el.dataset.war !== neu) { el.dataset.war = neu; el.innerHTML = neu; }
   const da = (tafelDaten?.da || []).filter((id) => id !== ich.id).map((id) => tafelDaten.jetzt.find((p) => p.id === id)).filter(Boolean);
@@ -772,7 +777,17 @@ function live() {
       const war = ich.flug.e.length; ich.flug = m.flug;
       if (seite === 'crash') { if (spiel?.alle || !halt) spiel?.neu?.(); } else if (!war && m.flug.seit == null && m.flug.e.length === 1 && m.flug.e[0].id !== ich.id) zettel('Rakete für alle', html`<b>${m.flug.e[0].name} steigt mit ${geld(m.flug.e[0].cent)} ein</b>Noch ist die Luke offen.`, '#crash', 'spiel/crash');
     }
-    if (seite === '' && ich && (m.flug || m.derby || m.tisch || m.raeume || m.duelle || m.topf)) queueMicrotask(malGemeinsam);
+    if (seite === '' && ich && (m.flug || m.derby || m.gem || m.tisch || m.raeume || m.duelle || m.topf)) queueMicrotask(malGemeinsam);
+    if (m.gemRunde && ich) {
+      const r = m.gemRunde, t = SPIELE[r.spiel].t; if (r.mein?.erfolge) neueErfolge.push(...r.mein.erfolge);
+      if (seite === r.spiel && spiel?.alle && spiel.frei) { if (m.ich) { halt = true; neuerStand(m.ich, true); m.ich = null; } spiel.runde(r); }
+      else if (r.mein) zettel(`${t}: Runde vorbei`, html`<b class="${r.mein.netto > 0 ? 'plus' : 'minus'}">${plus(r.mein.netto)}</b>${r.mein.netto > 0 ? 'Gewonnen, ohne hinzuschauen.' : r.mein.netto < 0 ? 'Zuschauen hätte auch nicht geholfen.' : 'Einsatz zurück. Aufregend.'}`, '#' + r.spiel, 'spiel/' + r.spiel);
+    }
+    if (m.gem && ich) {
+      const war = ich.gem; ich.gem = m.gem;
+      for (const k in m.gem) { const l = m.gem[k].e; if (seite !== k && !war[k].e.length && l.length === 1 && l[0].id !== ich.id) zettel(`${SPIELE[k].t} mit allen`, html`<b>${l[0].name} setzt ${geld(l[0].cent)}</b>Noch ist Zeit zum Mitmachen.`, '#' + k, 'spiel/' + k); }
+      if (m.gem[seite]) spiel?.neu?.();
+    }
     if (m.derbyRunde && ich) {
       const r = m.derbyRunde; if (r.mein?.erfolge) neueErfolge.push(...r.mein.erfolge);
       if (seite === 'rennen' && spiel?.alle && spiel.frei) { if (m.ich) { halt = true; neuerStand(m.ich, true); m.ich = null; } spiel.runde(r); }

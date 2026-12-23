@@ -3,6 +3,7 @@ import { SICBO, SICBO_N } from '../odds.js';
 import { buehne3d } from '../drei/buehne.js';
 import { teehaus } from '../drei/raeume.js';
 import { wuerfelwurf } from '../drei/wuerfelwurf.js';
+import { gemeinsam } from './gemeinsam.js';
 import { kurz } from './roulette.js';
 
 export const PUNKTE = { 1: [[12, 12]], 2: [[7, 7], [17, 17]], 3: [[6, 6], [12, 12], [18, 18]], 4: [[7, 7], [17, 7], [7, 17], [17, 17]], 5: [[6, 6], [18, 6], [12, 12], [6, 18], [18, 18]], 6: [[7, 5.5], [17, 5.5], [7, 12], [17, 12], [7, 18.5], [17, 18.5]] };
@@ -32,8 +33,8 @@ export default function (el, ctx) {
     $$('.z', el).forEach((f) => { const c = wetten[f.dataset.k], j = $('.jeton', f); if (!c) j?.remove(); else if (j) j.textContent = kurz(c); else f.append(bau(html`<span class="jeton">${kurz(c)}</span>`)); });
     chip = chipReihe($('.chips', el), ctx, chip);
     const s = summe(), k = $('[data-t=los]', el);
-    k.textContent = s ? `${geld(s)} setzen und würfeln` : 'Tipp auf ein Feld'; k.disabled = !s || laeuft;
-    $('[data-t=nochmal]', el).disabled = laeuft || !summe(letzte); $('[data-t=zurueck]', el).disabled = laeuft || !verlauf.length; $('[data-t=leer]', el).disabled = $('[data-t=doppelt]', el).disabled = laeuft || !s;
+    const zu = laeuft || g.zu; if (!g.alle) { k.textContent = s ? `${geld(s)} setzen und würfeln` : 'Tipp auf ein Feld'; k.disabled = !s || laeuft; }
+    $('[data-t=nochmal]', el).disabled = zu || !summe(letzte); $('[data-t=zurueck]', el).disabled = zu || !verlauf.length; $('[data-t=leer]', el).disabled = $('[data-t=doppelt]', el).disabled = zu || !s; g.male(laeuft); if (g.laeuft) return;
     $('.gewuerfelt', el).innerHTML = ctx.ich.sicbos.length ? html`<p class="info">Letzte Würfe</p><ol class="letzte">${ctx.ich.sicbos.slice(0, 6).map((w) => html`<li>${w.join(' ')} = ${w[0] + w[1] + w[2]}</li>`)}</ol>` : '';
   }
   const ORT = [[-1.75, 0.35, 0.35], [0.15, -0.65, 1.15], [1.95, 0.45, -0.4]];
@@ -44,21 +45,27 @@ export default function (el, ctx) {
     b.zeichne(); b.leerlauf();
   });
   const rolle = (werte) => (b ? wuerfelwurf(b, w3, werte, { orte: ORT.map(([x, z]) => [x, z]), von: (i) => [-8.5 - i * 0.7, 4 + i * 0.7] }) : warte(dauer(900)));
-  async function los() {
-    laeuft = true; zeige(); $$('.treffer', el).forEach((x) => x.classList.remove('treffer')); $('.zahl', el).hidden = true;
-    const w = { ...wetten }, r = await ctx.zug('sicbo', { wetten: w }, summe());
-    if (r) {
-      letzte = w; if (innerWidth < 1080) $('.wurfplatz', el).scrollIntoView({ block: 'center', behavior: 'smooth' });
-      await rolle(r.w); if (weg) return;
+  const NAME = { klein: 'Klein', gross: 'Groß', gerade: 'Gerade', ungerade: 'Ungerade', drilling: 'Drilling' }, name = (k) => NAME[k] || ({ p: 'Paar ', t: 'Drilling ', s: 'Summe ', e: 'eine ' }[k[0]] ?? '') + (k[0] === 'k' ? `${k[1]} und ${k[2]}` : k.slice(1));
+  const g = gemeinsam(el, ctx, 'sicbo', { knopf: $('[data-t=los]', el), vor: $('.setzleiste', el), nach: $('.setzleiste', el), leer: 'Tipp auf ein Feld', wette: () => (summe() ? [summe(), { wetten }] : null), text(w) { const l = Object.keys(w); return l.length > 3 ? `${l.length} Felder` : l.map(name).join(', '); }, orte: (w) => Object.keys(w).map((k) => $(`.z[data-k="${k}"]`, el)), nimm(w) { wetten = { ...w }; verlauf = []; }, danach() { wetten = {}; verlauf = []; }, zeige, zeig: ablauf });
+  /** Würfelt, allein oder für alle. */
+  async function ablauf(r) {
+    $$('.treffer', el).forEach((x) => x.classList.remove('treffer')); $('.zahl', el).hidden = true;
+    if (innerWidth < 1080) $('.wurfplatz', el).scrollIntoView({ block: 'center', behavior: 'smooth' });
+    await rolle(r.w); if (weg) return null;
       const s = r.w[0] + r.w[1] + r.w[2], z = $('.zahl', el); z.textContent = s; z.hidden = false;
       $$('.z', el).forEach((x) => x.classList.toggle('treffer', SICBO[x.dataset.k](s, ...r.w)));
-      wetten = {}; verlauf = []; ctx.fertig(r, `${r.w.join(', ')} macht ${s}`);
-    }
+    if (summe()) letzte = { ...wetten };
+    return `${r.w.join(', ')} macht ${s}`;
+  }
+  async function los() {
+    if (g.los()) return; laeuft = true; zeige();
+    const r = await ctx.zug('sicbo', { wetten: { ...wetten } }, summe());
+    if (r) { const t = await ablauf(r); if (weg) return; wetten = {}; verlauf = []; ctx.fertig(r, t); }
     laeuft = false; zeige();
   }
   el.onclick = (e) => {
     const x = e.target.closest('button');
-    if (!x || laeuft || 'e' in x.dataset) return;
+    if (!x || laeuft || 'e' in x.dataset || (g.zu && x.dataset.t !== 'los')) return;
     const lege = (neu) => { const nein = zuViel(summe(neu), ctx.ich.bal); if (nein) return ctx.meldung(nein); verlauf.push({ ...wetten }); wetten = neu; ton.chip(); };
     if (x.dataset.c) { chip = +x.dataset.c; ton.chip(); }
     else if (x.dataset.k) lege({ ...wetten, [x.dataset.k]: (wetten[x.dataset.k] || 0) + chip * 100 });
@@ -69,6 +76,6 @@ export default function (el, ctx) {
     else if (x.dataset.t === 'los') return los();
     zeige();
   };
-  zeige();
-  return { ende() { weg = true; b?.ende(); } };
+  g.neu();
+  return { get alle() { return g.alle; }, get frei() { return !g.laeuft; }, runde: g.runde, neu() { if (!laeuft) g.neu(); }, ende() { weg = true; g.ende(); b?.ende(); } };
 }

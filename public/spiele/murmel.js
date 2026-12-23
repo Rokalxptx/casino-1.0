@@ -1,5 +1,6 @@
 import { $, $$, bau, bild, html, dauer, einsatzFeld, merke, ruhig, ton, warte } from '../ui.js';
 import { MURMELWETTE } from '../odds.js';
+import { gemeinsam, wuerfler } from './gemeinsam.js';
 import { aus, buehne3d, klemme } from '../drei/buehne.js';
 
 const MURMEL = [['Rote Rita', '#ff2f45'], ['Blauer Bernd', '#2f7bff'], ['Grüne Greta', '#1fd06a'], ['Gelber Günni', '#ffc81f'], ['Lila Lothar', '#a64bff'], ['Weiße Wanda', '#eef1f8']];
@@ -8,15 +9,16 @@ const RUF = ['Und sie rollen!', 'Hier wird gedrängelt!', 'Enge Kurve, viel Gesc
 export default function (el, ctx) {
   let wer = Math.min(5, Math.max(0, +merke('murmel') || 0)), art = Object.hasOwn(WETTE, merke('murmelwette')) ? merke('murmelwette') : 'sieg', laeuft = false, weg = false, b = null, kugeln = [], kurve, lang;
   el.append(bau(html`<div class="tisch"><div class="buehne"><div class="see rennbahn">${bild('spiel/murmel', 'Sechs Murmeln auf der Bahn')}<ol class="lauf-stand" aria-hidden="true"></ol><output class="ansage" hidden></output></div></div>
-    <div class="pult"><div class="murmeln" role="radiogroup" aria-label="Murmel">${MURMEL.map(([n, f], i) => html`<button role="radio" data-i="${i}" style="--f:${f}"><i></i><span>${n}</span></button>`)}</div><div class="wahl" role="radiogroup" aria-label="Wette">${Object.entries(WETTE).map(([k, [t]]) => html`<button role="radio" data-k="${k}">${t} <b>${MURMELWETTE[k][0]}×</b></button>`)}</div><p class="info"></p><button class="haupt"></button></div></div>`));
+    <div class="pult"><div class="murmeln" role="radiogroup" aria-label="Murmel">${MURMEL.map(([n, f], i) => html`<button role="radio" data-i="${i}" style="--f:${f}"><i></i><span>${n}</span></button>`)}</div><div class="wahl wettart" role="radiogroup" aria-label="Wette">${Object.entries(WETTE).map(([k, [t]]) => html`<button role="radio" data-k="${k}">${t} <b>${MURMELWETTE[k][0]}×</b></button>`)}</div><p class="info"></p><button class="haupt"></button></div></div>`));
   const e = einsatzFeld(ctx), knopf = $('.pult .haupt', el), platz = $('.see', el), ansage = $('.ansage', el), stand = $('.lauf-stand', el); $('.pult', el).prepend(e.el);
   const sag = (t, a = '') => { ansage.textContent = t; ansage.className = `ansage ${a}`; ansage.hidden = !t; };
   const tafel = (o) => { const t = o.join(); if (stand.dataset.o === t) return; stand.dataset.o = t; o.forEach((i, p) => { const l = stand.children[i]; l.style.setProperty('--p', p); $('b', l).textContent = p + 1; }); };
   stand.innerHTML = MURMEL.map(([n, f], i) => html`<li style="--f:${f};--p:${i}"><b>${i + 1}</b><i></i><span>${n.split(' ')[1]}</span></li>`).join('');
   function zeige() {
-    $$('.murmeln button', el).forEach((x) => { x.setAttribute('aria-checked', +x.dataset.i === wer); x.disabled = laeuft; }); $$('.wahl button', el).forEach((x) => { x.setAttribute('aria-checked', x.dataset.k === art); x.disabled = laeuft; }); [...stand.children].forEach((x, i) => x.classList.toggle('du', i === wer));
-    e.sperre(laeuft); knopf.disabled = laeuft; knopf.textContent = laeuft ? 'Sie rollen …' : 'Rennen starten'; $('.info', el).textContent = `Du bekommst ${MURMELWETTE[art][0]}×, wenn ${MURMEL[wer][0]} ${WETTE[art][1]}.`;
+    $$('.murmeln button', el).forEach((x) => { x.setAttribute('aria-checked', +x.dataset.i === wer); x.disabled = laeuft || g.zu; }); $$('.wettart button', el).forEach((x) => { x.setAttribute('aria-checked', x.dataset.k === art); x.disabled = laeuft || g.zu; }); [...stand.children].forEach((x, i) => x.classList.toggle('du', i === wer));
+    e.sperre(laeuft || g.zu); if (!g.alle) { knopf.disabled = laeuft; knopf.textContent = laeuft ? 'Sie rollen …' : 'Rennen starten'; } $('.info', el).textContent = `Du bekommst ${MURMELWETTE[art][0]}×, wenn ${MURMEL[wer][0]} ${WETTE[art][1]}.`; g.male(laeuft);
   }
+  const g = gemeinsam(el, ctx, 'murmel', { knopf, vor: e.el, nach: knopf, wette: () => [e.cent, { einsatz: e.cent, wer, art }], text: (w) => `${MURMEL[w.wer][0]}, ${WETTE[w.art][0]}`, orte: (w) => [$(`.murmeln [data-i="${w.wer}"]`, el)], nimm(w, c) { wer = w.wer; art = w.art; e.setze(c); }, zeige, zeig: ablauf });
   const RAD = 3.5, RUNDEN = 2.5, START = Math.PI * 0.5;
   function lege(i, s, quer, dreh) {
     const { T } = b, k = kugeln[i], u = klemme(s), p = kurve.getPointAt(u), t = kurve.getTangentAt(u), q = new T.Vector3().crossVectors(t, new T.Vector3(0, 1, 0)).normalize();
@@ -48,10 +50,10 @@ export default function (el, ctx) {
     for (const [f, X, Z] of [['#ff3aa0', -6, 3], ['#2f8bff', 6, -3], ['#8a3dff', 0, -7]]) { const q = new T.PointLight(f, 60, 16, 1.6); q.position.set(X, 3.4, Z); b.szene.add(q); }
     kugeln = MURMEL.map(([, f]) => { const k = M.murmel(f); b.szene.add(k); return k; }); $('img', platz).hidden = true; aufstellen();
   });
-  async function rennen(o) {
+  async function rennen(o, zz = Math.random) {
     aufstellen(); const platzVon = o.reduce((a, i, p) => { a[i] = p; return a; }, []), T0 = dauer(11500) / 1000, ZIEL = 0.965;
     // Jede Murmel hat ihre Zielzeit und unterwegs eigene Schwankungen; am Ziel klingen sie aus.
-    const l = MURMEL.map((_, i) => ({ T: T0 * (1 + platzVon[i] * 0.017 + Math.random() * 0.006), a: Math.random() * 6.3, c: Math.random() * 6.3, k: 0.018 + Math.random() * 0.016, s: reihe(i)[0], von: reihe(i)[0], q: reihe(i)[1], heim: 0 }));
+    const l = MURMEL.map((_, i) => ({ T: T0 * (1 + platzVon[i] * 0.017 + zz() * 0.006), a: zz() * 6.3, c: zz() * 6.3, k: 0.018 + zz() * 0.016, s: reihe(i)[0], von: reihe(i)[0], q: reihe(i)[1], heim: 0 }));
     for (const t of ['3', '2', '1']) { sag(t); ton.spiel([[520, 0, 0.1]], 'square', 0.04); await warte(dauer(480)); if (weg) return; } ton.spiel([[1040, 0, 0.3]], 'square', 0.05); sag(RUF[0]); let ruf = 0, klack = 0, fertig = 0;
     let zuletzt = 0;
     await b.spiele((t) => {
@@ -66,16 +68,19 @@ export default function (el, ctx) {
       return fertig < 6 || t < Math.max(...l.map((m) => m.T)) + 0.9;
     });
   }
+  /** Spielt ein Rennen ab, allein oder für alle. Gibt die Überschrift für die Meldung zurück. */
+  async function ablauf(r) {
+    sag(''); if (innerWidth < 1080) platz.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (b && !ruhig()) await rennen(r.ord, r.samen == null ? Math.random : wuerfler(r.samen)); else await warte(dauer(700)); if (weg) return null; tafel(r.ord);
+    const mein = r.alle || r.teile ? r.mein : r; sag(`${MURMEL[r.ord[0]][0]} gewinnt!`, mein?.zurueck ? 'ja' : ''); if (mein?.zurueck) ton.jubel(); return `${MURMEL[wer][0]} auf Platz ${r.ord.indexOf(wer) + 1}`;
+  }
   knopf.onclick = async () => {
-    if (laeuft) return; const c = e.cent; if (c > ctx.ich.bal) return ctx.meldung('So viel Geld hast du nicht.');
-    laeuft = true; zeige(); sag(''); if (innerWidth < 1080) platz.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (laeuft || g.los()) return; const c = e.cent; if (c > ctx.ich.bal) return ctx.meldung('So viel Geld hast du nicht.');
+    laeuft = true; zeige();
     const r = await ctx.zug('murmel', { einsatz: c, wer, art }, c); if (weg) return;
-    if (r) {
-      if (b && !ruhig()) await rennen(r.ord); else await warte(dauer(700)); if (weg) return; tafel(r.ord);
-      const p = r.ord.indexOf(wer) + 1; sag(`${MURMEL[r.ord[0]][0]} gewinnt!`, r.zurueck ? 'ja' : ''); if (r.zurueck) ton.jubel(); ctx.fertig(r, `${MURMEL[wer][0]} auf Platz ${p}`); await warte(dauer(900)); if (weg) return;
-    }
+    if (r) { const t = await ablauf(r); if (weg) return; ctx.fertig(r, t); await warte(dauer(900)); if (weg) return; }
     laeuft = false; zeige();
   };
-  $('.pult', el).addEventListener('click', (ev) => { const x = ev.target.closest('.murmeln button, .wahl button'); if (!x || x.disabled) return; if (x.dataset.i) { wer = +x.dataset.i; merke('murmel', wer); } else { art = x.dataset.k; merke('murmelwette', art); } ton.chip(); zeige(); });
-  zeige(); return { neu() { if (!laeuft) zeige(); }, ende() { weg = true; b?.ende(); } };
+  $('.pult', el).addEventListener('click', (ev) => { const x = ev.target.closest('.murmeln button, .wettart button'); if (!x || x.disabled) return; if (x.dataset.i) { wer = +x.dataset.i; merke('murmel', wer); } else { art = x.dataset.k; merke('murmelwette', art); } ton.chip(); zeige(); });
+  g.neu(); return { get alle() { return g.alle; }, get frei() { return !g.laeuft; }, runde: g.runde, neu() { if (!laeuft) g.neu(); }, ende() { weg = true; g.ende(); b?.ende(); } };
 }

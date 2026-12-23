@@ -1,12 +1,11 @@
 import { $, $$, avatar, bau, dauer, einsatzFeld, flaeche, geld, html, komma, lauf, merke, plus, ruhig, ton, warte } from '../ui.js';
 import { PFERDE } from '../odds.js';
 import { hinten, vorne } from './derby.js';
+import { wuerfler } from './gemeinsam.js';
 
 const TRIKOT = ['#ff3348', '#3d7bff', '#ffc83d', '#e9e9f0', '#ff6ac0', '#2fd06a'], TINTE = ['#fff', '#fff', '#1a1200', '#111', '#1c0010', '#00210f'];
 const LANG = 100; // Rennstrecke in Pferdelängen-Einheiten
 
-/** Zufall mit festem Startwert: So sehen alle dasselbe Rennen. */
-const wuerfler = (s) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 /** Je Pferd ein Bogen mit 15 Galoppbildern und einem Standbild, gerendert mit werkstatt/pferd. */
 const BOGEN = PFERDE.map(() => null);
 const lade = () => Promise.all(BOGEN.map((b, i) => b || new Promise((ok) => { const q = new Image(); q.onload = () => { BOGEN[i] = q; ok(); }; q.onerror = ok; q.src = `bilder/pferde/${i}.webp`; })));
