@@ -271,8 +271,9 @@ export function hufeisen() {
   const p = [], A = 1.5, B = 0.92; for (let i = 0; i <= 40; i++) { const a = -0.95 + (i / 40) * (Math.PI + 1.9); p.push([Math.cos(a) * A, Math.sin(a) * A * 1.12]); } for (let i = 40; i >= 0; i--) { const a = -0.95 + (i / 40) * (Math.PI + 1.9); p.push([Math.cos(a) * B, Math.sin(a) * B * 1.15]); }
   const l = []; for (let i = 0; i < 8; i++) { const a = -0.55 + (i / 7) * (Math.PI + 1.1); l.push([Math.cos(a) * 1.21, Math.sin(a) * 1.36, 0.07, 0.1]); } return platte(p, 0.22, gold(0.22), { fase: 0.09, loecher: l });
 }
-export function zahlenkugel(n, farbe) {
-  return mesh(new T.SphereGeometry(1, 64, 48), lack('#fff', 0.12, { map: leinwand(1024, 512, (c, w, h) => { c.fillStyle = farbe; c.fillRect(0, 0, w, h); for (const x of [w * 0.25, w * 0.75]) { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(x, h / 2, 92, 92, 0, 0, TAU); c.fill(); c.fillStyle = '#0a0a0c'; c.font = `700 112px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.letterSpacing = '-5px'; c.fillText(n, x, h / 2 + 8); } }) }));
+export function zahlenkugel(n, farbe, breit = 1024) {
+  const fein = breit > 512;
+  return mesh(new T.SphereGeometry(1, fein ? 64 : 28, fein ? 48 : 20), lack('#fff', 0.12, { map: leinwand(breit, breit / 2, (c) => { const w = 1024, h = 512; c.scale(breit / w, breit / w); c.fillStyle = farbe; c.fillRect(0, 0, w, h); for (const x of [w * 0.25, w * 0.75]) { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(x, h / 2, 92, 92, 0, 0, TAU); c.fill(); c.fillStyle = '#0a0a0c'; c.font = `700 112px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.letterSpacing = '-5px'; c.fillText(n, x, h / 2 + 8); } }) }));
 }
 export function bus() {
   const g = new T.Group(), rot = lack('#c8102e', 0.16), k = rundbox(5.4, 2.75, 1.7, 0.32, rot, 6); k.position.y = 0.35; g.add(k);
@@ -540,4 +541,31 @@ export function crapstisch() {
 export function puck() {
   const t = leinwand(256, 256, (c) => { c.fillStyle = '#f6f3ea'; c.fillRect(0, 0, 256, 256); c.strokeStyle = '#111'; c.lineWidth = 10; c.beginPath(); c.arc(128, 128, 104, 0, TAU); c.stroke(); c.fillStyle = '#111'; c.font = '700 104px Geist'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('ON', 128, 136); });
   const w = lack('#f6f3ea', 0.25), g = new T.Group(), z = mesh(new T.CylinderGeometry(1, 1, 0.3, 64), [w, lack('#fff', 0.25, { map: t }), w]); g.add(z, mesh(new T.TorusGeometry(1, 0.06, 12, 64).rotateX(Math.PI / 2), gold(0.2))); return g;
+}
+
+/** Bergwerksstollen: Fels, Holzstützen, Laternen und Kristalle. Hintergrund für Mines. */
+export function stollen() {
+  const g = new T.Group(), h2 = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
+  const rausch = (x, y, z) => { const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), f = (t) => t * t * (3 - 2 * t), u = f(x - X), v = f(y - Y), w = f(z - Z), l = (a, b, t) => a + (b - a) * t, e = (k) => l(l(h2(X, Y, Z + k), h2(X + 1, Y, Z + k), u), l(h2(X, Y + 1, Z + k), h2(X + 1, Y + 1, Z + k), u), v); return l(e(0), e(1), w); };
+  const fbm = (x, y, z) => { let s = 0, a = 0.5; for (let i = 0; i < 5; i++) { s += a * rausch(x, y, z); x *= 2.07; y *= 2.07; z *= 2.07; a *= 0.5; } return s; };
+  // Röhre in die Tiefe, nach innen verbeult
+  const p = new T.CylinderGeometry(6.6, 5.2, 26, 150, 150, true).rotateX(Math.PI / 2).toNonIndexed(), a = p.attributes.position, farb = [], F = new T.Color();
+  for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i), r = Math.hypot(x, y), n = fbm(x * 0.5 + 9, y * 0.5 + 5, z * 0.5 + 40), k = Math.abs(rausch(x * 1.6 + 3, y * 1.6 + 8, z * 1.6 + 50) - 0.5) * 2, r2 = r + (n - 0.5) * 3.6 + k * 0.35, u = Math.max(-3.3 + n * 0.5, (y / r) * r2 * 0.78); a.setXYZ(i, (x / r) * r2 * 1.35, u, z - 12); F.set(n > 0.6 ? '#6a4a38' : '#3d3038').lerp(new T.Color('#1d1a24'), k * 0.6); farb.push(F.r, F.g, F.b); }
+  p.setAttribute('color', new T.Float32BufferAttribute(farb, 3)); p.computeVertexNormals();
+  g.add(mesh(p, mat('#fff', 0.95, 0, { vertexColors: true, side: T.DoubleSide, flatShading: true })));
+  const holz = lack('#7a4a24', 0.6, { clearcoat: 0.15 }), eisen = stahl(0.5);
+  for (const [z, s] of [[-2, 1], [-7.5, 0.94], [-13, 0.88], [-18.5, 0.82]]) {
+    for (const x of [-1, 1]) { const b = rundbox(0.72, 7.4, 0.72, 0.08, holz, 2); b.position.set(x * 5.9 * s, 0.2, z); b.rotation.z = x * 0.07; g.add(b); const e = rundbox(0.84, 0.2, 0.84, 0.05, eisen, 2); e.position.set(x * 5.8 * s, 2.6, z); g.add(e); const st = rundbox(0.4, 2.4, 0.4, 0.05, holz, 2); st.position.set(x * 4.95 * s, 3.05, z); st.rotation.z = x * -0.78; g.add(st); }
+    const q = rundbox(13 * s, 0.8, 0.85, 0.08, holz, 2); q.position.set(0, 4.05, z); q.rotation.z = 0.012; g.add(q);
+  }
+  for (const x of [-0.9, 0.9]) { const s = rundbox(0.13, 0.16, 26, 0.03, stahl(0.35), 1); s.position.set(x, -2.72, -12); g.add(s); } for (let i = 0; i < 20; i++) { const s = rundbox(2.7, 0.14, 0.42, 0.04, holz, 1); s.position.set(0, -2.86, 0.5 - i * 1.15); g.add(s); }
+  for (const [x, y, z, i] of [[-4.7, 2.5, -1.7, 90], [4.6, 2.5, -2.2, 90], [0, 2.7, -7.5, 60], [0, 2.4, -13, 70]]) { const l = new T.PointLight('#ffb878', i * 0.6, 16, 1.8); l.position.set(x, y - 0.3, z + 0.4); const t = new T.Group(); t.add(mesh(new T.SphereGeometry(0.2, 20, 14), new T.MeshBasicMaterial({ color: '#ffe2a0' })), mesh(new T.TorusGeometry(0.27, 0.035, 8, 24).rotateX(Math.PI / 2), eisen), mesh(new T.ConeGeometry(0.34, 0.24, 20).translate(0, 0.38, 0), eisen), mesh(new T.CylinderGeometry(0.26, 0.26, 0.09, 20).translate(0, -0.27, 0), eisen), mesh(new T.CylinderGeometry(0.012, 0.012, 1.2, 6).translate(0, 1.0, 0), eisen)); t.children.forEach((k) => { k.castShadow = false; }); t.position.set(x, y - 0.3, z); g.add(l, t); }
+  for (const [x, z, f, s] of [[-5, 0.6, '#1fe0a0', 1], [5.1, 0.4, '#9a5bff', 1.05], [-4.6, -5, '#2fb4ff', 0.9], [4.4, -6, '#1fe0a0', 0.9], [3.4, -11, '#ff4fb0', 0.9]]) { for (let i = 0; i < 8; i++) { const h = (0.7 + h2(i, x, 1) * 1.5) * s, k = mesh(new T.CylinderGeometry(0.0, 0.24 * s, h, 6).translate(0, h / 2, 0), mat(f, 0.08, 0.1, { flatShading: true, emissive: f, emissiveIntensity: 0.5, clearcoat: 1 })); k.position.set(x + Math.cos(i * 2.4) * 0.5, -3.1, z + Math.sin(i * 2.4) * 0.5); k.rotation.set(Math.sin(i * 2.4) * 0.5, 0, -Math.cos(i * 2.4) * 0.55); g.add(k); } const l = new T.PointLight(f, 16, 7, 1.8); l.position.set(x * 0.9, -1.7, z + 0.6); g.add(l); }
+  return g;
+}
+/** Felsbrocken als Deckel eines Mines-Feldes. */
+export function brocken(saat = 1) {
+  const g = new T.SphereGeometry(1, 44, 30).toNonIndexed(), a = g.attributes.position; const n = (x, y, z) => Math.sin(x * 2.3 + saat) * Math.cos(y * 2.9 + saat * 2) + Math.sin(z * 3.1 + x * 1.7 + saat);
+  for (let i = 0; i < a.count; i++) { let [x, y, z] = [a.getX(i), a.getY(i), a.getZ(i)]; const e = 5, m = (Math.abs(x) ** e + Math.abs(y) ** e + Math.abs(z) ** e) ** (-1 / e), riss = Math.max(0, 1 - Math.abs(Math.sin(x * 4.1 + saat * 3 + y * 1.3) + Math.cos(y * 4.7 - saat + x * 1.9)) * 4), k = m * (1 + n(x, y, z) * 0.05); a.setXYZ(i, x * k, y * k, z * k * 0.5 - riss * 0.1 + Math.sin(x * 9 + saat) * Math.sin(y * 8) * 0.045); }
+  g.computeVertexNormals(); return mesh(g, mat('#5d4a42', 0.8, 0, { flatShading: true }));
 }
