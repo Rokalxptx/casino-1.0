@@ -11,15 +11,15 @@ test('Roulette: jede Wette hat Erwartungswert 0', () => {
   assert.deepEqual([...O.KESSEL].sort((a, b) => a - b), Array.from({ length: 37 }, (_, i) => i));
 });
 
-test('Spielautomat: alle 8000 Stellungen zahlen zusammen genau 8000 Einsätze', () => {
+test('Spielautomat: alle 8000 Stellungen zahlen zusammen 8270 Einsätze (+3,4 %)', () => {
   let summe = 0;
   for (const a of O.WALZE) for (const b of O.WALZE) for (const c of O.WALZE) summe += O.slotPays(a, b, c);
-  assert.equal(summe, 8000);
+  assert.equal(summe, 8270);
 });
 
-test('Plinko: alle 4096 Wege zahlen zusammen genau 4096 Einsätze', () => {
+test('Plinko: über alle 4096 Wege kommen 3,3 bis 3,9 % mehr zurück', () => {
   const C = [1, 12, 66, 220, 495, 792, 924, 792, 495, 220, 66, 12, 1];
-  for (const [k, m] of Object.entries(O.PLINKO)) assert.equal(m.reduce((s, x, i) => s + x * C[i], 0), 40960, k);
+  for (const [k, m] of Object.entries(O.PLINKO)) assert.equal(m.reduce((s, x, i) => s + x * C[i], 0), { niedrig: 42324, mittel: 42324, hoch: 42544 }[k], k);
 });
 
 test('Baccarat: alle drei Wetten haben Erwartungswert 0', () => {
@@ -39,14 +39,14 @@ test('Mines: Ausstieg nach jedem Feld hat Erwartungswert 0', () => {
   }
 });
 
-test('5 Walzen: jede Linie zahlt über alle 3,2 Mio. Stellungen genau 3,2 Mio. Linieneinsätze', () => {
+test('5 Walzen: jede Linie zahlt über alle 3,2 Mio. Stellungen 3 % mehr als 3,2 Mio. Linieneinsätze', () => {
   // Alle Walzen haben dieselbe Bestückung, also reicht es, über Symbole mit Häufigkeit zu summieren.
   const h = [1, 1, 2, 3, 4, 4, 5];
   for (const w of O.WALZEN5) assert.deepEqual(h.map((_, s) => w.filter((x) => x === s).length), h);
   let summe = 0;
   const rek = (s, n) => { if (s.length === 5) { summe += n * O.linie5(s).pay; return; } h.forEach((c, i) => rek([...s, i], n * c)); };
   rek([], 1);
-  assert.equal(summe, 20 ** 5);
+  assert.ok(Math.abs(summe / 20 ** 5 - 1.0304) < 5e-4, `${summe}`);
 });
 
 test('Ride the Bus: Chance mal Auszahlung ist bei jedem Tipp 1, Chancen stimmen', () => {
@@ -59,9 +59,9 @@ test('Ride the Bus: Chance mal Auszahlung ist bei jedem Tipp 1, Chancen stimmen'
   assert.deepEqual(O.busChance('kreuz', [0, 1, 13]), [11, 49]);
 });
 
-test('Rubbellose: eine Million Lose zahlen genau ihren Preis aus', () => {
+test('Rubbellose: eine Million Lose zahlen 4 % mehr aus, als sie kosten', () => {
   for (const [k, l] of Object.entries(O.LOSE)) {
-    assert.equal(l.plan.reduce((s, [m, n]) => s + m * n, 0), 1_000_000, k);
+    assert.equal(l.plan.reduce((s, [m, n]) => s + m * n, 0), 1_040_000, k);
     assert.ok(l.plan.length >= 7, k); if (l.art === 'symbol') assert.equal(l.plan.length, O.LOS_SYMBOLE.length);
     for (const [m] of l.plan) assert.ok(Number.isInteger(m * l.preis));
   }

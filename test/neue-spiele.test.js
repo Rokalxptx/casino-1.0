@@ -80,7 +80,8 @@ test('Plinko: viele Bälle in einer Aktion', () => {
   const [c, p] = neu(), r = c.spiele(p, 'plinko', { einsatz: 1000, risiko: 'mittel', anzahl: 50 }, T).result;
   assert.equal(r.baelle.length, 50); assert.equal(r.gesetzt, 50_000); assert.equal(p.stats.plinko.n, 50);
   assert.equal(r.zurueck, r.baelle.reduce((a, b) => a + b.zurueck, 0)); assert.equal(p.bal, 1_000_000 + r.netto);
-  for (const n of [0, 51, 1.5, '3']) assert.throws(() => c.spiele(p, 'plinko', { einsatz: 100, risiko: 'mittel', anzahl: n }, T));
+  const v = c.spiele(p, 'plinko', { einsatz: 100, risiko: 'hoch', anzahl: 500 }, T).result; assert.equal(v.baelle.length, 500); assert.equal(v.zurueck, v.baelle.reduce((a, b) => a + b.zurueck, 0));
+  for (const n of [0, 501, 1.5, '3']) assert.throws(() => c.spiele(p, 'plinko', { einsatz: 100, risiko: 'mittel', anzahl: n }, T));
   p.bal = 500; assert.throws(() => c.spiele(p, 'plinko', { einsatz: 100, risiko: 'mittel', anzahl: 6 }, T), /reicht/);
 });
 test('Lexikon: Skins und Erfolge werden gesammelt, alte Konten funktionieren weiter', () => {

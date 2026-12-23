@@ -65,7 +65,8 @@ export function flaeche(cv, beiGroesse) {
 /* ---------- Einsatzfeld ---------- */
 /** Runde Beträge in Cent, durch die Plus, Minus und Regler laufen: 1, 2, 5, 10 € und so weiter. */
 export const LEITER = [...Array.from({ length: 8 }, (_, i) => [1, 2, 5].map((x) => x * 10 ** (i + 2))).flat(), MAX_BET];
-export function einsatzFeld(ctx) {
+/** mal(): So oft wird der Betrag auf einmal gesetzt (Bälle bei Plinko). */
+export function einsatzFeld(ctx, mal = () => 1) {
   const el = bau(html`<div class="einsatz">
     <label for="einsatz">Einsatz</label>
     <div class="feld"><button type="button" data-s="-1" aria-label="Weniger setzen">−</button><span class="wert"><input id="einsatz" inputmode="decimal" autocomplete="off"><i>€</i></span><button type="button" data-s="1" aria-label="Mehr setzen">+</button></div>
@@ -80,15 +81,15 @@ export function einsatzFeld(ctx) {
     const s = inp.value.trim().replace(/\./g, '').replace(',', '.');
     return /^\d+(\.\d{1,2})?$/.test(s) ? Math.round(parseFloat(s) * 100) : NaN;
   };
-  const oben = () => Math.max(100, Math.min(ctx.ich.bal, MAX_BET));
+  const oben = () => Math.max(100, Math.min(Math.floor(ctx.ich.bal / mal()), MAX_BET));
   /** Alle Stufen, die das Konto hergibt. Die letzte ist immer alles. */
   const stufen = () => [...LEITER.filter((x) => x < oben()), oben()];
   const zeige = () => {
     const c = lies(), l = stufen(), i = l.findLastIndex((x) => x <= c), voll = c >= oben();
     inp.style.width = `${Math.max(1, inp.value.length) + 0.4}ch`; inp.classList.toggle('lang', inp.value.length > 9);
     zug.max = l.length - 1; zug.value = Math.max(0, i); zug.style.setProperty('--p', `${(Math.max(0, i) / Math.max(1, l.length - 1)) * 100}%`); zug.setAttribute('aria-valuetext', geld(c || 0));
-    $('.alles', el).textContent = ctx.ich.bal > MAX_BET ? 'Maximum' : 'All-in'; $('.alles', el).setAttribute('aria-pressed', voll);
-    const rest = ctx.ich.bal - c, p = $('.bleibt', el);
+    $('.alles', el).textContent = ctx.ich.bal / mal() > MAX_BET ? 'Maximum' : 'All-in'; $('.alles', el).setAttribute('aria-pressed', voll);
+    const rest = ctx.ich.bal - c * mal(), p = $('.bleibt', el);
     p.textContent = !Number.isFinite(c) ? 'Gib einen Betrag ein, zum Beispiel 50.' : rest < 0 ? `Dafür fehlen dir ${geld(-rest)}.` : rest < 100 ? 'Das ist alles, was du hast.' : `Danach bleiben dir ${geld(rest)}.`;
     p.classList.toggle('knapp', !(rest >= ctx.ich.bal / 2));
   };
@@ -118,7 +119,7 @@ export function einsatzFeld(ctx) {
     else { setze(oben()); if (ctx.ich.bal <= MAX_BET) ctx.sage?.('allin'); }
   };
   return {
-    el, setze,
+    el, setze, neu: () => { const c = lies(); if (c > oben()) setze(oben()); else zeige(); },
     get cent() { const c = lies(); if (Number.isFinite(c)) merke('einsatz', c); return c; },
     sperre(x) { if (!x) zeige(); $$('input,button', el).forEach((b) => (b.disabled = x)); el.classList.toggle('zu', x); },
   };

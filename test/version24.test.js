@@ -6,8 +6,8 @@ import { FISCHE } from '../public/fische.js';
 
 const T = Date.parse('2026-12-23T12:00:00Z');
 const neu = () => { const m = {}; const c = new Casino({ players: () => [], save() {}, remove() {}, get: (k) => m[k], set: (k, v) => { m[k] = v; } }); return [c, c.neu('a', 'Anna', {}, T)]; };
-test('Nachtangeln: jeder Köder zahlt über 1.000 Würfe genau 1.000 Einsätze', () => {
-  for (const { n, q } of Object.values(O.KOEDER)) { assert.equal(n.reduce((a, b) => a + b), 1000); assert.equal(n.reduce((a, x, i) => a + x * q[i], 0), 10_000); }
+test('Nachtangeln: jeder Köder zahlt über 1.000 Würfe etwas mehr als 1.000 Einsätze', () => {
+  for (const [k, { n, q }] of Object.entries(O.KOEDER)) { assert.equal(n.reduce((a, b) => a + b), 1000); assert.equal(n.reduce((a, x, i) => a + x * q[i], 0), { wurm: 10_450, blinker: 10_290, dynamit: 10_350 }[k]); }
   const [c, p] = neu();
   for (const [k, { n }] of Object.entries(O.KOEDER)) {
     const z = [0, 0, 0, 0, 0];

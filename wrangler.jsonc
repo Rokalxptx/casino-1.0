@@ -6,5 +6,6 @@
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
   "durable_objects": { "bindings": [{ "name": "CASINO", "class_name": "CasinoServer" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CasinoServer"] }],
+  "version_metadata": { "binding": "VERSION" },
   "observability": { "enabled": true }
 }

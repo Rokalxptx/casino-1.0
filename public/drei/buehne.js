@@ -2,6 +2,11 @@
 import { lauf, ruhig } from '../ui.js';
 
 let teile;
+/** Schärfe aller Bühnen: sinkt, wenn das Gerät nicht nachkommt, und gilt dann auch für das nächste Spiel. */
+let fein = 1, festgelegt = false;
+/** Rührt sich 30 Sekunden niemand, stehen die Kulissen still. Das schont den Akku. */
+let zuletzt = performance.now(); for (const e of ['pointerdown', 'pointermove', 'keydown', 'scroll', 'touchstart']) addEventListener(e, () => { zuletzt = performance.now(); }, { passive: true, capture: true });
+const schlaeft = () => performance.now() - zuletzt > 30_000;
 const lade = () => (teile ||= Promise.all([import('./three.js'), import('./modelle.js'), document.fonts.load('700 40px Geist')]));
 
 /**
@@ -14,6 +19,7 @@ export async function buehne3d(el, o) {
     [T, M] = await lade();
     r = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   } catch { return null; }
+  r.debug.checkShaderErrors = false; // Die Prüfung hält jedes Mal die Grafikkarte an.
   r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = 0.98;
   r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap;
   const cv = r.domElement; cv.className = 'drei'; cv.setAttribute('aria-hidden', 'true');
@@ -25,9 +31,11 @@ export async function buehne3d(el, o) {
   Object.assign(licht.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7 });
   szene.add(licht);
   const b = { T, M, szene, kamera, r, licht, ziel: new T.Vector3(...(o.ziel ?? [0, 0, 0])), von: new T.Vector3(...o.von), nah: 1, takt: [], lebt: false };
-  let stopp = null, tot = false;
+  let stopp = null, tot = false, kalt = true, baut = false;
   b.zeichne = () => {
-    if (tot || !cv.width) return;
+    if (tot || baut || !cv.width) return;
+    // Die Shader entstehen vor dem ersten Bild im Hintergrund, solange friert die Seite nicht ein.
+    if (kalt && szene.children.length > 1) { kalt = false; baut = true; r.compileAsync(szene, kamera).catch(() => {}).then(() => { baut = false; b.zeichne(); }); return; }
     // Auf schmalen Bildschirmen weiter weg, damit nichts abgeschnitten wird.
     const breit = 2 * Math.tan((kamera.fov * Math.PI) / 360) * b.von.length() * kamera.aspect;
     if (b.takt.length) { const t = ruhig() ? 1 : performance.now() / 1000; for (const f of b.takt) f(t); }
@@ -36,19 +44,25 @@ export async function buehne3d(el, o) {
     kamera.position.copy(b.ziel).addScaledVector(b.von, Math.max(1, (o.weite ?? 0) / breit) * b.nah); kamera.lookAt(b.ziel);
     r.render(szene, kamera);
   };
-  /** Lässt f(sekunden, dt) laufen und zeichnet jedes Bild; das Versprechen ist erfüllt, wenn f false liefert. */
   /** Hält die Kulisse zwischen den Runden in Bewegung: halbe Bildrate, nur wenn sichtbar, und gar nicht auf Geräten, die nicht nachkommen. */
   let leer = false, sicht = true, lahm = 0;
   const auge = new IntersectionObserver(([x]) => { sicht = x.isIntersecting; }); auge.observe(el);
-  const pause = () => { if (!leer || tot || stopp || ruhig() || lahm > 12) { b.lebt = false; return; } b.lebt = true; let n = 0, vor = 0; const halt = lauf(() => { const t = performance.now(); if (n++ % 2 || !sicht) { vor = 0; return true; } if (vor) lahm = t - vor > 90 ? lahm + 1 : Math.max(0, lahm - 1); vor = t; b.zeichne(); if (lahm > 12) { b.lebt = false; stopp = null; return false; } return true; }); stopp = halt; };
+  const groesse = () => { const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return; r.setPixelRatio(Math.min(2, devicePixelRatio || 1) * fein); r.setSize(w, h, false); kamera.aspect = w / h; kamera.updateProjectionMatrix(); };
+  // Bildzeiten während einer Runde: Ruckelt es, wird gröber gemalt. Bringt das nichts, liegt es nicht am Malen, und die Schärfe kommt zurück.
+  let mess = [], vorher = 0;
+  const miss = (ms) => {
+    if (festgelegt || baut || ms > 1000) return; mess.push(ms); if (mess.length < 24) return; const mitte = mess.sort((x, y) => x - y)[12]; mess = [];
+    if (vorher && mitte > vorher * 0.92) { fein = Math.min(1, fein / 0.78); festgelegt = true; groesse(); return; }
+    vorher = 0; if (mitte > 23 && fein * 0.78 * Math.min(2, devicePixelRatio || 1) > 0.75) { vorher = mitte; fein *= 0.78; groesse(); }
+  };
+  /** Schatten zwischen den Runden nur jedes zweite Bild neu. */
+  const schatten = (voll, n) => { r.shadowMap.autoUpdate = voll; if (!voll && n % 4 === 0) r.shadowMap.needsUpdate = true; };
+  const pause = () => { if (!leer || tot || stopp || ruhig() || lahm > 12) { b.lebt = false; return; } b.lebt = true; let n = 0, vor = 0; const halt = lauf(() => { const t = performance.now(); if (n++ % 2) return true; if (!sicht || schlaeft()) { vor = 0; return true; } schatten(false, n - 1); if (vor) lahm = t - vor > 90 ? lahm + 1 : Math.max(0, lahm - 1); vor = t; b.zeichne(); if (lahm > 12) { b.lebt = false; stopp = null; return false; } return true; }); stopp = halt; };
   b.leerlauf = () => { leer = true; pause(); };
-  b.spiele = (f) => new Promise((fertig) => { stopp?.(); stopp = lauf((t, dt) => { if (tot) { fertig(); return false; } const weiter = f(t, dt); b.zeichne(); if (weiter === false) { stopp = null; fertig(); queueMicrotask(pause); return false; } return true; }); });
+  /** Lässt f(sekunden, dt) laufen und zeichnet jedes Bild; das Versprechen ist erfüllt, wenn f false liefert. sanft: halbe Bildrate, schläft mit. */
+  b.spiele = (f, sanft = false) => new Promise((fertig) => { stopp?.(); let n = 0, vor = 0; schatten(!sanft, 0); stopp = lauf((t, dt) => { if (tot) { fertig(); return false; } if (sanft) { if (n++ % 2 || schlaeft()) return true; schatten(false, n - 1); dt *= 2; } else { const j = performance.now(); if (vor) miss(j - vor); vor = j; } const weiter = f(t, dt); b.zeichne(); if (weiter === false) { stopp = null; schatten(true, 0); fertig(); queueMicrotask(pause); return false; } return true; }); });
   b.boden = (y, deckung = 0.55) => { const m = new T.Mesh(new T.PlaneGeometry(60, 60), new T.ShadowMaterial({ opacity: deckung })); m.rotation.x = -Math.PI / 2; m.position.y = y; m.receiveShadow = true; szene.add(m); return m; };
-  const ro = new ResizeObserver(() => {
-    const w = el.clientWidth, h = el.clientHeight;
-    if (!w || !h) return;
-    r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.setSize(w, h, false); kamera.aspect = w / h; kamera.updateProjectionMatrix(); b.zeichne();
-  });
+  const ro = new ResizeObserver(() => { groesse(); b.zeichne(); });
   ro.observe(el);
   b.ende = () => { tot = true; stopp?.(); ro.disconnect(); auge.disconnect(); szene.traverse((x) => { x.geometry?.dispose(); [x.material].flat().forEach((m) => { m?.map?.dispose(); m?.dispose?.(); }); }); r.dispose(); r.forceContextLoss(); cv.remove(); };
   return b;

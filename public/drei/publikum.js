@@ -7,10 +7,10 @@ let form;
 /** Eine Figur: 0 Trikot, 1 Haut, 2 Haar oder Mütze, 3 und 4 Arme, 5 Hose, 6 Schal, 7 und 8 Hände. */
 function figur(T) {
   if (form) return form;
-  const teile = [[new T.CapsuleGeometry(0.17, 0.3, 4, 12).scale(1.12, 1, 0.72).translate(0, 0.78, 0), 0], [new T.SphereGeometry(0.125, 14, 11).scale(0.92, 1.08, 0.96).translate(0, 1.27, 0), 1], [new T.SphereGeometry(0.135, 14, 8, 0, TAU, 0, Math.PI * 0.5).scale(0.95, 1.12, 1.02).rotateX(-0.28).translate(0, 1.29, -0.012), 2], [new T.SphereGeometry(0.02, 6, 5).translate(-0.045, 1.275, 0.115), 2.5], [new T.SphereGeometry(0.02, 6, 5).translate(0.045, 1.275, 0.115), 2.5], [new T.CapsuleGeometry(0.17, 0.3, 3, 10).scale(1, 1, 0.75).translate(0, 0.36, 0), 5], [new T.TorusGeometry(0.115, 0.045, 6, 14).rotateX(Math.PI / 2).translate(0, 1.1, 0), 6]];
-  for (const s of [-1, 1]) teile.push([new T.CapsuleGeometry(0.052, 0.36, 3, 8).translate(s * 0.225, 0.76, 0.02), s < 0 ? 3 : 4], [new T.SphereGeometry(0.058, 8, 6).translate(s * 0.225, 0.5, 0.02), s < 0 ? 7 : 8]);
-  const p = [], n = [], t = []; for (const [g0, k] of teile) { const g = g0.toNonIndexed(); p.push(...g.attributes.position.array); n.push(...g.attributes.normal.array); for (let i = 0; i < g.attributes.position.count; i++) t.push(k); g0.dispose(); g.dispose(); }
-  form = { p: new Float32Array(p), n: new Float32Array(n), t: new Float32Array(t) }; return form;
+  const teile = [[new T.CapsuleGeometry(0.17, 0.3, 3, 9).scale(1.12, 1, 0.72).translate(0, 0.78, 0), 0], [new T.SphereGeometry(0.125, 10, 7).scale(0.92, 1.08, 0.96).translate(0, 1.27, 0), 1], [new T.SphereGeometry(0.135, 10, 4, 0, TAU, 0, Math.PI * 0.5).scale(0.95, 1.12, 1.02).rotateX(-0.28).translate(0, 1.29, -0.012), 2], [new T.SphereGeometry(0.02, 4, 3).translate(-0.045, 1.275, 0.115), 2.5], [new T.SphereGeometry(0.02, 4, 3).translate(0.045, 1.275, 0.115), 2.5], [new T.CapsuleGeometry(0.17, 0.3, 2, 7).scale(1, 1, 0.75).translate(0, 0.36, 0), 5], [new T.TorusGeometry(0.115, 0.045, 4, 9).rotateX(Math.PI / 2).translate(0, 1.1, 0), 6]];
+  for (const s of [-1, 1]) teile.push([new T.CapsuleGeometry(0.052, 0.36, 2, 5).translate(s * 0.225, 0.76, 0.02), s < 0 ? 3 : 4], [new T.SphereGeometry(0.058, 5, 4).translate(s * 0.225, 0.5, 0.02), s < 0 ? 7 : 8]);
+  const p = [], n = [], t = [], i = []; for (const [g, k] of teile) { const ab = t.length; for (const x of g.index.array) i.push(x + ab); p.push(...g.attributes.position.array); n.push(...g.attributes.normal.array); for (let j = 0; j < g.attributes.position.count; j++) t.push(k); g.dispose(); }
+  form = { p: new Float32Array(p), n: new Float32Array(n), t: new Float32Array(t), i: new Uint16Array(i) }; return form;
 }
 /**
  * plaetze: [x, y, z, drehung]; farben: Trikots; fans: Anteil, der die erste oder zweite Vereinsfarbe trägt.
@@ -18,7 +18,7 @@ function figur(T) {
  */
 export function publikum(b, plaetze, { farben, verein, fans = 0.6, hell = 1, saat = 21 }) {
   const { T, szene } = b, f = figur(T), z = wuerfler(saat), n = plaetze.length, g = new T.InstancedBufferGeometry();
-  g.setAttribute('position', new T.BufferAttribute(f.p, 3)); g.setAttribute('normal', new T.BufferAttribute(f.n, 3)); g.setAttribute('teil', new T.BufferAttribute(f.t, 1));
+  g.setIndex(new T.BufferAttribute(f.i, 1)); g.setAttribute('position', new T.BufferAttribute(f.p, 3)); g.setAttribute('normal', new T.BufferAttribute(f.n, 3)); g.setAttribute('teil', new T.BufferAttribute(f.t, 1));
   const haut = new Float32Array(n * 3), haar = new Float32Array(n * 3), art = new Float32Array(n * 3), F = new T.Color(), nimm = (l) => l[Math.floor(z() * l.length)];
   const u = { uT: { value: 0 }, uJubel: { value: 0 } }, m = new T.MeshStandardMaterial({ roughness: 0.78, envMapIntensity: 0.7 }), o = new T.InstancedMesh(g, m, n), q = new T.Object3D();
   plaetze.forEach(([x, y, zz, ry], i) => {

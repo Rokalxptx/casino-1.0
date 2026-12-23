@@ -13,12 +13,12 @@ const speicher = () => {
 const T = Date.parse('2026-12-23T10:00:00Z');
 const neu = () => { const c = new Casino(speicher()); return [c, c.neu('a', 'Anna', {}, T)]; };
 
-test('Vulkan: exakt gerechneter Erwartungswert 0, samt Wellen und Freispielen', () => {
+test('Vulkan: exakt gerechnet kommen 3,36 % mehr zurück, samt Wellen und Freispielen', () => {
   const s = O.VULKAN_CHANCE.reduce((a, b) => a + b), p = O.VULKAN_CHANCE.map((x) => x / s), f = p.slice(0, 6).map((x) => x / (1 - p[6]));
   const plan = (i, n) => O.vulkanPlan(i, n) / 10;
   const frei = wert(f, plan, O.VULKAN_FREI, () => 0);
   const ev = wert(p, plan, O.VULKAN_STUFEN, (c) => (c[6] >= O.VULKAN_BONUS ? O.VULKAN_SPINS * frei : 0));
-  assert.ok(Math.abs(ev - 1) < 2e-6, `${ev}`);
+  assert.ok(Math.abs(ev - 1.0336049) < 2e-6, `${ev}`);
 });
 test('Vulkan: Server rechnet, was er zeigt', () => {
   const [c, p] = neu(); p.bal = 1e10; let frei = 0;
@@ -47,10 +47,11 @@ test('Hühnerstraße: jede Spur ist fair, Ablauf stimmt', () => {
   assert.ok(Math.abs(tot / (ok + tot) - 1 / 6) < 0.035); assert.throws(() => c.spiele(p, 'huhn.lauf', {}, T));
   assert.throws(() => c.spiele(p, 'huhn.start', { einsatz: 100, stufe: 'constructor' }, T));
 });
-test('Mega-Rad: jede Quote hat Erwartungswert 0', () => {
+test('Mega-Rad: jede Quote zahlt im Schnitt 48/46 zurück', () => {
   assert.equal(O.MEGARAD.length, 53);
   const nochmal = O.MEGARAD.filter((f) => typeof f === 'string').reduce((a, f) => a + +f[1], 0);
-  for (const m of O.MEGA_QUOTEN) assert.equal(O.MEGARAD.filter((f) => f === m).length * m, 53 - nochmal);
+  for (const m of O.MEGA_QUOTEN) assert.equal(O.MEGARAD.filter((f) => f === m).length * m, 48);
+  assert.equal(53 - nochmal, 46);
   const [c, p] = neu(); p.bal = 1e10;
   for (let i = 0; i < 500; i++) { const { result: r } = c.spiele(p, 'megarad', { wetten: { 2: 100, 48: 300 } }, T); assert.equal(r.quote, O.MEGARAD[r.felder.at(-1)]); assert.equal(r.zurueck, (r.quote === 2 ? 200 : r.quote === 48 ? 14400 : 0) * r.mult); }
   for (const w of [{ 3: 100 }, { x2: 100 }, { 2: 1.5 }, {}]) assert.throws(() => c.spiele(p, 'megarad', { wetten: w }, T));

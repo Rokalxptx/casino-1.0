@@ -23,7 +23,7 @@ export function gluecksrad(el, { n: felder = WHEEL.length, modell = (M) => M.glu
   function ruhe() {
     if (!b || weg || o.dreht || ruhig() || document.hidden) return;
     const n = ++steht;
-    b.spiele((t, dt) => { if (n !== steht || o.dreht || !sichtbar) return false; stelle(t, dt); rad.rotation.y = -0.28 + Math.sin(t * 0.5) * 0.07; });
+    b.spiele((t, dt) => { if (n !== steht || o.dreht || !sichtbar) return false; stelle(t, dt); rad.rotation.y = -0.28 + Math.sin(t * 0.5) * 0.07; }, true);
   }
   buehne3d(el, { fov: 24, von: [0, 0.6, 27], ziel: [0, 0.2, 0], weite }).then((x) => {
     if (!x) return; if (weg) return x.ende();

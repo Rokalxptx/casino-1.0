@@ -39,22 +39,22 @@ export const roulettePays = (key) => [37, ROULETTE[key].length];
 export const SYMBOLE = ['sieben', 'bar', 'glocke', 'pflaume', 'zitrone', 'kirsche'];
 // 1x Sieben, 2x BAR, 3x Glocke, 4x Pflaume, 5x Zitrone, 5x Kirsche
 export const WALZE = [5, 4, 3, 2, 5, 4, 1, 3, 5, 4, 0, 5, 3, 4, 2, 5, 1, 4, 3, 2];
-export const SLOT_DREI = [500, 120, 40, 15, 8, 10];
+export const SLOT_DREI = [500, 120, 50, 15, 8, 10];
 export const SLOT_ZWEI_KIRSCHEN = 2;
 export function slotPays(a, b, c) {
   if (a === b && b === c) return SLOT_DREI[a];
   return [a, b, c].filter((s) => s === 5).length === 2 ? SLOT_ZWEI_KIRSCHEN : 0;
 }
 
-/* ---------- Plinko: 12 Reihen, Multiplikatoren in Zehnteln ---------- */
+/* ---------- Plinko: 12 Reihen, Multiplikatoren in Zehnteln, im Schnitt 3 bis 4 % über dem Einsatz ---------- */
 const spiegeln = (h) => [...h, ...h.slice(0, 6).reverse()];
 export const PLINKO = {
-  niedrig: spiegeln([103, 27, 16, 13, 11, 10, 6]),
-  mittel: spiegeln([331, 107, 40, 19, 11, 6, 4]),
-  hoch: spiegeln([1701, 244, 83, 20, 7, 2, 2]),
+  niedrig: spiegeln([103, 27, 16, 14, 11, 10, 7]),
+  mittel: spiegeln([331, 107, 40, 20, 11, 6, 5]),
+  hoch: spiegeln([1701, 244, 83, 20, 7, 3, 2]),
 };
 
-export const PLINKO_MAX = 50;
+export const PLINKO_MAX = 500;
 
 /* ---------- Baccarat: exakte Kombinationen bei 8 Decks ---------- */
 const BP = 2230518282592256n, BB = 2292252566437888n, BT = 475627426473216n;
@@ -145,7 +145,7 @@ export const WALZEN5 = [
   [5, 4, 6, 3, 2, 6, 5, 4, 1, 6, 3, 5, 4, 6, 0, 3, 6, 2, 5, 4],
 ];
 /** Gewinn je Linie für 3, 4, 5 gleiche von links, in Linieneinsätzen (ein Zehntel des Einsatzes). */
-export const PLAN5 = [null, [60, 250, 6750], [20, 120, 500], [15, 40, 150], [6, 20, 75], [4, 15, 50], [3, 10, 30]];
+export const PLAN5 = [null, [60, 250, 6750], [20, 120, 500], [15, 40, 150], [7, 20, 75], [4, 15, 50], [4, 10, 30]];
 export const LINIEN5 = [
   [1, 1, 1, 1, 1], [0, 0, 0, 0, 0], [2, 2, 2, 2, 2], [0, 1, 2, 1, 0], [2, 1, 0, 1, 2],
   [0, 0, 1, 2, 2], [2, 2, 1, 0, 0], [1, 0, 1, 2, 1], [1, 2, 1, 0, 1], [0, 1, 1, 1, 0],
@@ -184,18 +184,18 @@ export function busChance(tipp, vorher) {
 /* ---------- Rubbellose: Stück je 1.000.000 Lose ---------- */
 // drei: drei gleiche Beträge. symbol: drei gleiche Symbole, jedes steht für eine Zeile im Plan. zahlen: Glückszahl getroffen, Betrag daneben gewonnen. mal: drei gleiche Beträge mal Faktor. alles: Glückszahlen und Faktor.
 export const LOSE = {
-  pfand: { name: 'Pfandbon', preis: 2_00, art: 'drei', plan: [[1, 250000], [2, 90000], [5, 30000], [10, 12000], [25, 4000], [100, 1000], [2500, 40]], spruch: 'Dafür hast du zehn Flaschen gesammelt.' },
-  klee: { name: 'Glücksklee', preis: 5_00, art: 'drei', plan: [[1, 150000], [2, 90000], [5, 30000], [10, 12000], [50, 2400], [500, 300], [10000, 13]], spruch: 'Vier Blätter, null Garantie.' },
-  sieben: { name: 'Heiße Sieben', preis: 20_00, art: 'zahlen', plan: [[1, 162230], [2, 80000], [4, 40000], [10, 15000], [20, 5000], [100, 900], [1000, 100], [7777, 10]], spruch: 'Heiß ist hier vor allem der Verlust.' },
-  schatz: { name: 'Schatztruhe', preis: 50_00, art: 'symbol', plan: [[1, 120000], [2, 100000], [4, 40000], [10, 14000], [25, 4800], [100, 1200], [1000, 140]], spruch: 'Der Schatz ist dein Geld. War es mal.' },
-  bombe: { name: 'Bombenstimmung', preis: 100_00, art: 'mal', plan: [[1, 125000], [2, 90000], [5, 40000], [10, 15000], [30, 4000], [100, 1000], [500, 150], [2500, 20]], spruch: 'Dein Konto hat gleich auch einen Knall.' },
-  teppich: { name: 'Roter Teppich', preis: 500_00, art: 'drei', plan: [[0.5, 200000], [1, 150000], [2, 100000], [5, 40000], [20, 7500], [100, 1000], [1000, 100]], spruch: 'Alle schauen zu, wie du verlierst.' },
-  rausch: { name: 'Goldrausch', preis: 1000_00, art: 'zahlen', plan: [[1, 120000], [2, 90000], [5, 45000], [10, 14000], [25, 4000], [100, 1000], [500, 150], [3000, 20]], spruch: 'Reich wurde damals nur, wer Schaufeln verkauft hat.' },
-  wahnsinn: { name: 'Totaler Wahnsinn', preis: 5000_00, art: 'mal', plan: [[1, 100000], [2, 150000], [5, 60000], [10, 15000], [50, 1500], [100, 500], [500, 50]], spruch: 'Der Name ist auch die Diagnose.' },
-  fieber: { name: 'Diamantenfieber', preis: 10000_00, art: 'symbol', plan: [[1, 125000], [2, 110000], [5, 45000], [10, 16000], [25, 4000], [100, 900], [1000, 80]], spruch: 'Fieber senkt man normalerweise.' },
-  krone: { name: 'Kronjuwelen', preis: 25000_00, art: 'zahlen', plan: [[1, 150000], [2, 100000], [4, 50000], [10, 18000], [25, 4000], [100, 900], [500, 100], [2000, 15]], spruch: 'Majestät geruhen, Miete zu verbrennen.' },
-  vulkan: { name: 'Vulkanausbruch', preis: 50000_00, art: 'mal', plan: [[1, 130000], [2, 110000], [5, 40000], [10, 16000], [30, 4000], [100, 1000], [500, 80], [2000, 15]], spruch: 'Hier verbrennt nur einer, und zwar du.' },
-  groesse: { name: 'Größenwahn', preis: 100000_00, art: 'alles', plan: [[1, 100000], [2, 120000], [5, 45000], [10, 16000], [30, 3500], [100, 900], [500, 80], [5000, 8]], spruch: 'Ein Neuwagen zum Rubbeln. Dein Bankberater weint.' },
+  pfand: { name: 'Pfandbon', preis: 2_00, art: 'drei', plan: [[1, 250000], [2, 110000], [5, 30000], [10, 12000], [25, 4000], [100, 1000], [2500, 40]], spruch: 'Dafür hast du zehn Flaschen gesammelt.' },
+  klee: { name: 'Glücksklee', preis: 5_00, art: 'drei', plan: [[1, 150000], [2, 110000], [5, 30000], [10, 12000], [50, 2400], [500, 300], [10000, 13]], spruch: 'Vier Blätter, null Garantie.' },
+  sieben: { name: 'Heiße Sieben', preis: 20_00, art: 'zahlen', plan: [[1, 162230], [2, 100000], [4, 40000], [10, 15000], [20, 5000], [100, 900], [1000, 100], [7777, 10]], spruch: 'Heiß ist hier vor allem der Verlust.' },
+  schatz: { name: 'Schatztruhe', preis: 50_00, art: 'symbol', plan: [[1, 120000], [2, 120000], [4, 40000], [10, 14000], [25, 4800], [100, 1200], [1000, 140]], spruch: 'Der Schatz ist dein Geld. War es mal.' },
+  bombe: { name: 'Bombenstimmung', preis: 100_00, art: 'mal', plan: [[1, 125000], [2, 110000], [5, 40000], [10, 15000], [30, 4000], [100, 1000], [500, 150], [2500, 20]], spruch: 'Dein Konto hat gleich auch einen Knall.' },
+  teppich: { name: 'Roter Teppich', preis: 500_00, art: 'drei', plan: [[0.5, 200000], [1, 150000], [2, 120000], [5, 40000], [20, 7500], [100, 1000], [1000, 100]], spruch: 'Alle schauen zu, wie du verlierst.' },
+  rausch: { name: 'Goldrausch', preis: 1000_00, art: 'zahlen', plan: [[1, 120000], [2, 110000], [5, 45000], [10, 14000], [25, 4000], [100, 1000], [500, 150], [3000, 20]], spruch: 'Reich wurde damals nur, wer Schaufeln verkauft hat.' },
+  wahnsinn: { name: 'Totaler Wahnsinn', preis: 5000_00, art: 'mal', plan: [[1, 100000], [2, 170000], [5, 60000], [10, 15000], [50, 1500], [100, 500], [500, 50]], spruch: 'Der Name ist auch die Diagnose.' },
+  fieber: { name: 'Diamantenfieber', preis: 10000_00, art: 'symbol', plan: [[1, 125000], [2, 130000], [5, 45000], [10, 16000], [25, 4000], [100, 900], [1000, 80]], spruch: 'Fieber senkt man normalerweise.' },
+  krone: { name: 'Kronjuwelen', preis: 25000_00, art: 'zahlen', plan: [[1, 150000], [2, 120000], [4, 50000], [10, 18000], [25, 4000], [100, 900], [500, 100], [2000, 15]], spruch: 'Majestät geruhen, Miete zu verbrennen.' },
+  vulkan: { name: 'Vulkanausbruch', preis: 50000_00, art: 'mal', plan: [[1, 130000], [2, 130000], [5, 40000], [10, 16000], [30, 4000], [100, 1000], [500, 80], [2000, 15]], spruch: 'Hier verbrennt nur einer, und zwar du.' },
+  groesse: { name: 'Größenwahn', preis: 100000_00, art: 'alles', plan: [[1, 100000], [2, 140000], [5, 45000], [10, 16000], [30, 3500], [100, 900], [500, 80], [5000, 8]], spruch: 'Ein Neuwagen zum Rubbeln. Dein Bankberater weint.' },
 };
 /** Bilder für die Lose mit Symbolen, vom kleinsten zum größten Gewinn. */
 export const LOS_SYMBOLE = ['zitrone', 'kirsche', 'glocke', 'topas', 'saphir', 'rubin', 'diamant'];
@@ -330,11 +330,11 @@ export const hiloPays = (schritte) => schritte.reduce(([a, b], n) => [a * 13n, b
 
 /* ---------- Vulkan: 6 x 5 Felder, neun oder mehr gleiche irgendwo gewinnen und machen Platz für neue ---------- */
 // Chancen je Feld in Zehnmillionsteln. Sie sind so gewählt, dass samt Nachfallen, Multiplikatoren und Freispielen
-// genau ein Einsatz zurückkommt; werkstatt/vulkan.mjs rechnet das exakt nach.
+// im Schnitt 103,4 % des Einsatzes zurückkommen; werkstatt/vulkan.mjs rechnet das exakt nach.
 export const VULKAN = ['topas', 'smaragd', 'saphir', 'amethyst', 'rubin', 'maske', 'vulkan'];
 export const VULKAN_CHANCE = [1999066, 1850000, 1700000, 1600000, 1400000, 1210000, 240934];
 /** Zehntel des Einsatzes für 9 bis 10, 11 bis 12, ab 13 Stück. */
-export const VULKAN_PLAN = [[1, 3, 10], [2, 4, 20], [3, 6, 30], [4, 10, 50], [6, 20, 100], [20, 80, 500]];
+export const VULKAN_PLAN = [[1, 3, 10], [3, 4, 20], [3, 6, 30], [4, 10, 50], [6, 20, 100], [20, 80, 500]];
 export const VULKAN_STUFEN = [1, 2, 3, 5, 10], VULKAN_FREI = [2, 4, 6, 10, 20];
 export const VULKAN_AB = 9, VULKAN_BONUS = 4, VULKAN_SPINS = 8;
 export const vulkanPlan = (sym, n) => (sym > 5 || n < VULKAN_AB ? 0 : VULKAN_PLAN[sym][n < 11 ? 0 : n < 13 ? 1 : 2]);
@@ -350,11 +350,11 @@ export const ELFER_TORE = 10;
 export const elferPays = (liga, n) => [5n ** BigInt(n), BigInt(5 - ELFER[liga]) ** BigInt(n)];
 
 /* ---------- Nachtangeln: von je 1.000 Würfen, Quote in Zehnteln ---------- */
-// Jede Zeile ergibt zusammen genau 1.000 Einsätze, zum Beispiel Wurm: 450 x 0,8 + 150 x 2 + 45 x 5 + 5 x 23.
+// Jede Zeile zahlt im Schnitt 3 bis 4,5 % mehr als den Einsatz, zum Beispiel Wurm: 450 x 0,9 + 150 x 2 + 45 x 5 + 5 x 23 = 1.045.
 export const KOEDER = {
-  wurm: { n: [350, 450, 150, 45, 5], q: [0, 8, 20, 50, 230] },
-  blinker: { n: [550, 290, 110, 44, 6], q: [0, 8, 24, 60, 400] },
-  dynamit: { n: [800, 100, 70, 25, 5], q: [0, 10, 30, 120, 780] },
+  wurm: { n: [350, 450, 150, 45, 5], q: [0, 9, 20, 50, 230] },
+  blinker: { n: [550, 290, 110, 44, 6], q: [0, 9, 24, 60, 400] },
+  dynamit: { n: [800, 100, 70, 25, 5], q: [0, 10, 35, 120, 780] },
 };
 
 /* ---------- Darts: drei Pfeile, jeder trifft mit Chance 1/p ---------- */
@@ -362,9 +362,9 @@ export const KOEDER = {
 export const DARTS = { zwanzig: { p: 2, q: [0, 5, 11, 32] }, triple: { p: 5, q: [0, 10, 40, 290] }, bull: { p: 10, q: [0, 10, 150, 3520] } };
 
 /* ---------- Mega-Rad: 53 Felder ---------- */
-// Ein Feld mit Quote m gibt es 48 / m Mal. Auf x2 und x3 wird mit doppelter oder dreifacher Quote weitergedreht:
-// V = (48 + 5 V) / 53, also V = 1.
-export const MEGARAD = [2, 'x3', 4, 6, 2, 2, 12, 4, 2, 6, 2, 4, 2, 48, 2, 4, 24, 6, 2, 2, 12, 4, 2, 6, 2, 4, 2, 2, 4, 6, 2, 2, 12, 4, 2, 6, 2, 4, 'x2', 2, 24, 2, 4, 6, 2, 2, 12, 4, 2, 6, 2, 4, 2];
+// Ein Feld mit Quote m gibt es 48 / m Mal. Auf x2 und x5 wird mit doppelter oder fünffacher Quote weitergedreht:
+// V = (48 + 7 V) / 53, also V = 48 / 46: im Schnitt kommen 104,3 % zurück.
+export const MEGARAD = [2, 'x5', 4, 6, 2, 2, 12, 4, 2, 6, 2, 4, 2, 48, 2, 4, 24, 6, 2, 2, 12, 4, 2, 6, 2, 4, 2, 2, 4, 6, 2, 2, 12, 4, 2, 6, 2, 4, 'x2', 2, 24, 2, 4, 6, 2, 2, 12, 4, 2, 6, 2, 4, 2];
 export const MEGA_QUOTEN = [2, 4, 6, 12, 24, 48];
 
 /* ---------- Kisten-Battle und Upgrader ---------- */

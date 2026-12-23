@@ -370,7 +370,7 @@ export function auto(art, farbe = '#2a6bff') {
 }
 
 /* ---------- Mega-Rad und Pfand ---------- */
-export const MEGAFARBE = { 2: ['#1f7dff', '#0b2f8a'], 4: ['#12c46a', '#065a30'], 6: ['#ff8a1e', '#9a3d00'], 12: ['#b04aff', '#48108a'], 24: ['#ff2f5a', '#7d0420'], 48: ['#ffd84a', '#c07a08'], x2: ['#ffffff', '#9aa0b0'], x3: ['#ffffff', '#c8a04a'] };
+export const MEGAFARBE = { 2: ['#1f7dff', '#0b2f8a'], 4: ['#12c46a', '#065a30'], 6: ['#ff8a1e', '#9a3d00'], 12: ['#b04aff', '#48108a'], 24: ['#ff2f5a', '#7d0420'], 48: ['#ffd84a', '#c07a08'], x2: ['#ffffff', '#9aa0b0'], x3: ['#ffffff', '#c8a04a'], x5: ['#ffffff', '#ff8a3a'] };
 export function megarad(felder) {
   const n = felder.length, s = 2048;
   const tex = leinwand(s, s, (c) => {
