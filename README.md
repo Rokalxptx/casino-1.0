@@ -13,7 +13,7 @@ Casino mit Spielgeld für mehrere Spieler: echte Wahrscheinlichkeiten, Hausvorte
 - Blackjack, Video Poker und Texas Hold’em hängen vom Können ab.
 - Crash startet bei 0,5×. Jede fünfte Rakete kommt nicht bis 1,25×, ab da ist jeder Ausstieg genau fair.
 - Beim Pferderennen für alle setzt jeder auf sein Pferd, dann sehen alle dasselbe Rennen. Die Pferde sind 3D-Formen aus `werkstatt/pferd` (`pferd.c` rendert, `farbe.py` färbt).
-- Crash und Kisten-Battle gehen auch zusammen: In der Rakete für alle springt jeder selbst ab, beim Battle öffnen 2 bis 4 Spieler dieselben Kisten und der Sieger bekommt alles.
+- Crash und Kisten-Battle gehen auch zusammen: In der Rakete für alle springt jeder selbst ab, beim Battle öffnen 2 bis 4 Spieler dieselben Kisten. Der Sieger bekommt alle Skins, drei Viertel aller Einsätze und ein Viertel vom Wert der Funde, liegt also immer im Plus.
 - Jeder kann sein Konto unter Profil selbst löschen.
 
 ## Online stellen (Cloudflare, kostenlos)

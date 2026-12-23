@@ -41,10 +41,10 @@ export default function (el, ctx) {
     knopf.hidden = false;
     if (echt && !laeuft) {
       const c = kosten(); knopf.disabled = wartet || !liste.length; knopf.textContent = liste.length ? `Battle für ${geld(c)} öffnen` : 'Wähle eine Kiste';
-      $('.pult .info', el).textContent = `Jeder zahlt gleich viel und öffnet dieselben Kisten. Der Sieger bekommt alles, auch die Skins. Deine Chance: 1 zu ${gegner + 1}.`; return;
+      $('.pult .info', el).textContent = `Jeder zahlt gleich viel und öffnet dieselben Kisten. Der Sieger bekommt mindestens ${geld(Math.floor(kosten() * (gegner + 1) * 0.75))} und alle Skins. Deine Chance: 1 zu ${gegner + 1}.`; return;
     }
     const c = kosten(); knopf.disabled = laeuft || !liste.length; knopf.textContent = liste.length ? `Für ${geld(c)} kämpfen` : 'Wähle eine Kiste';
-    $('.pult .info', el).textContent = laeuft ? 'Läuft. Anfeuern hilft nicht, schadet aber auch nicht.' : `Der Sieger bekommt den Wert aller Funde. Im Schnitt sind das ${geld(c * (gegner + 1))}. Deine Chance: 1 zu ${gegner + 1}.`;
+    $('.pult .info', el).textContent = laeuft ? 'Läuft. Anfeuern hilft nicht, schadet aber auch nicht.' : `Der Sieger bekommt mindestens ${geld(Math.floor(c * (gegner + 1) * 0.75))}, im Schnitt ${geld(c * (gegner + 1))}. Deine Chance: 1 zu ${gegner + 1}.`;
   }
   async function los() {
     laeuft = true; zeige(); runden(); const k = [...liste], r = await ctx.zug('battle', { kisten: k, gegner, verrueckt }, kosten());

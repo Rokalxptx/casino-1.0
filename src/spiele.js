@@ -643,11 +643,14 @@ function megarad(p, d) {
 
 /* ---------- Kisten-Battle ---------- */
 /** Alle öffnen dieselben Kisten. Alle haben dieselbe Chance: Bei Gleichstand entscheidet das Los, damit das so bleibt. */
+/** Der Topf besteht zu drei Vierteln aus allen Einsätzen und zu einem Viertel aus dem Wert aller Funde. So liegt der Sieger immer im Plus, und im Schnitt bleibt es bei null. */
 export function kaempfe(k, n, verrueckt) {
   const zuege = Array.from({ length: n }, () => k.map(() => [ziehKiste(), randInt(10_000) / 10_000]));
   const summen = zuege.map((z) => z.reduce((a, [i], j) => a + O.kistenWert(k[j], i), 0)), ziel = verrueckt ? Math.min(...summen) : Math.max(...summen), vorn = summen.flatMap((s, i) => (s === ziel ? [i] : []));
-  return { zuege, summen, sieger: vorn[randInt(vorn.length)], topf: summen.reduce((a, b) => a + b, 0) };
+  return { zuege, summen, sieger: vorn[randInt(vorn.length)], topf: battleTopf(n * k.reduce((a, x) => a + O.KISTEN[x].preis, 0), summen.reduce((a, b) => a + b, 0)) };
 }
+/** Bruchteile eines Cents entscheidet das Los, damit nichts verloren geht. */
+function battleTopf(einsaetze, funde) { const x = 3 * einsaetze + funde, rest = x % 4; return (x - rest) / 4 + (randInt(4) < rest ? 1 : 0); }
 function battle(p, d) {
   const k = d.kisten;
   muss(Array.isArray(k) && k.length >= 1 && k.length <= O.BATTLE_MAX && k.every((x) => typeof x === 'string' && Object.hasOwn(O.KISTEN, x)), 'Wähle 1 bis 6 Kisten.');
