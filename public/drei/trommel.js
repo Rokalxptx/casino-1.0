@@ -1,6 +1,7 @@
 // Ziehungsmaschine für Keno: Glaskugel, in der ein Gebläse die Kugeln durcheinanderwirbelt.
 import { dauer, ruhig } from '../ui.js';
 import { buehne3d } from './buehne.js';
+import { studio } from './raeume.js';
 
 const N = 34, R = 2, r = 0.33;
 /** Gibt { zieh(n), an(), aus(), ende() } zurück. Ohne WebGL bleibt das Standbild stehen. */
@@ -13,13 +14,13 @@ export function trommel(el, farbe) {
     k.scale.setScalar(r);
     return k;
   };
-  buehne3d(el, { fov: 22, von: [0, 0.9, 16.5], ziel: [0, 0.42, 0], weite: 6.4 }).then((x) => {
+  buehne3d(el, { fov: 22, von: [0, 0.9, 16.5], ziel: [0, 0.2, 0], weite: 6.8 }).then((x) => {
     if (!x) return;
     if (weg) return x.ende();
     b = x;
     const { T, M, szene } = b;
     el.querySelector('img').hidden = true;
-    b.boden(-2.62, 0.6);
+    studio(b, Array.from({ length: 8 }, (_, i) => farbe(i * 10 + 1)), -3.1);
     const glas = (deckung) => new T.MeshPhysicalMaterial({ color: '#cfe4ff', roughness: 0.03, transparent: true, opacity: deckung, clearcoat: 1, envMapIntensity: 2, depthWrite: false });
     const add = (geo, m, px = 0, py = 0, pz = 0) => {
       const k = new T.Mesh(geo, m);
@@ -50,7 +51,7 @@ export function trommel(el, farbe) {
       kugeln.push({ k, v: new T.Vector3(), dx: Math.random() - 0.5, dz: Math.random() - 0.5 });
     }
     for (let i = 0; i < 240; i++) schritt(1 / 60);
-    b.zeichne();
+    b.zeichne(); b.leerlauf();
     if (luft) los();
   });
   /** Ein Zeitschritt: Schwerkraft, Gebläse, Glaswand, Stöße untereinander. */

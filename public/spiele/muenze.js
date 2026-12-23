@@ -6,7 +6,7 @@ export default function (el, ctx) {
   el.append(bau(html`<div class="tisch"><div class="buehne"><ol class="stufen" aria-label="Treffer in Folge">${[2, 4, 8, 16, 32, 64].map((x) => html`<li>${x}×</li>`)}</ol><div class="muenzplatz">${bild('spiel/muenze', 'Münze')}</div><p class="info"></p></div><div class="pult"></div></div>`));
   const e = einsatzFeld(ctx), start = bau(html`<button class="haupt">Einsatz hinlegen</button>`), zuege = bau(html`<div class="zuege drei"><button class="haupt" data-s="kopf">Kopf</button><button class="haupt" data-s="zahl">Zahl</button><button class="leise" data-s=""></button></div>`);
   $('.pult', el).append(e.el, start, zuege);
-  const w = muenzwurf($('.muenzplatz', el));
+  const w = muenzwurf($('.muenzplatz', el), 'schatzkammer');
   function zeige() {
     const r = ctx.ich.muenze;
     e.el.hidden = start.hidden = !!r; zuege.hidden = !r;

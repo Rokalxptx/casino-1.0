@@ -1,6 +1,7 @@
 import { $, $$, bau, bild, chipReihe, html, dauer, geld, komma, ton, warte, zuViel } from '../ui.js';
 import { SICBO, SICBO_N } from '../odds.js';
 import { buehne3d } from '../drei/buehne.js';
+import { teehaus } from '../drei/raeume.js';
 import { wuerfelwurf } from '../drei/wuerfelwurf.js';
 import { kurz } from './roulette.js';
 
@@ -37,9 +38,9 @@ export default function (el, ctx) {
   const ORT = [[-1.75, 0.35, 0.35], [0.15, -0.65, 1.15], [1.95, 0.45, -0.4]];
   buehne3d($('.wurfplatz', el), { fov: 25, von: [0, 8.2, 9], ziel: [0, 0.5, 0.2], weite: 7 }).then((x) => {
     if (!x) return; if (weg) return x.ende();
-    b = x; b.boden(0, 0.7); $('.wurfplatz img', el).hidden = true;
-    w3 = ORT.map(([px, pz, dreh], i) => { const g = b.M.wuerfel('#e01533', '#ffffff'); g.scale.setScalar(0.62); g.position.set(px, 0.62, pz); g.quaternion.setFromAxisAngle(new b.T.Vector3(0, 1, 0), dreh).multiply(b.M.wuerfelLage([5, 6, 3][i])); b.szene.add(g); return g; });
-    b.zeichne();
+    b = x; teehaus(b); $('.wurfplatz img', el).hidden = true;
+    w3 = ORT.map(([px, pz, dreh], i) => { const g = b.M.wuerfel('#f7f3e8', '#c8102e'); g.scale.setScalar(0.62); g.position.set(px, 0.62, pz); g.quaternion.setFromAxisAngle(new b.T.Vector3(0, 1, 0), dreh).multiply(b.M.wuerfelLage([5, 6, 3][i])); b.szene.add(g); return g; });
+    b.zeichne(); b.leerlauf();
   });
   const rolle = (werte) => (b ? wuerfelwurf(b, w3, werte, { orte: ORT.map(([x, z]) => [x, z]), von: (i) => [-8.5 - i * 0.7, 4 + i * 0.7] }) : warte(dauer(900)));
   async function los() {

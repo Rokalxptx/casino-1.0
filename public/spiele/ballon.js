@@ -1,6 +1,7 @@
 import { $, $$, bau, bild, html, dauer, einsatzFeld, geld, komma, merke, ruhig, ton } from '../ui.js';
 import { BALLON } from '../odds.js';
 import { aus, buehne3d, klemme } from '../drei/buehne.js';
+import { rummel } from '../drei/raeume.js';
 import { funken } from '../funken.js';
 
 const ART = { party: ['Partyballon', '#ff2f6d'], fest: ['Festballon', '#ffb01f'], riese: ['Riesenballon', '#8b5cff'] };
@@ -19,9 +20,9 @@ export default function (el, ctx) {
     druck.textContent = r ? x_(N, n) : ''; $('.info', el).textContent = `Der nächste Stoß bringt ${x_(N, n + 1)}. Platzgefahr: ${komma(100 / (N - n)).replace(',00', '')} %.`;
     platz.style.setProperty('--a', ART[a][1]); if (!frei) ziel = n / (N - 1); if (b) for (const k in ballons) ballons[k].visible = !frei && k === a;
   }
-  buehne3d(platz, { fov: 30, von: [0.4, 0.9, 11.5], ziel: [0, 2.35, 0], weite: 5.4 }).then((x) => {
+  buehne3d(platz, { fov: 30, von: [0.4, 0.9, 11.5], ziel: [0, 2.35, 0], weite: 6 }).then((x) => {
     if (!x) return; if (weg) return x.ende(); b = x; const { T, M } = b;
-    b.szene.environmentIntensity = 0.85; b.licht.intensity = 1.9; b.boden(0, 0.6); pumpe = M.pumpe(); pumpe.position.set(-1.75, 0, 0.5); pumpe.rotation.y = 0.32; b.szene.add(pumpe);
+    rummel(b); b.licht.intensity = 1.9; pumpe = M.pumpe(); pumpe.position.set(-1.75, 0, 0.5); pumpe.rotation.y = 0.32; b.szene.add(pumpe);
     for (const k in ART) { const o = (ballons[k] = M.ballon(ART[k][1])); o.position.set(0.75, 0.95, 0); b.szene.add(o); }
     const st = M.verschmelze(new T.Group().add(M.rundbox(1.1, 0.12, 1.1, 0.05, M.stahl(0.35), 3), new T.Mesh(new T.CylinderGeometry(0.06, 0.09, 0.85, 24).translate(0, 0.42, 0), M.chrom()))); st.position.set(0.75, 0.06, 0); b.szene.add(st);
     schlauch = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[-1.65, 0.3, 0.75], [-1.1, 0.09, 1.25], [-0.2, 0.07, 1.15], [0.5, 0.12, 0.75], [0.75, 0.45, 0.22], [0.75, 0.85, 0]].map((p) => new T.Vector3(...p))), 90, 0.05, 12), M.lack('#22242e', 0.35)); schlauch.castShadow = true; b.szene.add(schlauch);

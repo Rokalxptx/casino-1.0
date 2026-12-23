@@ -1,5 +1,5 @@
 // 3D-Bühne für ein Spiel. Lädt three.js erst, wenn sie wirklich gebraucht wird.
-import { lauf } from '../ui.js';
+import { lauf, ruhig } from '../ui.js';
 
 let teile;
 const lade = () => (teile ||= Promise.all([import('./three.js'), import('./modelle.js'), document.fonts.load('700 40px Geist')]));
@@ -24,17 +24,25 @@ export async function buehne3d(el, o) {
   licht.position.set(3.5, 11, 5); licht.castShadow = true; licht.shadow.mapSize.set(1024, 1024); licht.shadow.radius = 5; licht.shadow.bias = -0.0006; licht.shadow.normalBias = 0.03;
   Object.assign(licht.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7 });
   szene.add(licht);
-  const b = { T, M, szene, kamera, r, licht, ziel: new T.Vector3(...(o.ziel ?? [0, 0, 0])), von: new T.Vector3(...o.von), nah: 1 };
+  const b = { T, M, szene, kamera, r, licht, ziel: new T.Vector3(...(o.ziel ?? [0, 0, 0])), von: new T.Vector3(...o.von), nah: 1, takt: [], lebt: false };
   let stopp = null, tot = false;
   b.zeichne = () => {
     if (tot || !cv.width) return;
     // Auf schmalen Bildschirmen weiter weg, damit nichts abgeschnitten wird.
     const breit = 2 * Math.tan((kamera.fov * Math.PI) / 360) * b.von.length() * kamera.aspect;
+    if (b.takt.length) { const t = ruhig() ? 1 : performance.now() / 1000; for (const f of b.takt) f(t); }
+    // Rückt die Kamera weg, rückt der Nebel mit.
+    if (szene.fog) { const n = (szene.fog.basis ??= [szene.fog.near, szene.fog.far]), d = b.von.length() * (Math.max(1, (o.weite ?? 0) / breit) - 1); szene.fog.near = n[0] + d; szene.fog.far = n[1] + d; }
     kamera.position.copy(b.ziel).addScaledVector(b.von, Math.max(1, (o.weite ?? 0) / breit) * b.nah); kamera.lookAt(b.ziel);
     r.render(szene, kamera);
   };
   /** Lässt f(sekunden, dt) laufen und zeichnet jedes Bild; das Versprechen ist erfüllt, wenn f false liefert. */
-  b.spiele = (f) => new Promise((fertig) => { stopp?.(); stopp = lauf((t, dt) => { if (tot) { fertig(); return false; } const weiter = f(t, dt); b.zeichne(); if (weiter === false) { stopp = null; fertig(); return false; } return true; }); });
+  /** Hält die Kulisse zwischen den Runden in Bewegung: halbe Bildrate, nur wenn sichtbar, und gar nicht auf Geräten, die nicht nachkommen. */
+  let leer = false, sicht = true, lahm = 0;
+  const auge = new IntersectionObserver(([x]) => { sicht = x.isIntersecting; }); auge.observe(el);
+  const pause = () => { if (!leer || tot || stopp || ruhig() || lahm > 12) { b.lebt = false; return; } b.lebt = true; let n = 0, vor = 0; const halt = lauf(() => { const t = performance.now(); if (n++ % 2 || !sicht) { vor = 0; return true; } if (vor) lahm = t - vor > 90 ? lahm + 1 : Math.max(0, lahm - 1); vor = t; b.zeichne(); if (lahm > 12) { b.lebt = false; stopp = null; return false; } return true; }); stopp = halt; };
+  b.leerlauf = () => { leer = true; pause(); };
+  b.spiele = (f) => new Promise((fertig) => { stopp?.(); stopp = lauf((t, dt) => { if (tot) { fertig(); return false; } const weiter = f(t, dt); b.zeichne(); if (weiter === false) { stopp = null; fertig(); queueMicrotask(pause); return false; } return true; }); });
   b.boden = (y, deckung = 0.55) => { const m = new T.Mesh(new T.PlaneGeometry(60, 60), new T.ShadowMaterial({ opacity: deckung })); m.rotation.x = -Math.PI / 2; m.position.y = y; m.receiveShadow = true; szene.add(m); return m; };
   const ro = new ResizeObserver(() => {
     const w = el.clientWidth, h = el.clientHeight;
@@ -42,7 +50,7 @@ export async function buehne3d(el, o) {
     r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.setSize(w, h, false); kamera.aspect = w / h; kamera.updateProjectionMatrix(); b.zeichne();
   });
   ro.observe(el);
-  b.ende = () => { tot = true; stopp?.(); ro.disconnect(); szene.traverse((x) => { x.geometry?.dispose(); [x.material].flat().forEach((m) => { m?.map?.dispose(); m?.dispose?.(); }); }); r.dispose(); r.forceContextLoss(); cv.remove(); };
+  b.ende = () => { tot = true; stopp?.(); ro.disconnect(); auge.disconnect(); szene.traverse((x) => { x.geometry?.dispose(); [x.material].flat().forEach((m) => { m?.map?.dispose(); m?.dispose?.(); }); }); r.dispose(); r.forceContextLoss(); cv.remove(); };
   return b;
 }
 export const aus = (x) => 1 - (1 - x) ** 3;

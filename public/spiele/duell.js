@@ -10,7 +10,7 @@ export default function (el, ctx) {
   const e = einsatzFeld(ctx), wen = bau(html`<label>Gegner<select></select></label>`), start = bau(html`<button class="haupt">Duell anbieten</button>`);
   const haus = bau(html`<button class="haupt">Gegen das Haus spielen</button>`), weg = bau(html`<button class="leise">Zurückziehen</button>`);
   $('.neu', el).append(e.el, wen, start, haus, weg);
-  const w = muenzwurf($('.muenzplatz', el));
+  const w = muenzwurf($('.muenzplatz', el), 'arena');
   const ecke = (wo, name) => { const x = $('.ecke.' + wo, el); $('.avatar', x).outerHTML = name ? avatar({ name, bild: name === ctx.ich.name ? ctx.ich.bild : wer.find((p) => p.name === name)?.bild }) : '<span class="avatar">?</span>'; $('b', x).textContent = name || 'Wer will?'; };
   ctx.spieler().then((l) => {
     wer = l;
