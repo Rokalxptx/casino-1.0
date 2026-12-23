@@ -569,3 +569,58 @@ export function brocken(saat = 1) {
   for (let i = 0; i < a.count; i++) { let [x, y, z] = [a.getX(i), a.getY(i), a.getZ(i)]; const e = 5, m = (Math.abs(x) ** e + Math.abs(y) ** e + Math.abs(z) ** e) ** (-1 / e), riss = Math.max(0, 1 - Math.abs(Math.sin(x * 4.1 + saat * 3 + y * 1.3) + Math.cos(y * 4.7 - saat + x * 1.9)) * 4), k = m * (1 + n(x, y, z) * 0.05); a.setXYZ(i, x * k, y * k, z * k * 0.5 - riss * 0.1 + Math.sin(x * 9 + saat) * Math.sin(y * 8) * 0.045); }
   g.computeVertexNormals(); return mesh(g, mat('#5d4a42', 0.8, 0, { flatShading: true }));
 }
+
+/** Backsteinmuster zum Kacheln. */
+export function ziegel() {
+  const t = leinwand(1024, 1024, (c) => { c.fillStyle = '#1b0e0a'; c.fillRect(0, 0, 1024, 1024); for (let y = 0; y < 16; y++) for (let x = -1; x < 9; x++) { const h = Math.random(); c.fillStyle = `hsl(${8 + h * 10} ${38 + h * 14}% ${15 + Math.random() * 9}%)`; c.beginPath(); c.roundRect(x * 128 + (y % 2) * 64 + 4, y * 64 + 4, 120, 56, 7); c.fill(); for (let i = 0; i < 22; i++) { c.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '255,200,170'},.07)`; c.fillRect(x * 128 + (y % 2) * 64 + 8 + Math.random() * 100, y * 64 + 8 + Math.random() * 44, 4 + Math.random() * 12, 3); } } });
+  t.wrapS = t.wrapT = T.RepeatWrapping; return t;
+}
+/** Umgedrehter Metallbecher für das Hütchenspiel. Steht mit der Öffnung auf y = 0. */
+export function becher() {
+  const m = mat('#c9772e', 0.2, 1, { side: T.DoubleSide, clearcoat: 0.6 }), g = gruppe(lathe([[0.78, 0], [0.8, 0.05], [0.74, 0.1], [0.72, 0.4], [0.6, 1.35], [0.55, 1.6], [0.47, 1.7], [0, 1.72]], m, 80));
+  for (const [y, r] of [[0.05, 0.79], [0.42, 0.725], [0.52, 0.712], [1.36, 0.605]]) g.add(mesh(new T.TorusGeometry(r, 0.026, 12, 80).rotateX(Math.PI / 2), gold(0.15), 0, y, 0));
+  g.add(mesh(new T.CylinderGeometry(0.2, 0.24, 0.06, 40), gold(0.15), 0, 1.74, 0)); return g;
+}
+/** Seitengasse bei Nacht: Mauer, Neonpfeil, Steckbrief und ein Klapptisch mit Teppich. */
+export function gasse() {
+  const g = new T.Group(), z = ziegel(); z.repeat.set(4, 1.8);
+  g.add(mesh(new T.PlaneGeometry(30, 13), mat('#fff', 0.92, 0, { map: z, bumpMap: z, bumpScale: 4, envMapIntensity: 0.35 }), 0, 3.4, -3.4));
+  const tuch = leinwand(1024, 640, (c) => {
+    c.fillStyle = '#5a0f1c'; c.fillRect(0, 0, 1024, 640); for (let i = 0; i < 22000; i++) { c.fillStyle = Math.random() < 0.5 ? 'rgba(0,0,0,.16)' : 'rgba(255,190,160,.07)'; c.fillRect(Math.random() * 1024, Math.random() * 640, 5, 2); }
+    c.strokeStyle = '#d9a441'; c.lineWidth = 9; c.strokeRect(34, 34, 956, 572); c.lineWidth = 3; c.strokeRect(54, 54, 916, 532); c.fillStyle = '#d9a441'; for (let x = 90; x < 960; x += 47) for (const y of [84, 556]) { c.save(); c.translate(x, y); c.rotate(0.785); c.fillRect(-9, -9, 18, 18); c.restore(); }
+    c.save(); c.translate(512, 320); c.strokeStyle = 'rgba(217,164,65,.6)'; c.lineWidth = 5; for (let i = 0; i < 12; i++) { c.rotate(TAU / 12); c.beginPath(); c.ellipse(0, 92, 32, 92, 0, 0, TAU); c.stroke(); } c.restore();
+  });
+  const holz = lack('#4a2a16', 0.5), t = rundbox(9.6, 5.2, 0.3, 0.12, holz, 3); t.rotation.x = -Math.PI / 2; t.position.set(0, -0.17, 0.2); g.add(t);
+  const d = mesh(new T.PlaneGeometry(9, 4.6), mat('#fff', 0.95, 0, { map: tuch, envMapIntensity: 0.3 }), 0, -0.012, 0.2); d.rotation.x = -Math.PI / 2; g.add(d);
+  for (let i = 0; i < 24; i++) for (const s of [-1, 1]) { const f = mesh(new T.CylinderGeometry(0.018, 0.03, 0.42, 6), mat('#d9a441', 0.8), s * 4.72, -0.02, -1.95 + i * 0.187); f.rotation.z = s * 1.5; g.add(f); }
+  const plakat = leinwand(512, 700, (c) => { c.fillStyle = '#dcc79a'; c.fillRect(0, 0, 512, 700); for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(90,50,10,${Math.random() * 0.08})`; c.beginPath(); c.arc(Math.random() * 512, Math.random() * 700, Math.random() * 26, 0, TAU); c.fill(); } c.fillStyle = '#2a1608'; c.textAlign = 'center'; c.font = '700 84px Geist'; c.fillText('GESUCHT', 256, 110); c.fillRect(90, 150, 332, 320); c.fillStyle = '#dcc79a'; c.beginPath(); c.arc(256, 290, 74, 0, TAU); c.fill(); c.beginPath(); c.ellipse(256, 470, 130, 110, 0, Math.PI, 0); c.fill(); c.fillStyle = '#2a1608'; c.fillRect(150, 214, 212, 16); c.fillRect(196, 160, 120, 60); c.fillRect(196, 276, 120, 14); c.font = '600 38px Geist'; c.fillText('Der Mann mit', 256, 540); c.fillText('den drei Bechern', 256, 584); c.font = '700 46px Geist'; c.fillText('Belohnung: 3×', 256, 654); });
+  const pl = mesh(new T.PlaneGeometry(1.6, 2.19), mat('#fff', 0.9, 0, { map: plakat, envMapIntensity: 0.4 }), 3.5, 3.5, -3.36); pl.rotation.z = -0.05; g.add(pl);
+  const neon = (f, pts) => { const k = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(([x, y]) => new T.Vector3(x, y, -3.1)), false, 'catmullrom', 0.1), 60, 0.055, 10), new T.MeshBasicMaterial({ color: f })); g.add(k); };
+  neon('#ff4a78', [[-5, 4.6], [-3.4, 4.6], [-2.9, 4.1], [-2.9, 3.1]]); neon('#ff4a78', [[-3.3, 3.55], [-2.9, 3.05], [-2.5, 3.55]]); neon('#ffd24a', [[-5, 4.25], [-3.6, 4.25], [-3.3, 3.95]]);
+  return g;
+}
+/** Bowling-Pin, Ursprung in der Mitte. */
+export function kegel() {
+  const w = lack('#f7f5ee', 0.18), h = [[0, 0], [0.09, 0], [0.105, 0.03], [0.15, 0.16], [0.185, 0.33], [0.175, 0.46], [0.13, 0.6], [0.092, 0.69], [0.088, 0.74], [0.105, 0.82], [0.1, 0.89], [0.066, 0.945], [0, 0.96]], g = new T.Group();
+  const p = new T.SplineCurve(h.map(([x, y]) => new T.Vector2(x, y - 0.48))).getPoints(60).map((v) => [Math.max(0, v.x), v.y]); g.add(lathe(p, w, 40));
+  for (const y of [0.2, 0.245]) g.add(mesh(new T.CylinderGeometry(0.0985 + (0.245 - y) * 0.12, 0.103 + (0.245 - y) * 0.14, 0.022, 40, 1, true), lack('#d3122b', 0.2), 0, y, 0)); return g;
+}
+export function bowlingkugel(farbe = '#7a1fe0', r = 0.29) {
+  const F = new T.Color(farbe), t = leinwand(1024, 512, (c) => { c.fillStyle = farbe; c.fillRect(0, 0, 1024, 512); for (let i = 0; i < 260; i++) { const k = F.clone().offsetHSL((Math.random() - 0.5) * 0.14, 0, (Math.random() - 0.5) * 0.4); c.strokeStyle = `#${k.getHexString()}`; c.globalAlpha = 0.35; c.lineWidth = 3 + Math.random() * 26; let x = Math.random() * 1024, y = Math.random() * 512; c.beginPath(); c.moveTo(x, y); for (let j = 0; j < 4; j++) { x += (Math.random() - 0.5) * 240; y += (Math.random() - 0.5) * 110; c.quadraticCurveTo(x + 40, y - 30, x, y); } c.stroke(); } });
+  const g = gruppe(mesh(new T.SphereGeometry(r, 56, 40), lack('#fff', 0.06, { map: t, envMapIntensity: 1.4 }))); for (const [a, b] of [[-0.2, 0.34], [0.2, 0.34], [0, -0.02]]) { const l = mesh(new T.CylinderGeometry(r * 0.13, r * 0.13, 0.02, 20), mat('#050507', 0.9)), v = new T.Vector3(a, 1, b).normalize(); l.position.copy(v).multiplyScalar(r * 0.985); l.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v); g.add(l); } return g;
+}
+/** Bowlingbahn bei Schwarzlicht: Parkett, Rinnen, Leuchtstreifen und Pinhaus. */
+export function bowlingbahn() {
+  const g = new T.Group(), par = leinwand(1024, 2048, (c) => { for (let i = 0; i < 26; i++) { const x = (i * 1024) / 26; for (let y = -Math.random() * 400; y < 2048; y += 380 + Math.random() * 200) { c.fillStyle = `hsl(${27 + Math.random() * 7} ${52 + Math.random() * 12}% ${43 + Math.random() * 12}%)`; c.fillRect(x, y, 40, 620); for (let k = 0; k < 16; k++) { c.fillStyle = 'rgba(70,30,5,.09)'; c.fillRect(x + Math.random() * 38, y, 1 + Math.random() * 2, 600); } } c.fillStyle = 'rgba(40,15,0,.5)'; c.fillRect(x, 0, 1.5, 2048); } c.fillStyle = 'rgba(30,12,4,.8)'; for (let i = -3; i <= 3; i++) { const x = 512 + i * 118, y = 1130 + Math.abs(i) * 42; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 17, y + 66); c.lineTo(x - 17, y + 66); c.fill(); } });
+  const bahn = (x, kraft) => { const p = mesh(new T.PlaneGeometry(2.62, 21), mat('#fff', 0.16, 0, { map: par, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: kraft })); p.rotation.x = -Math.PI / 2; p.position.set(x, 0, -4.6); g.add(p); for (const s of [-1, 1]) { const r = mesh(new T.CylinderGeometry(0.24, 0.24, 21, 24, 1, true, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), mat('#1a1a22', 0.35, 0.3, { side: T.DoubleSide }), x + s * 1.55, 0.02, -4.6); g.add(r); } };
+  bahn(0, 1); bahn(-4.1, 0.6); bahn(4.1, 0.6);
+  const leucht = (f, w, h, d, x, y, z) => { const k = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshBasicMaterial({ color: f })); k.position.set(x, y, z); g.add(k); };
+  for (const s of [-1, 1]) { const st = rundbox(0.42, 0.22, 21, 0.08, lack('#101018', 0.25), 3); st.position.set(s * 2.05, 0.05, -4.6); g.add(st); leucht(s < 0 ? '#ff2f9a' : '#2fb4ff', 0.05, 0.04, 21, s * 2.05, 0.18, -4.6); const l = new T.PointLight(s < 0 ? '#ff2f9a' : '#2fb4ff', 22, 11, 1.7); l.position.set(s * 2.3, 0.7, -8); g.add(l); const l2 = new T.PointLight(s < 0 ? '#ff2f9a' : '#2fb4ff', 12, 9, 1.7); l2.position.set(s * 2.3, 0.7, -1); g.add(l2); }
+  // Pinhaus mit beleuchtetem Schild
+  const wand = mesh(new T.PlaneGeometry(16, 6), mat('#07070c', 0.9), 0, 2, -15.3); g.add(wand); for (const x of [-6.15, -2.05, 2.05, 6.15]) { const w = rundbox(0.42, 2.6, 4, 0.05, lack('#0c0c14', 0.3), 2); w.position.set(x, 1.1, -13); g.add(w); }
+  const schild = leinwand(2048, 420, (c) => { const v = c.createLinearGradient(0, 0, 2048, 0); v.addColorStop(0, '#30063a'); v.addColorStop(0.5, '#12083a'); v.addColorStop(1, '#04203f'); c.fillStyle = v; c.fillRect(0, 0, 2048, 420); for (let i = 0; i < 90; i++) { c.fillStyle = `hsla(${280 + Math.random() * 80} 95% 65% / ${Math.random() * 0.5})`; c.beginPath(); c.arc(Math.random() * 2048, Math.random() * 420, Math.random() * 5 + 1, 0, TAU); c.fill(); } c.font = '700 210px Geist'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = '#ff2f9a'; c.shadowBlur = 60; c.fillStyle = '#ffd6ef'; c.fillText('ZERO BOWL', 1024, 220); c.fillText('ZERO BOWL', 1024, 220); });
+  const sch = new T.Mesh(new T.PlaneGeometry(12.6, 2.1), new T.MeshBasicMaterial({ map: schild })); sch.position.set(0, 3.2, -10.3); g.add(sch); leucht('#ff2f9a', 12.6, 0.05, 0.05, 0, 2.14, -10.28); leucht('#2fb4ff', 12.6, 0.05, 0.05, 0, 4.26, -10.28);
+  const spot = new T.PointLight('#fff4e0', 34, 9, 1.6); spot.position.set(0, 2.1, -9.6); g.add(spot);
+  for (const x of [-4.1, 4.1]) for (const [a, b] of [[0, 0], [-0.38, -0.66], [0.38, -0.66], [-0.76, -1.32], [0, -1.32], [0.76, -1.32], [-1.14, -1.97], [-0.38, -1.97], [0.38, -1.97], [1.14, -1.97]]) { const k = kegel(); k.position.set(x + a, 0.48, -11 + b); g.add(k); }
+  return g;
+}

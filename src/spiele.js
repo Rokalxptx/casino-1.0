@@ -654,6 +654,22 @@ function angeln(p, d, now) {
 }
 
 /* ---------- Darts ---------- */
+function huetchen(p, d) {
+  muss(O.HUETCHEN.includes(d.n) && Number.isInteger(d.wahl) && d.wahl >= 0 && d.wahl < d.n, 'Tipp auf einen Becher.');
+  einsatz(p, d.einsatz);
+  const ort = randInt(d.n), ok = ort === d.wahl;
+  return { n: d.n, wahl: d.wahl, ort, ok, ...ende(p, 'huetchen', d.einsatz, ok ? d.einsatz * d.n : 0) };
+}
+function bowling(p, d) {
+  muss(typeof d.stil === 'string' && Object.hasOwn(O.BOWLING, d.stil), 'Wie willst du werfen?');
+  einsatz(p, d.einsatz);
+  const { n, q } = O.BOWLING[d.stil];
+  let x = randInt(1000), art = 0;
+  while (x >= n[art]) x -= n[art++];
+  // Wie sich die Pins auf zwei Kugeln verteilen, ist nur Anzeige. Bezahlt wird nach art.
+  const alle = [10, 10, 9, 8][art] ?? randInt(8), erste = art === 0 ? 10 : art === 4 ? randInt(alle + 1) : alle - randInt(art === 1 ? 5 : 4) - (art === 1 ? 1 : 0);
+  return { stil: d.stil, art, wurf: art ? [erste, alle - erste] : [10], ...ende(p, 'bowling', d.einsatz, anteil(d.einsatz, q[art], 10)) };
+}
 function darts(p, d) {
   muss(typeof d.ziel === 'string' && Object.hasOwn(O.DARTS, d.ziel), 'Worauf willst du werfen?');
   einsatz(p, d.einsatz);
@@ -738,7 +754,7 @@ export const AKTIONEN = {
   sicbo, keno,
   'turm.start': turmStart, 'turm.auf': turmAuf, 'turm.cash': turmCash,
   'hilo.start': hiloStart, 'hilo.tipp': hiloTipp, 'hilo.cash': hiloCash,
-  craps, 'craps.weg': crapsWeg, bild, vulkan, megarad, battle, upgrade, angeln, darts, pfand,
+  craps, 'craps.weg': crapsWeg, bild, vulkan, megarad, battle, upgrade, angeln, darts, huetchen, bowling, pfand,
   'huhn.start': huhnStart, 'huhn.lauf': huhnLauf, 'huhn.cash': huhnCash,
   'elfer.start': elferStart, 'elfer.schuss': elferSchuss, 'elfer.cash': elferCash,
   aufgabe, geschenk, rad,

@@ -368,3 +368,12 @@ export const CRAPS = {
 for (const [n, w] of [[4, 3], [5, 4], [6, 5], [8, 5], [9, 4], [10, 3]]) CRAPS['p' + n] = { zahlt: [w + 6, w], wie: (_, a, b) => (a + b === n ? 1 : a + b === 7 ? 0 : null) };
 for (const [n, w] of [[4, 9], [6, 11], [8, 11], [10, 9]]) CRAPS['h' + n] = { zahlt: [w, 1], wie: (_, a, b) => (a + b === n ? (a === b ? 1 : 0) : a + b === 7 ? 0 : null) };
 export const CRAPSPUNKT = [4, 5, 6, 8, 9, 10];
+
+/* ---------- Hütchenspiel und Bowling ---------- */
+export const HUETCHEN = [3, 4, 5];
+/** n: Anteile von 1.000 Runden, q: Quote in Zehnteln, für Strike, Spare, 9 Pins, 8 Pins und weniger. */
+export const BOWLING = {
+  ruhig: { n: [200, 250, 250, 100, 200], q: [20, 14, 8, 5, 0] },
+  kurve: { n: [120, 180, 160, 140, 400], q: [40, 20, 10, 0, 0] },
+  blind: { n: [40, 50, 110, 200, 600], q: [200, 40, 0, 0, 0] },
+};
