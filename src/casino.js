@@ -9,6 +9,8 @@ import { STICHEL } from '../public/sprueche.js';
 import { MAX_BAL, MAX_BET, kistenWert } from '../public/odds.js';
 import { randGross, randInt } from './rng.js';
 import { AKTIONEN, Fehler, bjDarf, crashEnde, crashPruefen, einsatz, ende, hiloSicht, imSpiel, rouletteEnde, rouletteSumme } from './spiele.js';
+import { Arena } from './arena.js';
+import { START_WERTUNG } from '../public/liga.js';
 import { mitternacht, montag, plusTage, tag } from './zeit.js';
 
 export { Fehler, crashEnde };
@@ -34,6 +36,7 @@ export class Casino {
     this.runden = [];
     /** Roulettetisch für alle: laufende Nummer, Annahmeschluss, Ende des letzten Laufs, letzte Zahlen. */
     this.tisch = store.get('tisch') || { nr: 1, ende: null, frei: 0, kugeln: [] };
+    this.arena = new Arena(this);
   }
 
   /** Alle, die in Ranglisten zählen. Das Admin-Konto steht daneben. */
@@ -96,6 +99,7 @@ export class Casino {
   /** Löscht ein Konto samt allen Spuren in Ranglisten und Flurfunk. */
   entferne(id) {
     const name = this.players.get(id)?.name;
+    this.arena.entferne(id);
     this.players.delete(id);
     this.store.remove(id);
     if (this.topfTeile().length < 2) this.setzeTopfEnde(null);
@@ -127,6 +131,7 @@ export class Casino {
     if (this.heute >= heute) return;
     // Laufende Crash-Runden, die vor Mitternacht endeten, zählen noch zum alten Tag.
     for (const p of this.players.values()) { const r = crashPruefen(p, now); if (r) { this.merke(p, r, now); this.store.save(p); } }
+    this.arena.pruefe(now); this.arena.abrechnen(now);
     const stand = this.leute().map((p) => ({ id: p.id, name: p.name, v: vermoegen(p) })).sort((a, b) => b.v - a.v);
     const tage = this.store.get('tage') || [];
     const wochen = this.store.get('wochen') || [];
@@ -148,14 +153,14 @@ export class Casino {
 
   /** Führt eine Aktion aus und gibt { result, laut } zurück; laut = Meldung für alle. */
   spiele(p, aktion, daten, now) {
-    const zuZweit = { 'duell.an': 'duellAn', stichel: 'stichle', 'topf.rein': 'topfRein', 'topf.raus': 'topfRaus', 'topf.haus': 'topfHaus', 'tisch.setz': 'tischSetz', 'tisch.bereit': 'tischBereit' }[aktion];
+    const zuZweit = { 'duell.an': 'duellAn', stichel: 'stichle', 'topf.rein': 'topfRein', 'topf.raus': 'topfRaus', 'topf.haus': 'topfHaus', 'tisch.setz': 'tischSetz', 'tisch.bereit': 'tischBereit', 'turnier.rein': 'arenaZug', 'kampf.neu': 'arenaZug', 'kampf.an': 'arenaZug', 'kampf.weg': 'arenaZug', 'kampf.gelesen': 'arenaZug' }[aktion];
     if (!zuZweit && !Object.hasOwn(AKTIONEN, aktion)) throw new Fehler('Dieses Spiel gibt es nicht.');
     this.wechsel(now);
     this.pruefe(now);
     const alt = this.crashNachholen(p, now);
     // Kam der Ausstieg zu spät, ist das Ergebnis der gerade beendeten Runde die Antwort.
     if (alt && aktion === 'crash.cash') return { result: alt, laut: true };
-    if (zuZweit) return this[zuZweit](p, daten || {}, now);
+    if (zuZweit) return this[zuZweit](p, daten || {}, now, aktion);
     // Auf einer Kopie arbeiten: Bricht die Aktion ab, bleibt der Spieler unverändert.
     const kopie = structuredClone(p);
     const result = AKTIONEN[aktion](kopie, daten || {}, now, this.heute);
@@ -165,6 +170,12 @@ export class Casino {
     return { result, laut: this.melden(p, result, now) || aktion.startsWith('duell.') };
   }
 
+  /** Turnier und Herausforderungen. Das Admin-Konto bleibt außen vor. */
+  arenaZug(p, d, now, aktion) {
+    if (aktion === 'kampf.gelesen') { p.kpost = []; this.store.save(p); return { result: {}, laut: false }; }
+    if (p.admin) throw new Fehler('Der Admin tritt nicht an. Das wäre ja auch unfair.');
+    return this.arena[aktion.split('.')[1]](p, d, now);
+  }
   /** Nimmt das offene Duell eines anderen an. Geprüft wird alles, bevor sich ein Konto ändert. */
   duellAn(p, d, now) {
     const q = this.players.get(String(d.wer));
@@ -176,6 +187,7 @@ export class Casino {
     q.duell = null;
     const kopf = randInt(2) === 0, basis = { kopf: q.name, seite: kopf ? 'kopf' : 'zahl' };
     const von = { ...basis, gegner: p.name, ...ende(q, 'duell', bet, kopf ? bet * 2 : 0) }, result = { ...basis, gegner: q.name, ...ende(p, 'duell', bet, kopf ? 0 : bet * 2) };
+    this.arena.bilanz(...(kopf ? [q, p] : [p, q]));
     for (const [x, r] of [[q, von], [p, result]]) { this.merke(x, r, now); this.store.save(x); }
     const [s, v] = kopf ? [q, p] : [p, q];
     this.melde({ t: now, name: s.name, gegen: v.name, art: 'duell', spiel: 'duell', cent: bet });
@@ -290,9 +302,10 @@ export class Casino {
   pruefe(now) {
     this.topfPruefen(now);
     if (this.tisch.ende && now >= this.tisch.ende) this.tischZiehen(now);
+    this.arena.pruefe(now);
   }
   /** Wann der Wecker das nächste Mal klingeln muss, oder null. */
-  naechste() { return Math.min(this.topfEnde || Infinity, this.tisch.ende || Infinity); }
+  naechste() { return Math.min(this.topfEnde || Infinity, this.tisch.ende || Infinity, this.arena.naechste()); }
 
   /** Zieht den Topf, sobald die Zeit um ist. */
   topfPruefen(now) {
@@ -310,7 +323,7 @@ export class Casino {
   /** Verlauf für das Profil: Vermögen nach jeder Runde und die letzten Ergebnisse. */
   merke(p, r, now) {
     if (!r.fertig && r.plus == null) return;
-    if (r.fertig) zaehle(p, r, this.heute);
+    if (r.fertig) { zaehle(p, r, this.heute); this.arena.zaehle(p, r, now); this.arena.pruefeSpitze(p, (q) => vermoegen(q) - q.wocheStart, now); }
     p.kurve = [...(p.kurve || []), vermoegen(p)].slice(-60);
     for (const [kiste, ding, z] of r.skins || []) {
       const k = `${kiste}-${ding}`, s = ((p.skins ||= {})[k] ||= { n: 0, z: 1, t: now });
@@ -351,7 +364,7 @@ export class Casino {
       rad: { rest: SPINS_PER_DAY - (p.radTag === this.heute ? p.radN : 0), naechste: mitternacht(plusTage(this.heute, 1)), summe: p.radSumme || 0 },
       stats: p.stats, best: p.best, kurve: p.kurve || [], letzte: p.letzte || [],
       skins: p.skins || {}, fische: p.fische || {}, erfolge: p.erfolge || {}, top: p.top || [], design: gueltig(p.design), kugel: p.kugel || [], crashs: p.crashs || [],
-      duelle: this.duelle(p.id), topf: this.topfSicht(now), tisch: this.tischSicht(now), stiche: p.stiche || [], ruhe: !!p.ruhe, lieb: p.lieb || [],
+      duelle: this.duelle(p.id), topf: this.topfSicht(now), tisch: this.tischSicht(now), arena: this.arena.sicht(p.id), kpost: p.kpost || [], stiche: p.stiche || [], ruhe: !!p.ruhe, lieb: p.lieb || [],
       mines: p.mines && { bet: p.mines.bet, minen: p.mines.lage.length, offen: p.mines.offen },
       crash: p.crash && { bet: p.crash.bet, auto: p.crash.auto, seit: now - p.crash.t0 },
       bus: p.bus && { bet: p.bus.bet, k: p.bus.k, mult: p.bus.num / p.bus.den },
@@ -370,12 +383,12 @@ export class Casino {
     return s?.plus > 0 && w.montag === plusTage(montag(this.heute), -7) ? s.id : null;
   }
   /** Vitrine eines Spielers für die anderen: nur Zahlen, mit denen man angeben oder aufziehen kann. */
-  vitrine(id) {
+  vitrine(id, ich) {
     const p = this.players.get(id); if (!p) return null;
     const l = Object.entries(p.stats).map(([s, x]) => ({ s, n: x.n, d: x.aus - x.ein })), max = (f) => l.reduce((a, b) => (!a || f(b) > f(a) ? b : a), null);
     const wert = (k) => { const i = k.lastIndexOf('-'); return kistenWert(k.slice(0, i), +k.slice(i + 1)); }, skins = Object.keys(p.skins || {}), tief = max((x) => -x.d);
     return {
-      runden: l.reduce((a, x) => a + x.n, 0), oft: max((x) => x.n), tief: tief?.d < 0 ? tief : null, top: p.top?.[0] || null, erfolge: Object.keys(p.erfolge || {}).length,
+      runden: l.reduce((a, x) => a + x.n, 0), oft: max((x) => x.n), tief: tief?.d < 0 ? tief : null, top: p.top?.[0] || null, erfolge: Object.keys(p.erfolge || {}).length, w: p.w ?? START_WERTUNG, siege: p.kampfSiege || 0, pokale: p.pokale || 0, bilanz: ich?.bilanz?.[id] || null,
       skins: skins.length, vorn: skins.sort((a, b) => wert(b) - wert(a)).slice(0, 4),
     };
   }
@@ -388,7 +401,8 @@ export class Casino {
       wochenende: mitternacht(plusTage(montag(this.heute), 7)),
       jetzt: alle.map((p) => ({ id: p.id, name: p.name, bild: p.bild, v: vermoegen(p), chef: !!p.chef, stufe: stufe(p) })).sort((a, b) => b.v - a.v),
       woche: alle.map((p) => ({ id: p.id, name: p.name, v: vermoegen(p) - p.wocheStart, stufe: stufe(p) })).sort((a, b) => b.v - a.v),
-      tage: this.store.get('tage') || [], wochen: this.store.get('wochen') || [], feed: this.feed, koenig: this.koenig(),
+      tage: this.store.get('tage') || [], wochen: this.store.get('wochen') || [], feed: this.feed, koenig: this.koenig(), turniere: this.store.get('turniere') || [],
+      liga: alle.map((p) => ({ id: p.id, name: p.name, bild: p.bild, w: p.w ?? START_WERTUNG, siege: p.kampfSiege || 0, pokale: p.pokale || 0 })).sort((a, b) => b.w - a.w || b.siege - a.siege),
     };
   }
 }

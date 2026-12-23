@@ -1,4 +1,4 @@
-import { $, $$, bau, bild, chipReihe, html, dauer, geld, ton, warte, zuViel } from '../ui.js';
+import { $, $$, bau, bild, chipReihe, html, dauer, geld, setzLeiste, ton, warte, zuViel } from '../ui.js';
 import { MEGARAD, MEGA_QUOTEN } from '../odds.js';
 import { gluecksrad } from '../rad.js';
 import { funken } from '../funken.js';
@@ -8,19 +8,18 @@ const FARBE = { 2: '#1f7dff', 4: '#12b866', 6: '#ff8a1e', 12: '#a23bff', 24: '#f
 const mal = MEGA_QUOTEN.map((q) => MEGARAD.filter((x) => x === q).length);
 
 export default function (el, ctx) {
-  let wetten = {}, letzte = {}, verlauf = [], chip = 500, laeuft = false, weg = false;
+  let wetten = {}, letzte = {}, verlauf = [], chip = 100, laeuft = false, weg = false;
   el.append(bau(html`<div class="tisch"><div class="buehne"><div class="megaplatz">${bild('spiel/megarad', 'Rad mit 53 Feldern')}<output class="megamal" hidden></output></div>
       <ol class="verlauf mega" aria-label="Letzte Felder"></ol>
       <div class="megafelder">${MEGA_QUOTEN.map((q, i) => html`<button class="z" data-k="${q}" style="--m:${FARBE[q]}" aria-label="Auf ${q} setzen"><b>${q}×</b><small>${mal[i]} von 53</small></button>`)}</div></div>
-    <div class="pult"><div class="chips" role="radiogroup" aria-label="Chip wählen"></div>
-      <div class="knoepfe"><button class="leise" data-t="zurueck">Zurück</button><button class="leise" data-t="leer">Abräumen</button><button class="leise breit" data-t="nochmal">Letzte Wette</button><button class="haupt" data-t="los"></button></div>
+    <div class="pult">${setzLeiste('los', 'Drehen')}
       <p class="info">Auf ×2 und ×3 dreht das Rad noch einmal, und deine Quote wird verdoppelt oder verdreifacht.</p></div></div>`));
   const f = funken($('.buehne', el)), rad = gluecksrad($('.megaplatz', el), { n: MEGARAD.length, modell: (M) => M.megarad(MEGARAD), weite: 12.4, runden: 3, dauerMs: 7800 });
   const summe = (w = wetten) => Object.values(w).reduce((x, y) => x + y, 0), taste = (t) => $(`[data-t=${t}]`, el);
   function zeige() {
     $$('.z', el).forEach((x) => { const c = wetten[x.dataset.k], j = $('.jeton', x); if (!c) j?.remove(); else if (j) j.textContent = kurz(c); else x.append(bau(html`<span class="jeton">${kurz(c)}</span>`)); });
     chip = chipReihe($('.chips', el), ctx, chip); const s = summe();
-    taste('los').textContent = s ? `${geld(s)} setzen und drehen` : 'Setz auf ein Feld'; taste('los').disabled = !s || laeuft; taste('nochmal').disabled = laeuft || !summe(letzte); taste('zurueck').disabled = laeuft || !verlauf.length; taste('leer').disabled = laeuft || !s;
+    taste('los').textContent = s ? `${geld(s)} setzen und drehen` : 'Tipp auf ein Feld'; taste('los').disabled = !s || laeuft; taste('nochmal').disabled = laeuft || !summe(letzte); taste('zurueck').disabled = laeuft || !verlauf.length; taste('leer').disabled = taste('doppelt').disabled = laeuft || !s;
   }
   const male = () => { $('.verlauf', el).innerHTML = ctx.ich.megas.map((q) => html`<li style="--m:${FARBE[q]}">${q}</li>`).join(''); };
   async function los() {
@@ -42,7 +41,7 @@ export default function (el, ctx) {
     const x = ev.target.closest('button'); if (!x || laeuft) return;
     const lege = (neu) => { const nein = zuViel(summe(neu), ctx.ich.bal); if (nein) return ctx.meldung(nein); verlauf.push({ ...wetten }); wetten = neu; ton.chip(); };
     if (x.dataset.c) { chip = +x.dataset.c; ton.chip(); } else if (x.dataset.k) lege({ ...wetten, [x.dataset.k]: (wetten[x.dataset.k] || 0) + chip * 100 });
-    else if (x.dataset.t === 'leer') { verlauf.push({ ...wetten }); wetten = {}; } else if (x.dataset.t === 'zurueck') wetten = verlauf.pop() || {}; else if (x.dataset.t === 'nochmal') lege({ ...letzte }); else if (x.dataset.t === 'los') return los();
+    else if (x.dataset.t === 'leer') { verlauf.push({ ...wetten }); wetten = {}; } else if (x.dataset.t === 'zurueck') wetten = verlauf.pop() || {}; else if (x.dataset.t === 'doppelt') lege(Object.fromEntries(Object.entries(wetten).map(([k, c]) => [k, c * 2]))); else if (x.dataset.t === 'nochmal') lege({ ...letzte }); else if (x.dataset.t === 'los') return los();
     zeige();
   };
   zeige(); male();

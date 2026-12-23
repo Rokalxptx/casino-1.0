@@ -6,6 +6,8 @@ import { ERFOLGE } from './erfolge.js';
 import { FREI } from './profilbild.js';
 import { FISCHE, FISCHFARBE, FISCHSTUFE, gewicht } from './fische.js';
 import { adminSeite } from './admin.js';
+import { arenaSeite, nachricht, rangStand, spielleiste, wappen } from './arena.js';
+import { MESSBAR, PREISE, RAENGE, TURNIER_RUNDEN, rangVon, summe } from './liga.js';
 import { STICHEL, lage, wahl, flurfunk, spielspruch } from './sprueche.js';
 import { ab, punkte, stufe, titel } from './level.js';
 import { MUETZE, schnee } from './winter.js';
@@ -101,7 +103,7 @@ function neuerStand(neu, vonAussen) {
   if (vonAussen && (offeneZuege || (ich && neu.nr < ich.nr))) return;
   ich = ctx.ich = neu;
   if (vonAussen && seite !== 'design') nimmDesign(neu.design);
-  if (!halt) { zeigeGeld(); if (vonAussen) spiel?.neu?.(); }
+  if (!halt) { zeigeGeld(); if (vonAussen) { spiel?.neu?.(); malLeiste(); } }
   if (seite === '' && vonAussen && !rad?.dreht) { radInfo(); malTag(); }
 }
 
@@ -162,7 +164,7 @@ const ctx = {
   async crashEnde(signal) {
     try { const a = await api.ruf('crash', {}, signal); if (!a.ich.crash && ich) { ich = ctx.ich = a.ich; if (a.result?.erfolge) neueErfolge.push(...a.result.erfolge); } return a; } catch { return null; }
   },
-  ehre() { if (neueErfolge.length) ehre(neueErfolge.splice(0)); aufstieg(); if (neuGeschafft.length) { const t = neuGeschafft.splice(0); setTimeout(() => { if (ich) croupier(wahl('fertig'), `Aufgabe geschafft: ${t[0]}`, 'plus'); }, 2600); } },
+  ehre() { malLeiste(); arenaPost(); if (neueErfolge.length) ehre(neueErfolge.splice(0)); aufstieg(); if (neuGeschafft.length) { const t = neuGeschafft.splice(0); setTimeout(() => { if (ich) croupier(wahl('fertig'), `Aufgabe geschafft: ${t[0]}`, 'plus'); }, 2600); } },
   fertig(r, titel) {
     zeigeGeld(); runde++;
     const n = r.netto, vorher = ich.bal - n;
@@ -175,7 +177,7 @@ const ctx = {
     ton[ton_]();
     const l = ['verlust', 'gewinn', 'jackpot'].includes(art) && Math.random() < 0.7 ? lage(r, vor, vorher, new Date().getHours()) : null; vor = { netto: n, gesetzt: r.gesetzt, serie: r.serie };
     if (l) croupier(wahl(l, { e: geld(r.gesetzt) }), html`${titel} <em>${plus(n)}</em>`, n < 0 ? 'minus' : 'plus'); else ctx.sage(art, html`${titel} <em>${plus(n)}</em>`, r);
-    ctx.blitz(n);
+    ctx.blitz(n); malLeiste();
     if (art === 'jackpot') { regen(); auto = null; }
     ctx.ehre(); bilanz();
   },
@@ -230,10 +232,19 @@ function zettel(titel, text, ziel, bildname) {
   $('.zettel')?.remove(); document.body.append(el); ton.gewinn();
   setTimeout(() => { el.classList.add('weg'); setTimeout(() => el.remove(), 400); }, 6500);
 }
+/** Nachrichten aus der Arena, sobald die laufende Runde auf dem Bildschirm zu Ende ist. */
+function arenaPost() {
+  if (!ich?.kpost?.length || halt) return;
+  const l = ich.kpost; ich.kpost = []; api.ruf('spiel', { aktion: 'kampf.gelesen' }).catch(() => {});
+  l.forEach((m, i) => setTimeout(() => { if (!ich) return; const [t, x, b, ziel] = nachricht(m, SPIELE); zettel(t, x, '#' + (ziel || 'arena'), b); if (m.e === 1 || m.platz === 1) { ton.gross(); regen(); } }, 900 + i * 5200));
+  if (l.some((m) => m.art === 'ende' || m.art === 'turnier')) holeTafel();
+}
 /** Meldet neue Forderungen und Sprüche von anderen genau einmal. */
 function post() {
   const d = ich.duelle.find((x) => x.fuerMich && !gemeldet.has(x.von + x.t));
   if (d) { gemeldet.add(d.von + d.t); if (seite !== 'duell') zettel(`${d.name} fordert dich heraus`, html`<b>Duell um ${geld(d.bet)}</b>Annehmen oder kneifen?`, '#duell', 'spiel/duell'); }
+  for (const k of ich.arena.kaempfe) if (k.fuerMich && !gemeldet.has('k' + k.id)) { gemeldet.add('k' + k.id); if (seite !== 'arena') zettel(`${k.gegner.name} fordert dich heraus`, html`<b>${SPIELE[k.spiel].t}, ${k.runden} Runden um ${geld(k.bet)}</b>Annehmen oder kneifen?`, '#arena', 'spiel/' + k.spiel); }
+  arenaPost();
   if (ich.stiche.length) {
     const l = ich.stiche; ich.stiche = []; api.ruf('spiel', { aktion: 'stiche.weg' }).catch(() => {});
     l.slice(-3).forEach((x, i) => setTimeout(() => { if (ich && STICHEL[x.i]) croupier(STICHEL[x.i], `${x.v} stichelt`, 'stich'); }, i * 4700));
@@ -243,7 +254,8 @@ function post() {
 function vitrine(name, v) {
   if (!v.runden) return html`<p>${name} hat noch keine Runde gespielt. Traut sich wohl nicht.</p>`;
   const spiel_ = (s) => SPIELE[s]?.t || s;
-  return html`${v.vorn.length ? html`<ul class="regal">${v.vorn.map((k) => { const i = k.lastIndexOf('-'), n = +k.slice(i + 1); return html`<li style="--f:${STUFENFARBE[KISTE_STUFE[n]]}">${bild('ding/' + k)}<span>${DINGE[k.slice(0, i)]?.[n]?.[0].split(' | ').at(-1) || ''}</span></li>`; })}</ul>` : ''}
+  const r = html`<p class="rangzeile">${wappen(v.w, 'klein')}<span><b>${RAENGE[rangVon(v.w)][0]}</b>, ${zahl(v.w)} Wertung${v.pokale ? `, ${v.pokale} ${v.pokale === 1 ? 'Turniersieg' : 'Turniersiege'}` : ''}<small>${v.bilanz ? `Gegen dich: ${v.bilanz.n} ${v.bilanz.n === 1 ? 'Sieg' : 'Siege'}, ${v.bilanz.s} ${v.bilanz.s === 1 ? 'Niederlage' : 'Niederlagen'}` : 'Ihr habt noch nie gegeneinander gespielt.'}</small></span></p>`;
+  return html`${r}${v.vorn.length ? html`<ul class="regal">${v.vorn.map((k) => { const i = k.lastIndexOf('-'), n = +k.slice(i + 1); return html`<li style="--f:${STUFENFARBE[KISTE_STUFE[n]]}">${bild('ding/' + k)}<span>${DINGE[k.slice(0, i)]?.[n]?.[0].split(' | ').at(-1) || ''}</span></li>`; })}</ul>` : ''}
     <p><b>${zahl(v.runden)}</b> Runden, <b>${v.skins}</b> ${v.skins === 1 ? 'Skin' : 'Skins'}, <b>${v.erfolge}</b> ${v.erfolge === 1 ? 'Erfolg' : 'Erfolge'}. ${v.oft ? `Klebt am liebsten bei ${spiel_(v.oft.s)}.` : ''}</p>
     ${v.top ? html`<p>Größter Gewinn: <b class="plus">${plus(v.top.n)}</b> bei ${spiel_(v.top.s)}. Seitdem redet ${name} von nichts anderem.</p>` : ''}
     ${v.tief ? html`<p>Wunder Punkt: ${spiel_(v.tief.s)}. Dort liegen <b class="minus">${geld(-v.tief.d)}</b> begraben.</p>` : ''}`;
@@ -255,7 +267,7 @@ function spielerKarte(id) {
   const d = bau(html`<dialog class="spielerkarte"><header>${avatar(voll(p))}<div><h2>${p.name}</h2><p>${titel(p.stufe)}, Level ${p.stufe}${da ? html`<em>online</em>` : ''}</p></div></header>
     <dl><div><dt>Vermögen</dt><dd>${geld(p.v)}</dd></div><div><dt>Diese Woche</dt><dd class="${w.v < 0 ? 'minus' : w.v ? 'plus' : ''}">${plus(w.v)}</dd></div></dl>
     <div class="vitrine" aria-live="polite"></div>
-    <a class="knopf haupt" href="#duell">Zum Duell fordern</a><h3>Sticheln</h3><ul>${STICHEL.map((t, i) => html`<li><button data-i="${i}">${t}</button></li>`)}</ul><button class="leise" data-zu>Schließen</button></dialog>`);
+    <div class="reihe"><a class="knopf haupt" href="#arena">Herausfordern</a><a class="knopf leise" href="#duell">Münzduell</a></div><h3>Sticheln</h3><ul>${STICHEL.map((t, i) => html`<li><button data-i="${i}">${t}</button></li>`)}</ul><button class="leise" data-zu>Schließen</button></dialog>`);
   document.body.append(d); d.onclose = () => d.remove();
   api.ruf('spieler?id=' + encodeURIComponent(id)).then((v) => { if (d.isConnected) $('.vitrine', d).innerHTML = vitrine(p.name, v); }).catch(() => {});
   d.onclick = async (e) => {
@@ -299,10 +311,11 @@ async function holeStand() {
 }
 
 /* ---------- Seiten ---------- */
-const NAV = [['', 'Spiele'], ['lexikon', 'Lexikon'], ['rangliste', 'Rangliste'], ['quoten', 'Quoten'], ['profil', 'Profil']];
+const NAV = [['', 'Spiele'], ['arena', 'Arena'], ['lexikon', 'Lexikon'], ['rangliste', 'Rangliste'], ['quoten', 'Quoten'], ['profil', 'Profil']];
 const ICON = {
   admin: '<path d="M12 3l7.500 3v5.500c0 4.600-3 7.800-7.500 9.500-4.500-1.700-7.500-4.900-7.500-9.500V6z"/><path d="M9 12l2.200 2.200L15.200 10"/>',
   '': '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',
+  arena: '<path d="M4 4l10.500 10.500M20 4L9.500 14.500M4 4v3.500l8.500 8.500M20 4v3.500L11.500 16M6.500 13l4.500 4.500M17.500 13L13 17.500M7.500 16.500L4 20M16.500 16.500L20 20"/>',
   lexikon: '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"/>',
   rangliste: '<path d="M4 20v-7h4.500v7M9.750 20V5h4.500v15M15.5 20v-10H20v10"/>',
   quoten: '<path d="M6 18L18 6"/><circle cx="7.5" cy="7.5" r="2.7"/><circle cx="16.5" cy="16.5" r="2.7"/>',
@@ -332,17 +345,36 @@ async function zeigeSeite() {
   const s = SPIELE[seite];
   document.title = s ? `${s.t} · Casino Zero` : 'Casino Zero';
   document.body.classList.toggle('imspiel', !!s);
-  if (!s) return ({ rangliste, quoten, profil, lexikon, design: designSeite, ...(ich.admin ? { admin: () => { spiel = adminSeite(haupt, { api, ctx, uhrzeit, titel, SPIELE }); } } : {}), pfand: () => { spiel = pfandSeite(haupt, ctx, wahl); } }[seite] || saal)();
+  if (!s) return ({ arena: () => { spiel = arenaSeite(haupt, ctx, { SPIELE, tafel: () => tafelDaten }); }, rangliste, quoten, profil, lexikon, design: designSeite, ...(ich.admin ? { admin: () => { spiel = adminSeite(haupt, { api, ctx, uhrzeit, titel, SPIELE }); } } : {}), pfand: () => { spiel = pfandSeite(haupt, ctx, wahl); } }[seite] || saal)();
   const mod = await import(`./spiele/${{ kiste: 'kisten' }[seite] || seite}.js`).catch(() => null);
   if (nr !== aufbau) return;
   if (!mod) { haupt.append(bau(html`<div class="leerseite"><h1>Das Spiel lädt nicht</h1><p>Prüf dein Internet und lade die Seite neu.</p><a class="knopf haupt" href="#">Zu den Spielen</a></div>`)); return; }
-  const el = bau(html`<div class="spielseite s-${seite}" style="--a:${s.a}"><header class="spielkopf"><a href="#" class="zurueck" aria-label="Zurück zu den Spielen">${svg('<path d="M14.5 5l-7 7 7 7"/>')}</a><h1>${s.t}</h1></header><div class="tischplatz"></div>
+  const el = bau(html`<div class="spielseite s-${seite}" style="--a:${s.a}"><header class="spielkopf"><a href="#" class="zurueck" aria-label="Zurück zu den Spielen">${svg('<path d="M14.5 5l-7 7 7 7"/>')}</a><h1>${s.t}</h1>${MESSBAR.includes(seite) && !ich.admin ? html`<a class="knopf leise herausfordern" href="#arena" data-kampf="${seite}" aria-label="Jemanden in diesem Spiel herausfordern">${svg(ICON.arena)}<span>Herausfordern</span></a>` : ''}</header><div class="leiste"></div><div class="tischplatz"></div>
     <div class="unterm"><section class="regeln"><h2>So geht’s</h2><ul>${s.r.map((x) => html`<li>${x}</li>`)}</ul><p class="vorteil"><span>Hausvorteil</span><b>${s.h}</b></p></section>
     <section class="meine"><h2>Deine Bilanz</h2><div></div></section></div>
     <section class="mehr"><h2>Weiter spielen</h2><div class="streifen">${Object.keys(SPIELE).filter((k) => k !== seite).sort((x, y) => (SPIELE[y].g === s.g) - (SPIELE[x].g === s.g)).slice(0, 9).map((k) => kachel(k))}</div></section></div>`);
-  haupt.append(el); bilanz();
+  haupt.append(el); bilanz(); malLeiste();
   spiel = mod.default($('.tischplatz', el), ctx) || {}; gemeckert = 0; wach(); if (AUTO.has(seite)) autospiel(el);
 }
+/** Zeigt über dem Spiel, für welches Turnier und welchen Kampf die Runden zählen. */
+function malLeiste() {
+  const el = $('.leiste'), n = ich?.arena.kaempfe.filter((k) => k.fuerMich).length || 0; $('[data-nav=arena]')?.classList.toggle('ruft', !!n);
+  if (el && !ich.admin) { const l = String(spielleiste(ich, seite).join('')); if (el.dataset.war !== l) { el.dataset.war = l; el.innerHTML = l; } }
+  malArenaKarte();
+}
+function malArenaKarte() {
+  const el = $('.arenakarte'); if (!el || ich.admin) return;
+  const a = ich.arena, t = a.turnier, m = t.meine, s = rangStand(a.w), p = t.liste.findIndex((x) => x.id === ich.id) + 1, f = a.kaempfe.filter((k) => k.fuerMich), l = a.kaempfe.filter((k) => k.laeuft && k.ich.length < k.runden);
+  el.style.setProperty('--a', SPIELE[t.spiel].a);
+  el.innerHTML = html`<a class="ak rang" href="#arena">${wappen(a.w)}<span><small>Dein Rang</small><b>${s.name}</b><em>${zahl(a.w)} Wertung</em></span></a>
+    <a class="ak heutespiel" href="${m && m.length < TURNIER_RUNDEN ? '#' + t.spiel : '#arena'}">${bild('spiel/' + t.spiel)}<span><small>Turnier des Tages</small><b>${SPIELE[t.spiel].t}</b><em>${m ? `Platz ${p} mit ${zahl(summe(m))} Punkten, ${m.length} von ${TURNIER_RUNDEN} Runden` : `10 Runden, Platz 1 bringt ${geld(PREISE[0])}`}</em></span></a>
+    <a class="ak ${f.length ? 'mich' : ''}" href="${l.length && !f.length ? '#' + l[0].spiel : '#arena'}">${f.length || l.length ? avatar((f[0] || l[0]).gegner) : svg(ICON.arena)}<span><small>Kämpfe</small><b>${f.length ? `${f[0].gegner.name} fordert dich` : l.length ? `Gegen ${l[0].gegner.name}` : 'Fordere jemanden heraus'}</b><em>${f.length || l.length ? `${SPIELE[(f[0] || l[0]).spiel].t} um ${geld((f[0] || l[0]).bet)}` : 'In jedem Spiel, um jeden Betrag'}</em></span></a>`;
+}
+document.addEventListener('click', async (e) => {
+  const k = e.target.closest('[data-kampf]'); if (k) ctx.kampfspiel = k.dataset.kampf;
+  const b = e.target.closest('.leiste [data-rein]'); if (!b || !ich) return; b.disabled = true;
+  if (await ctx.zug('turnier.rein', {})) { ton.gewinn(); croupier('Zehn Runden. Blamier dich nicht.', 'Du bist im Turnier', 'plus'); } ctx.zeigeGeld(); malLeiste();
+});
 /** Eigene Zahlen zum offenen Spiel. */
 function bilanz() {
   const el = $('.meine div'), s = ich?.stats[seite];
@@ -371,6 +403,7 @@ function saal() {
   haupt.append(bau(html`<div class="saal">
     <section class="held"><div class="heldtext"><h1>${pleite ? 'Pleite? Mitkommen.' : 'Dreh dir dein Tagesgeld'}</h1><p class="radinfo"></p><div class="drehs" aria-hidden="true">${Array.from({ length: SPINS_PER_DAY }, () => html`<i></i>`)}</div><div class="heldknoepfe"><button class="haupt gross" id="drehen">Rad drehen</button>${pleite ? html`<a class="knopf leise gross" href="#pfand">Pfand sammeln</a>` : ''}</div></div><div class="radplatz">${bild('spiel/rad', 'Glücksrad mit 16 gleich großen Feldern')}</div></section>
     <div class="laufband" hidden><ul></ul></div>
+    ${ich.admin ? '' : html`<section class="arenakarte" aria-label="Wettkampf"></section>`}
     <section class="heute"><h2>Heute zu tun</h2><ul class="tag"></ul></section>
     ${zuletzt.length > 1 ? html`<section class="zuletzt"><h2>Zuletzt gespielt</h2><div>${zuletzt.map((k) => html`<a href="#${k}" style="--a:${SPIELE[k].a}">${bild('spiel/' + k)}<b>${SPIELE[k].t}</b></a>`)}</div></section>` : ''}
     <div class="auswahl"><div class="filter" role="radiogroup" aria-label="Spiele filtern">${GRUPPEN.map(([k, t]) => html`<button role="radio" data-g="${k}">${t}</button>`)}</div><input type="search" class="suche" placeholder="Spiel suchen" aria-label="Spiel suchen" autocomplete="off"></div>
@@ -394,7 +427,7 @@ function saal() {
     try { await api.ruf('spiel', { aktion: 'lieb', daten: { l: ich.lieb } }); } catch (x) { ich.lieb = alt; filtere(); ctx.meldung(x.message); }
   };
   $('.filter').onclick = (e) => { const b = e.target.closest('button'); if (b) { gruppe = b.dataset.g; $('.suche').value = ''; filtere(); } };
-  filtere(); malTag(); $('.tag').onclick = tagKlick; tauen = schnee($('.saal'));
+  filtere(); malTag(); malArenaKarte(); $('.tag').onclick = tagKlick; tauen = schnee($('.saal'));
   rad = gluecksrad($('.radplatz'));
   $('#drehen').onclick = radDrehen;
   radInfo(); uhr = setInterval(radInfo, 1000);
@@ -434,7 +467,7 @@ function zeigeFunk() {
   const g = feed.filter((m) => m.cent && m.spiel).slice(0, 12);
   if (band) {
     band.hidden = g.length < 4;
-    const eins = g.map((m) => html`<li class="${m.art === 'gewinn' ? 'plus' : 'minus'}">${bild('spiel/' + m.spiel)}<b>${m.name}</b><span>${m.art === 'gewinn' ? '+' : '−'}${geld(m.cent)}</span></li>`).join('');
+    const eins = g.map((m) => html`<li class="${['verlust', 'pleite'].includes(m.art) ? 'minus' : 'plus'}">${bild('spiel/' + m.spiel)}<b>${m.name}</b><span>${['verlust', 'pleite'].includes(m.art) ? '−' : '+'}${geld(m.cent)}</span></li>`).join('');
     $('ul', band).innerHTML = eins + eins.replaceAll('<li', '<li aria-hidden="true"');
     $('ul', band).style.animationDuration = `${g.length * 5}s`;
   }
@@ -444,7 +477,7 @@ async function holeTafel() {
   feed = tafelDaten.feed; zeigeFunk();
   const ol = $('.kurzliste ol');
   if (ol) ol.innerHTML = zeilen(tafelDaten.jetzt.slice(0, 6));
-  if (seite === 'rangliste' && $('.rangliste')) malTafel();
+  if (seite === 'rangliste' && $('.rangliste')) malTafel(); if (seite === 'arena') spiel?.liga?.();
 }
 /** Ergänzt Bild und Krone, die in alten Ranglisten nicht mitgespeichert sind. */
 const voll = (p) => ({ ...p, bild: tafelDaten?.jetzt.find((x) => x.id === p.id)?.bild, krone: tafelDaten?.koenig === p.id });
@@ -484,7 +517,7 @@ function malTafel() {
   $$('.wahl button').forEach((b) => b.setAttribute('aria-checked', b.dataset.r === reiter));
   const auswahl = (l, f) => html`<select id="auswahl" aria-label="Zeitraum">${l.map((x, i) => html`<option value="${i}" ${roh(i === gewaehlt ? 'selected' : '')}>${f(x)}</option>`)}</select>`;
   if (reiter === 'woche') {
-    el.innerHTML = html`<p>Wer hat seit Montag am meisten dazugewonnen? Abgerechnet wird Sonntag um Mitternacht, in ${tageBis(d.wochenende)}.</p>${podest(d.woche)}<ol class="liste">${roh(zeilen(d.woche, true))}</ol>`;
+    el.innerHTML = html`<p>Wer hat seit Montag am meisten dazugewonnen? Abgerechnet wird Sonntag um Mitternacht, in ${tageBis(d.wochenende)}.</p>${jagd(d.woche)}${podest(d.woche)}<ol class="liste">${roh(zeilen(d.woche, true))}</ol>`;
   } else if (reiter === 'jetzt') {
     el.innerHTML = html`<p>Kontostand plus alles, was gerade auf den Tischen liegt.</p><ol class="liste">${roh(zeilen(d.jetzt))}</ol>`;
   } else if (reiter === 'tage') {
@@ -498,6 +531,12 @@ function malTafel() {
   if (s) s.onchange = () => { gewaehlt = +s.value; malTafel(); };
 }
 const tageBis = (ts) => { const h = Math.max(0, (ts - Date.now()) / 36e5); return h > 48 ? `${Math.floor(h / 24)} Tagen` : h >= 2 ? `${Math.floor(h)} Stunden` : 'weniger als 2 Stunden'; };
+/** Wer vor dir steht und was fehlt, oder wer dir im Nacken sitzt. */
+function jagd(l) {
+  const i = l.findIndex((p) => p.id === ich.id); if (i < 0 || l.length < 2) return '';
+  const [z, text] = i ? [l[i - 1], `Noch ${geld(l[i - 1].v - l[i].v + 1)}, dann überholst du ${l[i - 1].name}.`] : [l[1], `${l[1].name} sitzt dir im Nacken, nur ${geld(l[0].v - l[1].v)} dahinter.`];
+  return html`<div class="jagd">${avatar(voll(z))}<b>${text}</b><button class="leise" data-spieler="${z.id}">Herausfordern</button></div>`;
+}
 const podest = (l) => (l.length < 2 ? '' : html`<div class="podest">${[1, 0, 2].map((i) => (l[i] ? html`<div class="p${i + 1}">${avatar(voll(l[i]))}<span>${l[i].name}</span><small class="${l[i].v < 0 ? 'minus' : 'plus'}">${plus(l[i].v)}</small><b>${i + 1}</b></div>` : html`<div></div>`))}</div>`);
 
 /* ---------- Design ---------- */
@@ -700,8 +739,9 @@ function live() {
       if (seite === 'jackpot') spiel?.neu?.(); else if (!war && m.topf.e.length === 1 && m.topf.e[0].id !== ich.id) zettel('Der Topf ist offen', html`<b>${m.topf.e[0].name} wirft ${geld(m.topf.e[0].cent)} ein</b>Traust du dich dazu?`, '#jackpot', 'spiel/jackpot');
     }
     if (m.ich) { neuerStand(m.ich, true); post(); }
+    if (m.arena && ich) { ich.arena = m.arena; if (!halt) { malLeiste(); if (seite === 'arena') spiel?.neu?.(); post(); } }
     if (m.duelle && ich) { ich.duelle = m.duelle; post(); if (seite === 'duell') spiel?.neu?.(); }
-    if (m.feed) { feed = m.feed; zeigeFunk(); if (seite === '' || seite === 'rangliste') holeTafel(); if (seite === 'admin') spiel?.neu?.(); }
+    if (m.feed) { feed = m.feed; zeigeFunk(); if (seite === '' || seite === 'rangliste' || seite === 'arena') holeTafel(); if (seite === 'admin') spiel?.neu?.(); }
   }, holeStand);
 }
 function rein(a) { ich = ctx.ich = a; level = stufe(a); nimmDesign(a.design); halt = false; kopfzeile(); live(); zeigeSeite(); setTimeout(() => { if (ich) post(); }, 5200); }

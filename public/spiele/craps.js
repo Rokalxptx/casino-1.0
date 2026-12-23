@@ -1,4 +1,4 @@
-import { $, $$, bau, bild, chipReihe, html, dauer, geld, komma, ton, warte, zuViel } from '../ui.js';
+import { $, $$, bau, bild, chipReihe, html, dauer, einfach, geld, komma, setzLeiste, ton, warte, zuViel } from '../ui.js';
 import { CRAPS, CRAPSPUNKT } from '../odds.js';
 import { buehne3d } from '../drei/buehne.js';
 import { wuerfelwurf } from '../drei/wuerfelwurf.js';
@@ -18,17 +18,17 @@ export default function (el, ctx) {
   el.append(bau(html`<div class="tisch"><div class="buehne">
       <div class="wurfplatz">${bild('spiel/craps', 'Zwei Würfel')}<output class="zahl schwarz" hidden></output><span class="wurfruf"></span></div>
       <div class="sictisch">
-        ${CRAPSPUNKT.map((n) => feld('p' + n, html`<b>${n}</b>`, 5, 'punkt'))}
-        ${feld('pass', 'Mit dem Würfler', 15, 'stark')}${feld('gegen', 'Gegen den Würfler', 15)}
+        ${CRAPSPUNKT.map((n) => feld('p' + n, html`<b>${n}</b>`, 5, 'punkt leicht'))}
+        ${feld('pass', 'Mit dem Würfler', 15, 'stark leicht')}${feld('gegen', 'Gegen den Würfler', 15, 'leicht')}
         <h3>Bleibt liegen: Pasch vor der 7</h3>${feld('h4', paar(2), 8)}${feld('h6', paar(3), 7)}${feld('h8', paar(4), 7)}${feld('h10', paar(5), 8)}
         <h3>Nur der nächste Wurf</h3>${feld('feld', '2, 3, 4, 9, 10, 11, 12', 12, 'stark')}${feld('sieben', '7', 6)}${feld('elf', '11', 6)}${feld('craps', '2, 3, 12', 6)}${feld('zwei', paar(1), 15)}${feld('zwoelf', paar(6), 15)}
       </div></div>
-    <div class="pult"><div class="chips" role="radiogroup" aria-label="Chip wählen"></div>
-      <p class="info"></p><div class="gewuerfelt"></div>
-      <div class="knoepfe"><button class="leise" data-t="zurueck">Zurück</button><button class="leise" data-t="weg">Abräumen</button><button class="haupt" data-t="los">Würfeln</button></div></div></div>`));
+    <div class="pult">${setzLeiste('los', 'Würfeln', ['zurueck', 'leer'])}
+      <p class="info"></p><div class="gewuerfelt"></div></div></div>`));
   const summe = (w = neu) => Object.values(w).reduce((x, y) => x + y, 0);
+  const leicht = einfach(el, $('.sictisch', el), () => Object.keys({ ...neu, ...ctx.ich.craps?.w }));
   function zeige() {
-    const c = ctx.ich.craps || { punkt: null, w: {}, letzte: [] };
+    const c = ctx.ich.craps || { punkt: null, w: {}, letzte: [] }; leicht();
     $$('.z', el).forEach((f) => {
       const k = f.dataset.k, s = (c.w[k] || 0) + (neu[k] || 0), j = $('.jeton', f);
       if (!s) j?.remove(); else if (j) j.textContent = kurz(s); else f.append(bau(html`<span class="jeton">${kurz(s)}</span>`));
@@ -37,9 +37,9 @@ export default function (el, ctx) {
     });
     chip = chipReihe($('.chips', el), ctx, chip);
     const s = summe(), liegt = summe(c.w), k = $('[data-t=los]', el);
-    k.textContent = s ? `${geld(s)} setzen und würfeln` : 'Würfeln'; k.disabled = laeuft || !(s || liegt);
+    k.textContent = s ? `${geld(s)} setzen und würfeln` : liegt ? 'Weiter würfeln' : 'Tipp auf ein Feld'; k.disabled = laeuft || !(s || liegt);
     $('[data-t=zurueck]', el).disabled = laeuft || !verlauf.length;
-    $('[data-t=weg]', el).disabled = laeuft || !(s || Object.keys(c.w).some((x) => !LINIE.includes(x)));
+    $('[data-t=leer]', el).disabled = laeuft || !(s || Object.keys(c.w).some((x) => !LINIE.includes(x)));
     if (!laeuft) $('.wurfruf', el).textContent = c.punkt ? `Punkt ist die ${c.punkt}` : 'Neuer Würfler';
     $('.info', el).textContent = c.punkt ? `Kommt die ${c.punkt} vor der 7, gewinnt der Würfler.` : 'Erster Wurf: 7 und 11 gewinnen für den Würfler, 2, 3 und 12 verlieren. Alles andere wird sein Punkt.';
     $('.gewuerfelt', el).innerHTML = c.letzte?.length ? html`<p class="info">Letzte Würfe</p><ol class="letzte">${c.letzte.slice(0, 10).map(([x, y]) => html`<li class="${x + y === 7 ? 'rot' : ''}">${x + y}</li>`)}</ol>` : '';
@@ -70,13 +70,13 @@ export default function (el, ctx) {
   }
   el.onclick = async (e) => {
     const x = e.target.closest('button');
-    if (!x || laeuft) return;
+    if (!x || laeuft || 'e' in x.dataset) return;
     if (x.dataset.c) { chip = +x.dataset.c; ton.chip(); }
     else if (x.dataset.k) {
       const nein = zuViel(summe() + chip * 100, ctx.ich.bal); if (nein) return ctx.meldung(nein);
       verlauf.push({ ...neu }); neu = { ...neu, [x.dataset.k]: (neu[x.dataset.k] || 0) + chip * 100 }; ton.chip();
     } else if (x.dataset.t === 'zurueck') neu = verlauf.pop() || {};
-    else if (x.dataset.t === 'weg') {
+    else if (x.dataset.t === 'leer') {
       neu = {}; verlauf = [];
       if (Object.keys(ctx.ich.craps?.w || {}).some((k) => !LINIE.includes(k))) { laeuft = true; zeige(); await ctx.zug('craps.weg'); laeuft = false; ctx.zeigeGeld(); ton.chip(); }
     } else if (x.dataset.t === 'los') return los();

@@ -144,6 +144,9 @@ const F = {
   gewinn: ['{n} räumt {g} {o} ab.', '{n} holt {g} {o}. Unverschämt.', '{g} für {n} {o}. Verdächtig.', '{n} grinst {o}. {g} Gründe dafür.', 'Jemand soll {n} aufhalten. {g} {o}.'],
   pleite: ['{n} ist pleite. Bitte nicht füttern.', '{n} hat alles {o} verspielt. Schweigeminute.', '{n} steht bei null. Applaus.'],
   rad: ['{n} dreht {g} am Glücksrad.'],
+  kampf: ['{n} besiegt {m} {o} und kassiert {g}.', '{m} wollte es wissen. {n} wusste es besser. {g}, {o}.', '{n} schickt {m} {o} nach Hause. {g}.'],
+  turnier: ['{n} gewinnt das Turnier des Tages {o}. {g} und ewiger Ruhm.', 'Pokal für {n}! Turniersieg {o}, {g}.'], turnierhaus: ['{n} vom Haus gewinnt das Turnier des Tages. Peinlich für euch.'],
+  spitze: ['{n} überholt {m} und führt die Woche mit {g} an.', '{m} ist nicht mehr Erster. {n} winkt von oben.'], spitzeneu: ['{n} führt die Woche mit {g} an.'],
   neu: ['{n} ist neu hier und hat noch Geld.', '{n} betritt das Casino. Noch lächelnd.'],
 };
 const ADMINTEXT = { da: 'Der Admin ist eingezogen. Benehmt euch.', gibt: '{n} gibt {w} {g}', nimmt: '{n} nimmt {w} {g} ab', passwort: '{n} setzt das Passwort von {w} zurück', loescht: '{n} löscht das Konto {w}', chef: '{n} macht {w} zum Chef' };

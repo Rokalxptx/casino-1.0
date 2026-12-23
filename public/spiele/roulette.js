@@ -1,4 +1,4 @@
-import { $, $$, avatar, bau, bild, chipReihe, html, dauer, geld, komma, merke, plus, ton, warte, zahl, zuViel } from '../ui.js';
+import { $, $$, avatar, bau, bild, chipReihe, html, dauer, einfach, geld, komma, merke, plus, setzLeiste, ton, warte, zahl, zuViel } from '../ui.js';
 import { KESSEL, ROT, ROULETTE } from '../odds.js';
 import { buehne3d, klemme } from '../drei/buehne.js';
 import { kugelFarbe } from '../design.js';
@@ -43,23 +43,18 @@ export default function (el, ctx) {
       <ol class="verlauf" aria-label="Letzte Zahlen"></ol>
       <p class="uhr" hidden><b></b><i></i></p>
       <div class="tableau">
-        <button class="z null" data-k="n0">0</button>
+        <button class="z null" data-k="n0">0<small>37×</small></button>
         ${Array.from({ length: 36 }, (_, i) => zahlFeld(i + 1))}
         ${[3, 2, 1].map((k) => html`<button class="z kol" data-k="k${k}" style="--z:${4 - k}" aria-label="Kolonne ${k}">3,08×</button>`)}
-        ${[1, 2, 3].map((d) => html`<button class="z dtz" data-k="d${d}" style="--d:${d}">${d}. Dutzend</button>`)}
-        ${AUSSEN.map(([k, t], i) => html`<button class="z aus ${k}" data-k="${k}" style="--a1:${i}">${t}</button>`)}
+        ${[1, 2, 3].map((d) => html`<button class="z dtz leicht" data-k="d${d}" style="--d:${d}">${d}. Dutzend<small>${d * 12 - 11} bis ${d * 12}, zahlt 3,08×</small></button>`)}
+        ${AUSSEN.map(([k, t], i) => html`<button class="z aus leicht ${k}" data-k="${k}" style="--a1:${i}">${t}<small>zahlt 2,06×</small></button>`)}
       </div>
     </div>
     <div class="pult">
       <div class="wahl tischwahl" role="radiogroup" aria-label="Tisch"><button role="radio" data-m="">Allein</button><button role="radio" data-m="alle">Mit allen <i></i></button></div>
       <section class="runde" hidden><ol class="leute"></ol></section>
-      <div class="chips" role="radiogroup" aria-label="Chip wählen"></div>
-      <p class="info">Chip wählen, Felder antippen, drehen.</p>
-      <div class="knoepfe">
-        <button class="leise" data-t="zurueck">Zurück</button><button class="leise" data-t="leer">Abräumen</button>
-        <button class="leise" data-t="nochmal">Letzte Wette</button><button class="leise" data-t="doppelt">Verdoppeln</button>
-        <button class="haupt" data-t="dreh">Drehen</button>
-      </div>
+      ${setzLeiste('dreh', 'Drehen')}
+      <p class="info" hidden></p>
     </div></div>`));
   const summe = (w = wetten) => Object.values(w).reduce((x, y) => x + y, 0);
   /** Tisch für alle: Uhr, Mitspieler und deren Chips auf den Feldern. */
@@ -115,6 +110,7 @@ export default function (el, ctx) {
     wetten = {}; verlauf = []; dreht = false; ctx.zeigeGeld(); zeige();
   }
   const farbe = (n) => (n === 0 ? 'Zero' : ROT.has(n) ? 'Rot' : 'Schwarz');
+  const leicht = einfach(el, $('.tableau', el), () => Object.keys(wetten));
   function zeige() {
     zeigeTisch();
     $$('.z', el).forEach((f) => {
@@ -123,8 +119,8 @@ export default function (el, ctx) {
     });
     chip = chipReihe($('.chips', el), ctx, chip);
     const s = summe();
-    $('.info', el).textContent = alle ? 'Alle setzen auf denselben Tisch, eine Kugel entscheidet für jeden.' : 'Chip wählen, Felder antippen, drehen.';
-    if (alle) { const ich = mein(), andere = ctx.ich.tisch.e.length > (ich ? 1 : 0); $('[data-t=dreh]', el).textContent = dreht ? 'Die Kugel rollt' : ich?.bereit && !offen ? 'Warte auf die anderen' : andere ? 'Ich bin bereit' : 'Kugel rollen lassen'; } else $('[data-t=dreh]', el).textContent = s ? `${geld(s)} setzen und drehen` : 'Drehen';
+    $('.info', el).textContent = alle ? 'Alle setzen auf denselben Tisch, eine Kugel entscheidet für jeden.' : ''; $('.info', el).hidden = !alle; leicht();
+    if (alle) { const ich = mein(), andere = ctx.ich.tisch.e.length > (ich ? 1 : 0); $('[data-t=dreh]', el).textContent = dreht ? 'Die Kugel rollt' : ich?.bereit && !offen ? 'Warte auf die anderen' : andere ? 'Ich bin bereit' : 'Kugel rollen lassen'; } else $('[data-t=dreh]', el).textContent = s ? `${geld(s)} setzen und drehen` : 'Tipp auf ein Feld';
     $('[data-t=dreh]', el).disabled = !s || dreht || (alle && !offen && !!mein()?.bereit);
     $('[data-t=nochmal]', el).disabled = dreht || !summe(letzte);
     for (const t of ['zurueck', 'leer', 'doppelt']) $(`[data-t=${t}]`, el).disabled = dreht || (!s && t !== 'zurueck') || (t === 'zurueck' && !verlauf.length);
@@ -187,7 +183,7 @@ export default function (el, ctx) {
   }
   el.onclick = (e) => {
     const x = e.target.closest('button');
-    if (!x || dreht) return;
+    if (!x || dreht || 'e' in x.dataset) return;
     if ('m' in x.dataset) { if (offen) schicke(); alle = x.dataset.m === 'alle'; merke('tisch', x.dataset.m); wetten = {}; verlauf = []; ton.chip(); kugeln(alle ? ctx.ich.tisch.kugeln : ctx.ich.kugel); return zeige(); }
     if (alle && rest() < 500 && !x.dataset.c) return ctx.meldung('Nichts geht mehr.');
     const lege = (neu) => { const nein = zuViel(summe(neu), ctx.ich.bal + (alle ? mein()?.cent || 0 : 0)); if (nein) return ctx.meldung(nein); verlauf.push({ ...wetten }); wetten = neu; ton.chip(); };
