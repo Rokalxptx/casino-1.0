@@ -150,12 +150,13 @@ export class CasinoServer extends DurableObject {
 
     if (pfad === 'spiel') {
       const now = Date.now();
-      const { result, laut, auch, tisch } = this.casino.spiele(ich, String(d.aktion), d.daten, now);
+      const { result, laut, auch, tisch, ruf } = this.casino.spiele(ich, String(d.aktion), d.daten, now);
       this.verschickeRunden();
       this.stelleWecker();
       const sicht = this.casino.sicht(ich, now);
       this.anSpieler(ich.id, sicht);
       if (auch) for (const ws of this.ctx.getWebSockets(auch.id)) this.sende(ws, { ich: this.casino.sicht(this.casino.players.get(auch.id), now), duell: auch.duell });
+      if (ruf) for (const ws of this.ctx.getWebSockets()) this.sende(ws, { zuruf: ruf });
       if (tisch) this.anTisch();
       if (laut) this.anAlle();
       return antwort({ result, ich: sicht });

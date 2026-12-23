@@ -32,7 +32,7 @@ globalThis.ZERO_API = {
     if (pfad === 'design') { casino.design(ich, d); return {}; }
     if (pfad === 'spiel') {
       try {
-        const { result } = casino.spiele(ich, d.aktion, d.daten, Date.now()); verschicke();
+        const { result, ruf } = casino.spiele(ich, d.aktion, d.daten, Date.now()); verschicke(); if (ruf) melde({ zuruf: ruf });
         return kopie({ result, ich: casino.sicht(ich, Date.now()) });
       } catch (e) {
         if (e instanceof Fehler) e.status = 400;

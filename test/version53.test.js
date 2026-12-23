@@ -14,3 +14,8 @@ test('Erfolge für Battle gegen Spieler und die Rakete für alle', async () => {
   assert.ok(ERFOLGE.battleecht.pruefe(p, b)); assert.ok(!ERFOLGE.battleecht.pruefe(p, { ...b, leute: [{ name: 'A' }, null] })); assert.ok(!ERFOLGE.battleecht.pruefe(p, { ...b, leute: undefined })); assert.ok(!ERFOLGE.battleecht.pruefe(p, { ...b, zurueck: 0 }));
   assert.ok(ERFOLGE.rakete3.pruefe(p, { spiel: 'crash', alle: true, mult: 3.2 })); assert.ok(!ERFOLGE.rakete3.pruefe(p, { spiel: 'crash', mult: 9 }));
 });
+test('Zurufe: nur feste Sprüche, nur an gemeinsamen Tischen, mit Pause', () => {
+  const m = {}, c = new Casino({ players: () => [], save() {}, remove() {}, get: (k) => m[k], set: (k, v) => { m[k] = v; } }), a = c.neu('a', 'Anna', {}, T), rufe = (d, t = T) => c.spiele(a, 'zuruf', d, t);
+  assert.deepEqual(rufe({ i: 0, wo: 'crash' }).ruf, { id: 'a', name: 'Anna', bild: a.bild, i: 0, wo: 'crash' }); assert.throws(() => rufe({ i: 1, wo: 'crash' }, T + 1000), /Luft/); rufe({ i: 1, wo: 'battle' }, T + 2500);
+  for (const d of [{ i: 99, wo: 'crash' }, { i: -1, wo: 'crash' }, { i: '0', wo: 'crash' }, { i: 0, wo: 'mines' }, { i: 0 }, {}]) assert.throws(() => rufe(d, T + 9e3));
+});

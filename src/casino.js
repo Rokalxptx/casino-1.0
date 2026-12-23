@@ -5,7 +5,7 @@ import { gueltig } from '../public/design.js';
 import { stufe } from '../public/level.js';
 import { festtag, standVon, zaehle } from '../public/aufgaben.js';
 import { ERFOLGE } from '../public/erfolge.js';
-import { STICHEL } from '../public/sprueche.js';
+import { STICHEL, ZURUFE } from '../public/sprueche.js';
 import { MAX_BAL, MAX_BET, kistenWert } from '../public/odds.js';
 import { randGross, randInt } from './rng.js';
 import { AKTIONEN, Fehler, bjDarf, crashEnde, crashPruefen, einsatz, ende, hiloSicht, imSpiel, rouletteEnde, rouletteSumme } from './spiele.js';
@@ -162,7 +162,7 @@ export class Casino {
 
   /** Führt eine Aktion aus und gibt { result, laut } zurück; laut = Meldung für alle. */
   spiele(p, aktion, daten, now) {
-    const zuZweit = { 'duell.an': 'duellAn', stichel: 'stichle', 'topf.rein': 'topfRein', 'topf.raus': 'topfRaus', 'topf.haus': 'topfHaus', 'tisch.setz': 'tischSetz', 'tisch.bereit': 'tischBereit', 'turnier.rein': 'arenaZug', 'kampf.neu': 'arenaZug', 'kampf.an': 'arenaZug', 'kampf.weg': 'arenaZug', 'kampf.gelesen': 'arenaZug', 'flug.rein': 'flugZug', 'flug.weg': 'flugZug', 'flug.bereit': 'flugZug', 'flug.raus': 'flugZug', 'raum.neu': 'raumZug', 'raum.rein': 'raumZug', 'raum.weg': 'raumZug', 'raum.bots': 'raumZug' }[aktion];
+    const zuZweit = { 'duell.an': 'duellAn', stichel: 'stichle', zuruf: 'rufe', 'topf.rein': 'topfRein', 'topf.raus': 'topfRaus', 'topf.haus': 'topfHaus', 'tisch.setz': 'tischSetz', 'tisch.bereit': 'tischBereit', 'turnier.rein': 'arenaZug', 'kampf.neu': 'arenaZug', 'kampf.an': 'arenaZug', 'kampf.weg': 'arenaZug', 'kampf.gelesen': 'arenaZug', 'flug.rein': 'flugZug', 'flug.weg': 'flugZug', 'flug.bereit': 'flugZug', 'flug.raus': 'flugZug', 'raum.neu': 'raumZug', 'raum.rein': 'raumZug', 'raum.weg': 'raumZug', 'raum.bots': 'raumZug' }[aktion];
     if (!zuZweit && !Object.hasOwn(AKTIONEN, aktion)) throw new Fehler('Dieses Spiel gibt es nicht.');
     this.wechsel(now);
     this.pruefe(now);
@@ -215,6 +215,13 @@ export class Casino {
     p.stichT = now; q.stiche = [...(q.stiche || []), { v: p.name, i: d.i }].slice(-5);
     this.store.save(p); this.store.save(q);
     return { result: { an: q.name }, laut: false, auch: { id: q.id } };
+  }
+  /** Ruft allen am selben Spiel einen festen Spruch zu. Nichts davon wird gespeichert. */
+  rufe(p, d, now) {
+    if (!Number.isInteger(d.i) || !ZURUFE[d.i] || !['crash', 'roulette', 'battle', 'jackpot', 'duell'].includes(d.wo)) throw new Fehler('Das kann man nicht rufen.');
+    const t = (this.rufT ||= new Map()); if (now - (t.get(p.id) || 0) < 2e3) throw new Fehler('Luft holen, dann weiterrufen.');
+    t.set(p.id, now);
+    return { result: {}, laut: false, ruf: { id: p.id, name: p.name, bild: p.bild, i: d.i, wo: d.wo } };
   }
   /** Offene Duelle, die dieser Spieler sehen darf. */
   duelle(id) {

@@ -1,6 +1,7 @@
 import { avatar, $, $$, bau, bild, html, roh, geld, plus, zahl, komma, datum, dauer, frage, ruhig, ton, merke } from './ui.js';
 import { api as netz } from './api.js';
 import { SPINS_PER_DAY, KISTEN, KISTE_STUFE } from './odds.js';
+import { LAUT, fliege, rufknopf } from './zuruf.js';
 import { DINGE, KISTENFARBE, STUFENFARBE, STUFEN, zustand } from './dinge.js';
 import { ERFOLGE } from './erfolge.js';
 import { FREI } from './profilbild.js';
@@ -362,6 +363,7 @@ async function zeigeSeite() {
     <section class="meine"><h2>Deine Bilanz</h2><div></div></section></div>
     <section class="mehr"><h2>Weiter spielen</h2><div class="streifen">${Object.keys(SPIELE).filter((k) => k !== seite).sort((x, y) => (SPIELE[y].g === s.g) - (SPIELE[x].g === s.g)).slice(0, 9).map((k) => kachel(k))}</div></section></div>`);
   haupt.append(el); bilanz(); malLeiste();
+  if (LAUT.includes(seite)) { const wo = seite; $('.spielkopf h1', el).after(rufknopf(async (i) => { try { await api.ruf('spiel', { aktion: 'zuruf', daten: { i, wo } }); return true; } catch (e) { ctx.meldung(e.message); return false; } })); }
   spiel = mod.default($('.tischplatz', el), ctx) || {}; gemeckert = 0; wach(); if (AUTO.has(seite)) autospiel(el);
 }
 /** Zeigt über dem Spiel, für welches Turnier und welchen Kampf die Runden zählen. */
@@ -735,6 +737,7 @@ function live() {
       if (seite === 'duell' && spiel?.frei) { halt = true; neuerStand(m.ich, true); return spiel.duell(m.duell); }
       const { netto, gegner } = m.duell; zettel(netto > 0 ? 'Duell gewonnen' : 'Duell verloren', html`<b class="${netto > 0 ? 'plus' : 'minus'}">${plus(netto)}</b>${netto > 0 ? `${gegner} hat angenommen und verloren.` : `${gegner} hat angenommen und gewonnen.`}`, '#duell', 'spiel/duell');
     }
+    if (m.zuruf && ich) { if (m.zuruf.wo === seite && (!ich.ruhe || m.zuruf.id === ich.id)) fliege(m.zuruf); return; }
     if (m.raumZug?.mein && ich) {
       const r = m.raumZug.mein; if (r.erfolge) neueErfolge.push(...r.erfolge);
       if (seite === 'battle' && spiel?.frei) { halt = true; ich.raeume = m.ich.raeume; neuerStand(m.ich, true); return spiel.raum(r); }
