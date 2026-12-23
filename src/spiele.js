@@ -1,5 +1,6 @@
 // Spielregeln. Jede Funktion ändert das Spielerdokument p und gibt das Ergebnis zurück.
 import { GESCHENKE, aufgaben, festtag, standVon } from '../public/aufgaben.js';
+import { FISCHE } from '../public/fische.js';
 import * as O from '../public/odds.js';
 import { randInt, randUnit, anteil, malFaktor } from './rng.js';
 
@@ -598,6 +599,27 @@ function upgrade(p, d) {
   return { kiste: d.kiste, ding: d.ding, chance: d.einsatz / wert, lage: w / wert, ok, skins: ok ? [[d.kiste, d.ding, randInt(10_000) / 10_000]] : [], ...ende(p, 'upgrade', d.einsatz, ok ? wert : 0) };
 }
 
+/* ---------- Nachtangeln ---------- */
+function angeln(p, d, now) {
+  muss(typeof d.koeder === 'string' && Object.hasOwn(O.KOEDER, d.koeder), 'Such dir einen Köder aus.');
+  einsatz(p, d.einsatz);
+  const { n, q } = O.KOEDER[d.koeder]; let w = randInt(1000), stufe = 0;
+  while (w >= n[stufe]) w -= n[stufe++];
+  // Große Exemplare sind seltener: das kleinere von zwei zufälligen Gewichten zählt.
+  const fisch = stufe * 4 + randInt(4), [, von, bis] = FISCHE[fisch], g = von + Math.min(randInt(bis - von + 1), randInt(bis - von + 1));
+  const alt = p.fische?.[fisch], rekord = !!alt && g > alt.g;
+  (p.fische ||= {})[fisch] = { n: (alt?.n || 0) + 1, g: Math.max(g, alt?.g || 0), t: alt?.t || now };
+  return { koeder: d.koeder, stufe, fisch, g, neuFisch: !alt, rekord, ...ende(p, 'angeln', d.einsatz, anteil(d.einsatz, q[stufe], 10)) };
+}
+
+/* ---------- Darts ---------- */
+function darts(p, d) {
+  muss(typeof d.ziel === 'string' && Object.hasOwn(O.DARTS, d.ziel), 'Worauf willst du werfen?');
+  einsatz(p, d.einsatz);
+  const { p: chance, q } = O.DARTS[d.ziel], wurf = Array.from({ length: 3 }, () => randInt(chance) === 0), n = wurf.filter(Boolean).length;
+  return { ziel: d.ziel, wurf, n, ...ende(p, 'darts', d.einsatz, anteil(d.einsatz, q[n], 10)) };
+}
+
 /* ---------- Pfand sammeln ---------- */
 function pfand(p, d, now) {
   muss(p.bal + imSpiel(p) < 100, 'Pfand ist nur für Pleitegeier. Du hast noch Geld.');
@@ -675,7 +697,7 @@ export const AKTIONEN = {
   sicbo, keno,
   'turm.start': turmStart, 'turm.auf': turmAuf, 'turm.cash': turmCash,
   'hilo.start': hiloStart, 'hilo.tipp': hiloTipp, 'hilo.cash': hiloCash,
-  vulkan, megarad, battle, upgrade, pfand,
+  vulkan, megarad, battle, upgrade, angeln, darts, pfand,
   'huhn.start': huhnStart, 'huhn.lauf': huhnLauf, 'huhn.cash': huhnCash,
   'elfer.start': elferStart, 'elfer.schuss': elferSchuss, 'elfer.cash': elferCash,
   aufgabe, geschenk, rad,

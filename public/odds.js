@@ -329,6 +329,18 @@ export const ELFER = { kreisliga: 1, bundesliga: 2, wm: 3 };
 export const ELFER_TORE = 10;
 export const elferPays = (liga, n) => [5n ** BigInt(n), BigInt(5 - ELFER[liga]) ** BigInt(n)];
 
+/* ---------- Nachtangeln: von je 1.000 Würfen, Quote in Zehnteln ---------- */
+// Jede Zeile ergibt zusammen genau 1.000 Einsätze, zum Beispiel Wurm: 450 x 0,8 + 150 x 2 + 45 x 5 + 5 x 23.
+export const KOEDER = {
+  wurm: { n: [350, 450, 150, 45, 5], q: [0, 8, 20, 50, 230] },
+  blinker: { n: [550, 290, 110, 44, 6], q: [0, 8, 24, 60, 400] },
+  dynamit: { n: [800, 100, 70, 25, 5], q: [0, 10, 30, 120, 780] },
+};
+
+/* ---------- Darts: drei Pfeile, jeder trifft mit Chance 1/p ---------- */
+// q: Quote in Zehnteln bei 0, 1, 2 oder 3 Treffern. Bull zum Beispiel: (243 x 1 + 27 x 15 + 1 x 352) / 1000 = 1.
+export const DARTS = { zwanzig: { p: 2, q: [0, 5, 11, 32] }, triple: { p: 5, q: [0, 10, 40, 290] }, bull: { p: 10, q: [0, 10, 150, 3520] } };
+
 /* ---------- Mega-Rad: 53 Felder ---------- */
 // Ein Feld mit Quote m gibt es 48 / m Mal. Auf x2 und x3 wird mit doppelter oder dreifacher Quote weitergedreht:
 // V = (48 + 5 V) / 53, also V = 1.

@@ -3,6 +3,7 @@ import { api as netz } from './api.js';
 import { SPINS_PER_DAY, KISTEN, KISTE_STUFE } from './odds.js';
 import { DINGE, KISTENFARBE, STUFENFARBE, STUFEN, zustand } from './dinge.js';
 import { ERFOLGE } from './erfolge.js';
+import { FISCHE, FISCHFARBE, FISCHSTUFE, gewicht } from './fische.js';
 import { STICHEL, wahl, flurfunk, spielspruch } from './sprueche.js';
 import { ab, punkte, stufe, titel } from './level.js';
 import { MUETZE, schnee } from './winter.js';
@@ -15,6 +16,8 @@ import { rueckenBild, setzeRuecken } from './karten.js';
 const api = globalThis.ZERO_API || netz;
 /** t Titel, k Kurztext, a Leuchtfarbe, g Gruppen, r Regeln in Kurzform, h Hausvorteil */
 const SPIELE = {
+  darts: { t: 'Darts', k: 'Drei Pfeile, bis 352×', a: '#ff4a3c', g: 'sofort', h: '0 %', n: 1, r: ['Such dir ein Ziel und wirf drei Pfeile. Je mehr treffen, desto mehr gibt es.', 'Die einfache 20 triffst du jedes zweite Mal, die Triple 20 jedes fünfte, das Bullseye jedes zehnte.', 'Drei Mal ins Schwarze klappt in einer von 1.000 Runden und zahlt 352×. Alle Ausgänge zusammen ergeben genau deinen Einsatz.'] },
+  angeln: { t: 'Nachtangeln', k: '20 Arten, eine heißt Nessie', a: '#2fb4e8', g: 'sofort', h: '0 %', n: 1, r: ['Köder wählen, auswerfen, hoffen. Was anbeißt, wird sofort nach Seltenheit bezahlt.', 'Der Wurm fängt oft etwas Kleines, Dynamit fast nur Schrott, dafür ab und zu ein Ungeheuer.', 'Jede Art landet mit deinem Rekordgewicht im Lexikon.', 'Bei jedem Köder ergeben alle Gewinne aus 1.000 Würfen genau 1.000 Einsätze.'] },
   duell: { t: 'Duell', k: 'Du gegen echte Spieler', a: '#ff5a3c', g: 'tisch', h: '0 %', n: 1, r: ['Leg einen Einsatz hin und fordere jemanden heraus oder warte, wer sich traut. Der Gegner legt gleich viel dazu.', 'Dem Forderer gehört die Krone, dem anderen die Null. Der Sieger bekommt beide Einsätze.', 'Kommt keiner, springt das Haus ein. Die Münze ist fair, die Chance immer genau 50 zu 50.'] },
   vulkan: { t: 'Vulkan', k: 'Lawinen, Freispiele, bis 20×', a: '#ff6a1e', g: 'automat', h: '0 %', n: 1, r: ['Neun gleiche Steine irgendwo auf dem Feld gewinnen. Sie zerplatzen, neue fallen nach, und der Multiplikator steigt.', 'Vier Vulkane bringen acht Freispiele mit doppelten Stufen, bis zu 20×.', 'Alle Lawinen und Freispiele zusammen geben im Schnitt genau einen Einsatz zurück.'] },
   elfer: { t: 'Elfmeter', k: 'Fünf Ecken, ein Torwart', a: '#a6f02a', g: 'sofort', h: '0 %', n: 1, r: ['Such dir eine Ecke aus und schieß. Geht der Ball rein, steigt die Quote, und du darfst noch mal.', 'In der Kreisliga hält der Torwart eine von fünf Ecken, in der Bundesliga zwei, im WM-Finale drei. Welche, wird bei jedem Schuss neu gelost.', 'Jedes Tor zahlt genau das, was es an Risiko kostet. Nach jedem Treffer kannst du aufhören.'] },
@@ -179,7 +182,7 @@ const neuGeschafft = [];
 function geschafft(alt, neu) { if (alt.tag !== neu.tag) return; aufgaben(neu.tag).forEach((a, i) => { if (alt.n[i] < a.ziel && neu.n[i] >= a.ziel) neuGeschafft.push(a.text); }); }
 
 /* ---------- Autospiel ---------- */
-const AUTO = new Set(['slot', 'slot5', 'vulkan', 'wuerfel', 'baccarat', 'kiste', 'upgrade', 'megarad']);
+const AUTO = new Set(['slot', 'slot5', 'vulkan', 'wuerfel', 'baccarat', 'kiste', 'upgrade', 'megarad', 'angeln', 'darts']);
 let auto = null, runde = 0;
 /** Drückt den großen Knopf immer wieder, bis jemand stoppt, das Geld nicht reicht oder etwas Großes fällt. */
 function autospiel(el) {
@@ -412,6 +415,7 @@ function lexikon() {
   const ring = (x, n, t) => html`<div class="ring" style="--p:${((x / n) * 100).toFixed(1)}"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle cx="60" cy="60" r="52" class="voll" pathLength="100"/></svg><div><b>${x}</b><span>von ${n}</span></div><p>${t}</p></div>`;
   haupt.append(bau(html`<div class="lexikon"><header class="lexkopf"><div><h1>Lexikon</h1><p class="gross">Alles, was du je gezogen, geschafft und abgeräumt hast.</p>${da ? html`<p>Deine verschiedenen Skins sind zusammen ${geld(wert)} wert.</p>` : ''}</div>${ring(da, alle, 'Skins')}${ring(hab, erf.length, 'Erfolge')}</header>
     <section><h2>Skins</h2><div class="kistenwahl" role="radiogroup" aria-label="Kiste">${Object.entries(KISTEN).map(([k, c]) => { const n = DINGE[k].filter((_, i) => sk[`${k}-${i}`]).length; return html`<button role="radio" data-k="${k}" style="--a:${KISTENFARBE[k][1]}">${bild('kiste/' + k)}<b>${c.name}</b><small>${n} von 11</small><i style="--p:${n / 0.11}%"></i></button>`; })}</div><ul class="skins"></ul></section>
+    <section><h2>Fische und anderer Fang</h2><ul class="skins fische">${FISCHE.map(([name], i) => { const f = ich.fische[i], st = i >> 2; return html`<li class="${f ? 'da' : ''} ${st === 4 ? 'gold' : ''}" style="--f:${FISCHFARBE[st]}">${bild('fang/' + i, f ? name : '')}<span><small>${FISCHSTUFE[st]}</small><b>${f ? name : 'Noch nicht gefangen'}</b>${f ? html`<em>${gewicht(f.g)}</em><small>${f.n}× gefangen</small>` : ''}</span></li>`; }).reverse()}</ul></section>
     <section><h2>Erfolge</h2><ul class="erfolge">${[...erf].sort((a, b) => (ich.erfolge[b] || 0) - (ich.erfolge[a] || 0)).map((k) => { const e = ERFOLGE[k], t = ich.erfolge[k]; return html`<li class="${t ? 'da' : ''}">${bild(e.bild)}<span><b>${e.name}</b>${e.text}${t ? html`<time>${new Date(t).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })}</time>` : ''}</span></li>`; })}</ul></section>
     <section><h2>Größte Gewinne</h2>${ich.top.length ? html`<ol class="top">${ich.top.map((x, i) => html`<li style="--a:${SPIELE[x.s]?.a || '#fff'}"><span class="platz p${i + 1}">${i + 1}</span>${bild('spiel/' + x.s)}<span class="name"><b>${SPIELE[x.s]?.t || x.s}</b><small>${uhrzeit(x.t)}${x.m ? html`, ${komma(x.m)}×` : ''}</small></span><b class="plus">${plus(x.n)}</b></li>`)}</ol>` : html`<p>Noch kein Gewinn. Das wird schon. Vielleicht.</p>`}</section></div>`));
   const zeige = () => {
