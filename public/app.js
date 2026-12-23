@@ -21,7 +21,7 @@ import { jubel } from './jubel.js';
 
 const api = globalThis.ZERO_API || netz;
 // Skins öffnen sich überall im Haus unter der Lupe
-document.addEventListener('click', (e) => { const b = e.target.closest('[data-lupe]'); if (b) import('./lupe.js').then((m) => m.lupe(b.dataset.lupe, b.dataset.z ? +b.dataset.z : undefined)); });
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-lupe]'); if (b) import('./lupe.js').then((m) => m.lupe(b.dataset.lupe, b.dataset.z ? +b.dataset.z : undefined, ich?.skins[b.dataset.lupe] && !b.closest('.spielerkarte') ? { ist: ich.zeig === b.dataset.lupe, setze: () => zeigeSkin(b.dataset.lupe) } : null)); });
 /** t Titel, k Kurztext, a Leuchtfarbe, g Gruppen, r Regeln in Kurzform, h Hausvorteil */
 const SPIELE = {
   korb: { t: 'Basketball', k: 'Vom Korbleger bis zum Oberrang', a: '#ff7a2f', g: 'sofort', h: '0 %', n: 1, r: ['Such dir aus, von wo du wirfst. Je weiter weg, desto mehr gibt es.', 'Der Korbleger sitzt in drei von vier Versuchen und zahlt 1,33×. Vom Oberrang trifft einer von 60 und zahlt 60×.', 'Quote mal Chance ist überall genau 1.'] },
@@ -251,12 +251,19 @@ function post() {
     l.slice(-3).forEach((x, i) => setTimeout(() => { if (ich && STICHEL[x.i]) croupier(STICHEL[x.i], `${x.v} stichelt`, 'stich'); }, i * 4700));
   }
 }
+const skinTeile = (k) => { const i = k.lastIndexOf('-'), n = +k.slice(i + 1), kiste = k.slice(0, i), [waffe, titel_] = (DINGE[kiste]?.[n]?.[0] || '').split(' | '); return { kiste, n, waffe, titel: titel_, st: KISTE_STUFE[n], f: STUFENFARBE[KISTE_STUFE[n]] }; };
+/** Der Lieblingsskin groß im Scheinwerferlicht, ein Klick öffnet ihn in 3D. */
+const sockel = (k, z) => { const s = skinTeile(k); return html`<button class="schaustueck" style="--f:${s.f}" data-lupe="${k}" ${z == null ? '' : html`data-z="${z}"`} aria-label="${s.waffe} ${s.titel} in 3D ansehen">${bild('gross/' + k)}<span><small>${s.waffe}, ${STUFEN[s.st]}</small><b>${s.titel}</b><em>${geld(wertVon(s.kiste, s.n))}</em></span></button>`; };
+const kleinSkin = (id) => { const k = tafelDaten?.jetzt.find((x) => x.id === id)?.zeig; return k ? html`<span class="zeigt" style="--f:${skinTeile(k).f}">${bild('ding/' + k)}</span>` : ''; };
+async function zeigeSkin(k) {
+  try { const a = await api.ruf('spiel', { aktion: 'zeig', daten: { k } }); ich.zeig = a.ich.zeig; $('.schaustueck')?.replaceWith(bau(sockel(k, ich.skins[k].z))); if (seite === 'rangliste' || seite === '') holeTafel(); return true; } catch (x) { ctx.meldung(x.message); return false; }
+}
 /** Was ein Spieler vorzuweisen hat, und wo er am meisten liegen lässt. */
 function vitrine(name, v) {
   if (!v.runden) return html`<p>${name} hat noch keine Runde gespielt. Traut sich wohl nicht.</p>`;
   const spiel_ = (s) => SPIELE[s]?.t || s;
   const r = html`<p class="rangzeile">${wappen(v.w, 'klein')}<span><b>${RAENGE[rangVon(v.w)][0]}</b>, ${zahl(v.w)} Wertung${v.pokale ? `, ${v.pokale} ${v.pokale === 1 ? 'Turniersieg' : 'Turniersiege'}` : ''}<small>${v.bilanz ? `Gegen dich: ${v.bilanz.n} ${v.bilanz.n === 1 ? 'Sieg' : 'Siege'}, ${v.bilanz.s} ${v.bilanz.s === 1 ? 'Niederlage' : 'Niederlagen'}` : 'Ihr habt noch nie gegeneinander gespielt.'}</small></span></p>`;
-  return html`${r}${v.vorn.length ? html`<ul class="regal">${v.vorn.map((k) => { const i = k.lastIndexOf('-'), n = +k.slice(i + 1); return html`<li style="--f:${STUFENFARBE[KISTE_STUFE[n]]}">${bild('ding/' + k)}<span>${DINGE[k.slice(0, i)]?.[n]?.[0].split(' | ').at(-1) || ''}</span></li>`; })}</ul>` : ''}
+  return html`${v.zeig ? sockel(v.zeig, v.z) : ''}${r}${v.vorn.length ? html`<ul class="regal">${v.vorn.map((k) => { const i = k.lastIndexOf('-'), n = +k.slice(i + 1); return html`<li style="--f:${STUFENFARBE[KISTE_STUFE[n]]}">${bild('ding/' + k)}<span>${DINGE[k.slice(0, i)]?.[n]?.[0].split(' | ').at(-1) || ''}</span></li>`; })}</ul>` : ''}
     <p><b>${zahl(v.runden)}</b> Runden, <b>${v.skins}</b> ${v.skins === 1 ? 'Skin' : 'Skins'}, <b>${v.erfolge}</b> ${v.erfolge === 1 ? 'Erfolg' : 'Erfolge'}. ${v.oft ? `Klebt am liebsten bei ${spiel_(v.oft.s)}.` : ''}</p>
     ${v.top ? html`<p>Größter Gewinn: <b class="plus">${plus(v.top.n)}</b> bei ${spiel_(v.top.s)}. Seitdem redet ${name} von nichts anderem.</p>` : ''}
     ${v.tief ? html`<p>Wunder Punkt: ${spiel_(v.tief.s)}. Dort liegen <b class="minus">${geld(-v.tief.d)}</b> begraben.</p>` : ''}`;
@@ -482,7 +489,7 @@ async function holeTafel() {
 }
 /** Ergänzt Bild und Krone, die in alten Ranglisten nicht mitgespeichert sind. */
 const voll = (p) => ({ ...p, bild: tafelDaten?.jetzt.find((x) => x.id === p.id)?.bild, krone: tafelDaten?.koenig === p.id });
-const zeilen = (l, plusZeichen, tun) => { const max = Math.max(1, ...l.map((p) => Math.abs(p.v))); return l.map((p, i) => html`<li class="${p.id === ich.id ? 'ich' : ''}" style="--w:${((Math.abs(p.v) / max) * 100).toFixed(1)}%"><span class="platz p${i + 1}">${i + 1}</span>${avatar(voll(p))}<span class="name"><span>${p.name}${tafelDaten?.da?.includes(p.id) ? html`<i class="anwesend" title="Online"></i>` : ''}</span>${p.stufe ? html`<small>${titel(p.stufe)}, Level ${p.stufe}</small>` : ''}</span><b class="${plusZeichen ? (p.v < 0 ? 'minus' : p.v ? 'plus' : '') : ''}">${plusZeichen ? plus(p.v) : geld(p.v)}</b>${tun ? tun(p) : p.id !== ich.id && tafelDaten?.jetzt.some((x) => x.id === p.id) ? html`<button class="mehrvon" data-spieler="${p.id}" aria-label="${p.name} ansehen"></button>` : ''}</li>`).join(''); };
+const zeilen = (l, plusZeichen, tun) => { const max = Math.max(1, ...l.map((p) => Math.abs(p.v))); return l.map((p, i) => html`<li class="${p.id === ich.id ? 'ich' : ''}" style="--w:${((Math.abs(p.v) / max) * 100).toFixed(1)}%"><span class="platz p${i + 1}">${i + 1}</span>${avatar(voll(p))}<span class="name"><span>${p.name}${tafelDaten?.da?.includes(p.id) ? html`<i class="anwesend" title="Online"></i>` : ''}</span>${p.stufe ? html`<small>${titel(p.stufe)}, Level ${p.stufe}</small>` : ''}</span>${tun ? '' : kleinSkin(p.id)}<b class="${plusZeichen ? (p.v < 0 ? 'minus' : p.v ? 'plus' : '') : ''}">${plusZeichen ? plus(p.v) : geld(p.v)}</b>${tun ? tun(p) : p.id !== ich.id && tafelDaten?.jetzt.some((x) => x.id === p.id) ? html`<button class="mehrvon" data-spieler="${p.id}" aria-label="${p.name} ansehen"></button>` : ''}</li>`).join(''); };
 
 /* ---------- Lexikon ---------- */
 let lexKiste = 'hinterhof';
@@ -538,7 +545,7 @@ function jagd(l) {
   const [z, text] = i ? [l[i - 1], `Noch ${geld(l[i - 1].v - l[i].v + 1)}, dann überholst du ${l[i - 1].name}.`] : [l[1], `${l[1].name} sitzt dir im Nacken, nur ${geld(l[0].v - l[1].v)} dahinter.`];
   return html`<div class="jagd">${avatar(voll(z))}<b>${text}</b><button class="leise" data-spieler="${z.id}">Herausfordern</button></div>`;
 }
-const podest = (l) => (l.length < 2 ? '' : html`<div class="podest">${[1, 0, 2].map((i) => (l[i] ? html`<div class="p${i + 1}">${avatar(voll(l[i]))}<span>${l[i].name}</span><small class="${l[i].v < 0 ? 'minus' : 'plus'}">${plus(l[i].v)}</small><b>${i + 1}</b></div>` : html`<div></div>`))}</div>`);
+const podest = (l) => (l.length < 2 ? '' : html`<div class="podest">${[1, 0, 2].map((i) => (l[i] ? html`<div class="p${i + 1}">${avatar(voll(l[i]))}${kleinSkin(l[i].id)}<span>${l[i].name}</span><small class="${l[i].v < 0 ? 'minus' : 'plus'}">${plus(l[i].v)}</small><b>${i + 1}</b></div>` : html`<div></div>`))}</div>`);
 
 /* ---------- Design ---------- */
 let sendeDesign;
@@ -610,6 +617,13 @@ function bildWahl() {
   };
   d.showModal();
 }
+function skinWahl() {
+  const l = Object.keys(ich.skins).sort((a, b) => { const x = skinTeile(a), y = skinTeile(b); return wertVon(y.kiste, y.n) - wertVon(x.kiste, x.n); });
+  const d = bau(html`<dialog class="bildkarte skinkarte"><h2>Womit willst du angeben?</h2><p>Der teuerste steht vorn. Du darfst natürlich auch Schrott lieben.</p><div role="radiogroup" aria-label="Lieblingsskin">${l.map((k) => { const s = skinTeile(k); return html`<button role="radio" data-s="${k}" style="--f:${s.f}" aria-checked="${ich.zeig === k}">${bild('ding/' + k)}<b>${s.titel}</b><small>${geld(wertVon(s.kiste, s.n))}</small></button>`; })}</div><button class="leise" data-zu>Schließen</button></dialog>`);
+  document.body.append(d); d.onclose = () => d.remove();
+  d.onclick = async (e) => { if (e.target === d || e.target.closest('[data-zu]')) return d.close(); const b = e.target.closest('[data-s]'); if (b && (await zeigeSkin(b.dataset.s))) { ton.gewinn(); d.close(); } };
+  d.showModal();
+}
 /** Verlauf des Vermögens als Linie. */
 function kurve(l) {
   if (l.length < 2) return '';
@@ -623,6 +637,7 @@ function profil() {
   const wert = (t, v, art = '') => html`<div><dt>${t}</dt><dd class="${art}">${v}</dd></div>`;
   haupt.append(bau(html`<div class="profil"><header><button class="bildwahl" id="bildwahl" aria-label="Profilbild ändern">${avatar({ ...ich, krone: ich.koenig })}</button><div><h1>${ich.name}</h1><p>Dabei seit ${datum(ich.seit, { day: 'numeric', month: 'long', year: 'numeric' })}${ich.admin ? ', Admin' : ich.chef && !api.probe ? ', Chef des Hauses' : ''}</p></div><div class="stand"><span><b>${titel(stufe(ich))}</b>Level ${stufe(ich)}</span><i><s style="width:${fortschritt().toFixed(1)}%"></s></i><small>Noch ${zahl(ab(stufe(ich) + 1) - punkte(ich))} Punkte bis Level ${stufe(ich) + 1}. Jede Runde gibt 1, ein neuer Skin 5, eine Tagesaufgabe 10, ein Erfolg 15.</small></div></header>
     <dl class="werte">${wert('Runden', zahl(ges.n))}${wert('An den Tischen', plus(ges.d), ges.d < 0 ? 'minus' : ges.d ? 'plus' : '')}${wert('Vom Glücksrad', plus(ich.rad.summe), ich.rad.summe ? 'plus' : '')}${wert('Bester Gewinn', geld(ich.best))}</dl>
+    ${ich.zeig ? html`<section class="lieblingsplatz"><div><h2>Dein Lieblingsskin</h2><p>Damit gibst du in der Rangliste und auf deiner Karte an.</p><button class="leise" id="skinwahl">Anderen aussuchen</button></div>${sockel(ich.zeig, ich.skins[ich.zeig]?.z)}</section>` : ''}
     ${kurve(ich.kurve)}
     ${s.length ? html`<div class="tabelle"><table><thead><tr><th>Spiel</th><th>Runden</th><th>Gesetzt</th><th>Ergebnis</th></tr></thead><tbody>${s.map(([k, x]) => html`<tr><td>${SPIELE[k] ? bild('spiel/' + k) : ''}${SPIELE[k]?.t || k}</td><td>${zahl(x.n)}</td><td>${zahl(x.ein / 100)} €</td><td class="${x.aus < x.ein ? 'minus' : 'plus'}">${plus(x.aus - x.ein)}</td></tr>`)}</tbody></table></div>` : html`<p>Noch keine Runde gespielt.</p>`}
     ${ich.chef && !api.probe ? html`<section class="chef"><h2>Spieler verwalten</h2><p>Du bist der Chef, deshalb siehst nur du das hier.</p><ol class="liste"></ol><form id="adminpw"><h3>Admin-Konto</h3><p>${ich.adminDa ? 'Das Konto „Admin“ gibt es schon. Hier bekommt es ein neues Passwort.' : 'Legt das Konto „Admin“ an. Es kann allen Geld geben und abziehen, steht nicht in der Rangliste, und jede seiner Taten steht rot im Flurfunk.'}</p><label>Passwort für „Admin“<input type="password" name="pw" autocomplete="new-password" minlength="6" required></label><button class="leise">${ich.adminDa ? 'Neues Passwort setzen' : 'Admin-Konto anlegen'}</button></form></section>` : ''}
@@ -630,7 +645,7 @@ function profil() {
     <section><h2>Als App installieren</h2><p><b>Windows:</b> In Chrome oder Edge oben rechts im Menü auf „Installieren“ klicken.</p><p><b>iPhone:</b> In Safari auf Teilen, dann „Zum Home-Bildschirm“.</p><p><b>Android:</b> In Chrome im Menü „App installieren“.</p></section></div>
     <label class="schalter"><input type="checkbox" id="ruhe" ${roh(ich.ruhe ? 'checked' : '')}><i></i><span><b>Ohren zuhalten</b>Andere können dir dann keine Sticheleien schicken.</span></label>
     <div class="abschied"><button class="leise" id="raus">Abmelden</button><button class="leise gefahr" id="weg">Konto löschen</button></div>`}</div>`));
-  $('#bildwahl').onclick = bildWahl;
+  $('#bildwahl').onclick = bildWahl; if ($('#skinwahl')) $('#skinwahl').onclick = skinWahl;
   if (api.probe) return;
   $('#raus').onclick = async () => { try { await api.ruf('logout', {}); } finally { abgemeldet(); croupier(wahl('tschuess'), '', 'hinweis'); } };
   $('#weg').onclick = kontoLoeschen;

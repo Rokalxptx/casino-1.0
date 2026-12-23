@@ -17,6 +17,9 @@ import { mitternacht, montag, plusTage, tag } from './zeit.js';
 
 export { Fehler, crashEnde };
 export const vermoegen = (p) => p.bal + imSpiel(p);
+const skinWert = (k) => { const i = k.lastIndexOf('-'); return kistenWert(k.slice(0, i), +k.slice(i + 1)); };
+/** Der Skin, mit dem jemand angibt: der selbst gewählte, sonst der teuerste. */
+export const vorzeige = (p) => (p.skins?.[p.zeig] ? p.zeig : Object.keys(p.skins || {}).reduce((a, k) => (!a || skinWert(k) > skinWert(a) ? k : a), ''));
 /** So lange bleibt der gemeinsame Topf offen, sobald zwei Spieler drin sind. */
 export const TOPF_ZEIT = 25_000;
 /** Roulette für alle: so lange darf gesetzt werden, und so lange dreht danach das Rad. */
@@ -372,7 +375,7 @@ export class Casino {
       woche: vermoegen(p) - p.wocheStart, seit: p.seit,
       rad: { rest: SPINS_PER_DAY - (p.radTag === this.heute ? p.radN : 0), naechste: mitternacht(plusTage(this.heute, 1)), summe: p.radSumme || 0 },
       stats: p.stats, best: p.best, kurve: p.kurve || [], letzte: p.letzte || [],
-      skins: p.skins || {}, fische: p.fische || {}, erfolge: p.erfolge || {}, top: p.top || [], design: gueltig(p.design), kugel: p.kugel || [], crashs: p.crashs || [],
+      skins: p.skins || {}, zeig: vorzeige(p), fische: p.fische || {}, erfolge: p.erfolge || {}, top: p.top || [], design: gueltig(p.design), kugel: p.kugel || [], crashs: p.crashs || [],
       duelle: this.duelle(p.id), raeume: this.raum.sicht(), topf: this.topfSicht(now), tisch: this.tischSicht(now), flug: this.flug.sicht(now), arena: this.arena.sicht(p.id), kpost: p.kpost || [], stiche: p.stiche || [], ruhe: !!p.ruhe, lieb: p.lieb || [],
       mines: p.mines && { bet: p.mines.bet, minen: p.mines.lage.length, offen: p.mines.offen },
       crash: p.crash && { bet: p.crash.bet, auto: p.crash.auto, seit: now - p.crash.t0 },
@@ -395,10 +398,10 @@ export class Casino {
   vitrine(id, ich) {
     const p = this.players.get(id); if (!p) return null;
     const l = Object.entries(p.stats).map(([s, x]) => ({ s, n: x.n, d: x.aus - x.ein })), max = (f) => l.reduce((a, b) => (!a || f(b) > f(a) ? b : a), null);
-    const wert = (k) => { const i = k.lastIndexOf('-'); return kistenWert(k.slice(0, i), +k.slice(i + 1)); }, skins = Object.keys(p.skins || {}), tief = max((x) => -x.d);
+    const zeig = vorzeige(p), skins = Object.keys(p.skins || {}), tief = max((x) => -x.d);
     return {
       runden: l.reduce((a, x) => a + x.n, 0), oft: max((x) => x.n), tief: tief?.d < 0 ? tief : null, top: p.top?.[0] || null, erfolge: Object.keys(p.erfolge || {}).length, w: p.w ?? START_WERTUNG, siege: p.kampfSiege || 0, pokale: p.pokale || 0, bilanz: ich?.bilanz?.[id] || null,
-      skins: skins.length, vorn: skins.sort((a, b) => wert(b) - wert(a)).slice(0, 4),
+      skins: skins.length, zeig, z: p.skins?.[zeig]?.z, vorn: skins.filter((k) => k !== zeig).sort((a, b) => skinWert(b) - skinWert(a)).slice(0, 4),
     };
   }
   tafel(now) {
@@ -408,7 +411,7 @@ export class Casino {
       heute: this.heute, montag: montag(this.heute),
       naechsterTag: mitternacht(plusTage(this.heute, 1)),
       wochenende: mitternacht(plusTage(montag(this.heute), 7)),
-      jetzt: alle.map((p) => ({ id: p.id, name: p.name, bild: p.bild, v: vermoegen(p), chef: !!p.chef, stufe: stufe(p) })).sort((a, b) => b.v - a.v),
+      jetzt: alle.map((p) => ({ id: p.id, name: p.name, bild: p.bild, zeig: vorzeige(p), v: vermoegen(p), chef: !!p.chef, stufe: stufe(p) })).sort((a, b) => b.v - a.v),
       woche: alle.map((p) => ({ id: p.id, name: p.name, v: vermoegen(p) - p.wocheStart, stufe: stufe(p) })).sort((a, b) => b.v - a.v),
       tage: this.store.get('tage') || [], wochen: this.store.get('wochen') || [], feed: this.feed, koenig: this.koenig(), turniere: this.store.get('turniere') || [],
       liga: alle.map((p) => ({ id: p.id, name: p.name, bild: p.bild, w: p.w ?? START_WERTUNG, siege: p.kampfSiege || 0, pokale: p.pokale || 0 })).sort((a, b) => b.w - a.w || b.siege - a.siege),

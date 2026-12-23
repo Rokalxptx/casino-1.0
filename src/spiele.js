@@ -66,6 +66,13 @@ function bild(p, d) {
   return {};
 }
 
+/** Lieblingsskin für Profil und Rangliste. Nur, was man selbst gezogen hat. */
+function zeig(p, d) {
+  muss(typeof d.k === 'string' && Object.hasOwn(p.skins || {}, d.k), 'Den Skin musst du erst ziehen.');
+  p.zeig = d.k;
+  return {};
+}
+
 /* ---------- Roulette ---------- */
 /** Prüft die Wetten und liefert ihre Summe. */
 export function rouletteSumme(w) {
@@ -818,7 +825,7 @@ export const AKTIONEN = {
   sicbo, keno,
   'turm.start': turmStart, 'turm.auf': turmAuf, 'turm.cash': turmCash,
   'hilo.start': hiloStart, 'hilo.tipp': hiloTipp, 'hilo.cash': hiloCash,
-  korb, 'ballon.pump': ballonPump, 'ballon.cash': ballonCash, tresor, greifer, murmel, craps, 'craps.weg': crapsWeg, bild, vulkan, megarad, battle, upgrade, angeln, darts, huetchen, bowling, pfand,
+  korb, 'ballon.pump': ballonPump, 'ballon.cash': ballonCash, tresor, greifer, murmel, craps, 'craps.weg': crapsWeg, bild, zeig, vulkan, megarad, battle, upgrade, angeln, darts, huetchen, bowling, pfand,
   'huhn.start': huhnStart, 'huhn.lauf': huhnLauf, 'huhn.cash': huhnCash,
   'elfer.start': elferStart, 'elfer.schuss': elferSchuss, 'elfer.cash': elferCash,
   aufgabe, geschenk, rad,

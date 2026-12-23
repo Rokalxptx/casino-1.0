@@ -5,15 +5,17 @@ import { DINGE, STUFEN, STUFENFARBE, zustand } from './dinge.js';
 import { buehne3d, klemme } from './drei/buehne.js';
 
 const NEIGUNG = 0.75;
-/** ding: 'kiste-nummer', z: Abnutzung des eigenen Stücks, falls vorhanden. */
-export async function lupe(ding, z) {
+/** ding: 'kiste-nummer', z: Abnutzung des eigenen Stücks, falls vorhanden. zeigen: { ist, setze } macht es zum Lieblingsskin. */
+export async function lupe(ding, z, zeigen) {
   const strich = ding.lastIndexOf('-'), k = ding.slice(0, strich), i = +ding.slice(strich + 1), eintrag = DINGE[k]?.[i]; if (!eintrag || $('.lupe')) return;
   const [name, art, muster, a, b] = eintrag, st = KISTE_STUFE[i], [waffe, titel] = name.split(' | ');
-  const d = bau(html`<dialog class="lupe" style="--f:${STUFENFARBE[st]}" aria-label="${name}"><div class="blick" tabindex="0" role="img" aria-label="${name}, drehbar mit den Pfeiltasten">${bild('gross/' + ding, '')}</div><div class="schild"><div><small>${waffe}, ${STUFEN[st]}</small><h2>${titel}</h2></div><p><b>${geld((KISTEN[k].preis / 100) * KISTEN[k].wert[i])}</b>${z === undefined ? '' : html`<span>${zustand(z)}, ${komma(z)}</span>`}</p></div><p class="hilfe">Modell wird poliert</p><button class="leise" data-zu>Schließen</button></dialog>`);
+  const d = bau(html`<dialog class="lupe" style="--f:${STUFENFARBE[st]}" aria-label="${name}"><div class="blick" tabindex="0" role="img" aria-label="${name}, drehbar mit den Pfeiltasten">${bild('gross/' + ding, '')}</div><div class="schild"><div><small>${waffe}, ${STUFEN[st]}</small><h2>${titel}</h2></div><p><b>${geld((KISTEN[k].preis / 100) * KISTEN[k].wert[i])}</b>${z === undefined ? '' : html`<span>${zustand(z)}, ${komma(z)}</span>`}</p></div><p class="hilfe">Modell wird poliert</p><div class="reihe">${zeigen ? html`<button class="leise lieblingsknopf" data-stern aria-pressed="${zeigen.ist}">${zeigen.ist ? 'Dein Lieblingsskin' : 'Zum Lieblingsskin machen'}</button>` : ''}<button class="leise" data-zu>Schließen</button></div></dialog>`);
   document.body.append(d); d.showModal(); ton.zisch(); $('img', d).loading = 'eager';
   let offen = true, buehne = null, stopp = null;
   d.addEventListener('close', () => { offen = false; stopp?.(); buehne?.ende(); d.remove(); });
-  d.onclick = (e) => { if (e.target === d || e.target.closest('[data-zu]')) d.close(); };
+  d.onclick = (e) => {
+    const b = e.target.closest('[data-stern]'); if (b) { if (b.getAttribute('aria-pressed') === 'true') return; zeigen.setze().then((ok) => { if (ok) { b.setAttribute('aria-pressed', 'true'); b.textContent = 'Dein Lieblingsskin'; ton.gewinn(); } }); return; }
+    if (e.target === d || e.target.closest('[data-zu]')) d.close(); };
   const el = $('.blick', d), hilfe = $('.hilfe', d); await new Promise((r) => setTimeout(r, 420)); // erst aufklappen lassen, dann rechnen
   if (!offen) return;
   const { skin } = await import('./drei/waffen.js').catch(() => ({})), s = skin && offen && (await buehne3d(el, { fov: 24, von: [0, 1.6, 15] }));
