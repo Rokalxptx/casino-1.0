@@ -229,14 +229,25 @@ function post() {
     l.slice(-3).forEach((x, i) => setTimeout(() => { if (ich && STICHEL[x.i]) croupier(STICHEL[x.i], `${x.v} stichelt`, 'stich'); }, i * 4700));
   }
 }
+/** Was ein Spieler vorzuweisen hat, und wo er am meisten liegen lässt. */
+function vitrine(name, v) {
+  if (!v.runden) return html`<p>${name} hat noch keine Runde gespielt. Traut sich wohl nicht.</p>`;
+  const spiel_ = (s) => SPIELE[s]?.t || s;
+  return html`${v.vorn.length ? html`<ul class="regal">${v.vorn.map((k) => { const i = k.lastIndexOf('-'), n = +k.slice(i + 1); return html`<li style="--f:${STUFENFARBE[KISTE_STUFE[n]]}">${bild('ding/' + k)}<span>${DINGE[k.slice(0, i)]?.[n]?.[0].split(' | ').at(-1) || ''}</span></li>`; })}</ul>` : ''}
+    <p><b>${zahl(v.runden)}</b> Runden, <b>${v.skins}</b> ${v.skins === 1 ? 'Skin' : 'Skins'}, <b>${v.erfolge}</b> ${v.erfolge === 1 ? 'Erfolg' : 'Erfolge'}. ${v.oft ? `Klebt am liebsten bei ${spiel_(v.oft.s)}.` : ''}</p>
+    ${v.top ? html`<p>Größter Gewinn: <b class="plus">${plus(v.top.n)}</b> bei ${spiel_(v.top.s)}. Seitdem redet ${name} von nichts anderem.</p>` : ''}
+    ${v.tief ? html`<p>Wunder Punkt: ${spiel_(v.tief.s)}. Dort liegen <b class="minus">${geld(-v.tief.d)}</b> begraben.</p>` : ''}`;
+}
 function spielerKarte(id) {
   const p = tafelDaten?.jetzt.find((x) => x.id === id), w = tafelDaten?.woche.find((x) => x.id === id);
   if (!p || id === ich.id) return;
   const da = tafelDaten.da?.includes(id);
   const d = bau(html`<dialog class="spielerkarte"><header>${avatar(voll(p))}<div><h2>${p.name}</h2><p>${titel(p.stufe)}, Level ${p.stufe}${da ? html`<em>online</em>` : ''}</p></div></header>
     <dl><div><dt>Vermögen</dt><dd>${geld(p.v)}</dd></div><div><dt>Diese Woche</dt><dd class="${w.v < 0 ? 'minus' : w.v ? 'plus' : ''}">${plus(w.v)}</dd></div></dl>
+    <div class="vitrine" aria-live="polite"></div>
     <a class="knopf haupt" href="#duell">Zum Duell fordern</a><h3>Sticheln</h3><ul>${STICHEL.map((t, i) => html`<li><button data-i="${i}">${t}</button></li>`)}</ul><button class="leise" data-zu>Schließen</button></dialog>`);
   document.body.append(d); d.onclose = () => d.remove();
+  api.ruf('spieler?id=' + encodeURIComponent(id)).then((v) => { if (d.isConnected) $('.vitrine', d).innerHTML = vitrine(p.name, v); }).catch(() => {});
   d.onclick = async (e) => {
     if (e.target === d || e.target.closest('[data-zu]')) return d.close();
     if (e.target.closest('a')) { ctx.gegen = id; d.close(); return; }

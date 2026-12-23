@@ -94,6 +94,7 @@ export class CasinoServer extends DurableObject {
       if (pfad === 'ich') return antwort({ ich: ich ? this.casino.sicht(ich, Date.now()) : null, code: !!this.env.EINLADUNGSCODE });
       if (!ich) return antwort({ fehler: 'Bitte melde dich an.' }, 401);
       if (pfad === 'tafel') return antwort({ ...this.casino.tafel(Date.now()), da: [...new Set(this.ctx.getWebSockets().filter((ws) => ws.readyState === 1).map((ws) => this.ctx.getTags(ws)[0]))] });
+      if (pfad === 'spieler') { const v = this.casino.vitrine(url.searchParams.get('id')); return v ? antwort(v) : antwort({ fehler: 'Den gibt es nicht mehr.' }, 404); }
       if (pfad === 'live') {
         if (req.headers.get('upgrade') !== 'websocket') return antwort({ fehler: 'WebSocket erwartet.' }, 426);
         const [client, server] = Object.values(new WebSocketPair());

@@ -19,3 +19,10 @@ test('Murmelrennen: alle Murmeln gleich gut, Quote mal Chance ist 1', () => {
   }
   for (const d of [{ wer: 6, art: 'sieg' }, { wer: 0, art: 'constructor' }, { wer: 1.5, art: 'sieg' }]) assert.throws(() => c.spiele(p, 'murmel', { einsatz: 1000, ...d }, T));
 });
+test('Vitrine zeigt anderen nur Zahlen zum Angeben', () => {
+  const [c, p] = neu(); p.bal = 1e9;
+  for (let i = 0; i < 12; i++) c.spiele(p, 'kiste', { kiste: 'hinterhof' }, T);
+  for (let i = 0; i < 20; i++) c.spiele(p, 'murmel', { einsatz: 1000, wer: 0, art: 'sieg' }, T);
+  const v = c.vitrine('a'); assert.equal(v.runden, 32); assert.equal(v.oft.s, 'murmel'); assert.ok(v.vorn.length && v.vorn.length <= 4 && v.skins >= v.vorn.length);
+  assert.deepEqual(Object.keys(v).sort(), ['erfolge', 'oft', 'runden', 'skins', 'tief', 'top', 'vorn']); assert.equal(c.vitrine('fremd'), null);
+});

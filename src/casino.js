@@ -6,7 +6,7 @@ import { stufe } from '../public/level.js';
 import { festtag, standVon, zaehle } from '../public/aufgaben.js';
 import { ERFOLGE } from '../public/erfolge.js';
 import { STICHEL } from '../public/sprueche.js';
-import { MAX_BET } from '../public/odds.js';
+import { MAX_BET, kistenWert } from '../public/odds.js';
 import { randGross, randInt } from './rng.js';
 import { AKTIONEN, Fehler, bjDarf, crashEnde, crashPruefen, einsatz, ende, hiloSicht, imSpiel } from './spiele.js';
 import { mitternacht, montag, plusTage, tag } from './zeit.js';
@@ -270,6 +270,16 @@ export class Casino {
   koenig() {
     const w = (this.store.get('wochen') || [])[0], s = w?.liste[0];
     return s?.plus > 0 && w.montag === plusTage(montag(this.heute), -7) ? s.id : null;
+  }
+  /** Vitrine eines Spielers für die anderen: nur Zahlen, mit denen man angeben oder aufziehen kann. */
+  vitrine(id) {
+    const p = this.players.get(id); if (!p) return null;
+    const l = Object.entries(p.stats).map(([s, x]) => ({ s, n: x.n, d: x.aus - x.ein })), max = (f) => l.reduce((a, b) => (!a || f(b) > f(a) ? b : a), null);
+    const wert = (k) => { const i = k.lastIndexOf('-'); return kistenWert(k.slice(0, i), +k.slice(i + 1)); }, skins = Object.keys(p.skins || {}), tief = max((x) => -x.d);
+    return {
+      runden: l.reduce((a, x) => a + x.n, 0), oft: max((x) => x.n), tief: tief?.d < 0 ? tief : null, top: p.top?.[0] || null, erfolge: Object.keys(p.erfolge || {}).length,
+      skins: skins.length, vorn: skins.sort((a, b) => wert(b) - wert(a)).slice(0, 4),
+    };
   }
   tafel(now) {
     this.wechsel(now);
