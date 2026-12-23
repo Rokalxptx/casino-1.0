@@ -17,6 +17,8 @@ export const vermoegen = (p) => p.bal + imSpiel(p);
 export const TOPF_ZEIT = 25_000;
 /** Roulette für alle: so lange darf gesetzt werden, und so lange dreht danach das Rad. */
 export const TISCH_ZEIT = 20_000, TISCH_DREHT = 10_000;
+/** Name des Verwaltungskontos und das meiste, was auf ein Konto passt (in Cent, noch genau rechenbar). */
+export const ADMIN = 'Admin', MAX_KONTO = 1e14;
 const HAUS = ['Rüdiger', 'Oma Gerda', 'Der Croupier'];
 const GROSS = 5_000_00, GROSS_RAD = 25_000_00;
 
@@ -34,6 +36,8 @@ export class Casino {
     this.tisch = store.get('tisch') || { nr: 1, ende: null, frei: 0, kugeln: [] };
   }
 
+  /** Alle, die in Ranglisten zählen. Das Admin-Konto steht daneben. */
+  leute() { return [...this.players.values()].filter((p) => !p.admin); }
   finde(name) {
     const n = name.toLowerCase();
     for (const p of this.players.values()) if (p.name.toLowerCase() === n) return p;
@@ -44,12 +48,49 @@ export class Casino {
     this.wechsel(now);
     const p = {
       id, name, ...extra, bal: START, wocheStart: START, seit: this.heute,
-      stats: {}, best: 0, serie: 0, chef: this.players.size === 0,
+      stats: {}, best: 0, serie: 0, chef: !this.leute().length,
     };
     this.players.set(id, p);
     this.store.save(p);
     this.melde({ t: now, name, art: 'neu' });
     return p;
+  }
+
+  /** Das Admin-Konto: genau eins, ohne Platz in der Rangliste. Gibt es das schon, bekommt es nur das neue Passwort. */
+  admin() { return [...this.players.values()].find((p) => p.admin) || null; }
+  legeAdminAn(id, extra, now) {
+    this.wechsel(now);
+    const alt = this.admin();
+    if (alt) { Object.assign(alt, extra); this.store.save(alt); return alt; }
+    if (this.finde(ADMIN)) throw new Fehler(`Ein Spieler heißt schon „${ADMIN}“. Lösch den erst.`);
+    const p = { id, name: ADMIN, ...extra, admin: true, bal: START, wocheStart: START, seit: this.heute, stats: {}, best: 0, serie: 0, chef: false };
+    this.players.set(id, p); this.store.save(p);
+    this.adminLog({ tun: 'da' }, now);
+    return p;
+  }
+  /** Jede Handlung des Admins steht rot im Flurfunk und dauerhaft im Protokoll. */
+  adminLog(m, now) { this.melde({ t: now, name: ADMIN, art: 'admin', ...m }); }
+  protokolliere(m) { this.store.set('protokoll', [m, ...(this.store.get('protokoll') || [])].slice(0, 300)); }
+  /** Gibt oder nimmt Geld. Mehr als auf dem Konto liegt, lässt sich nicht abziehen. Für die Wochenwertung zählt es nicht. */
+  adminGeld(p, cent, now) {
+    if (!Number.isSafeInteger(cent) || !cent) throw new Fehler('Gib einen Betrag in Euro ein, zum Beispiel 500.');
+    this.wechsel(now); this.crashNachholen(p, now);
+    const d = Math.max(-p.bal, Math.min(cent, MAX_KONTO - p.bal));
+    if (!d) throw new Fehler(cent < 0 ? `${p.name} hat nichts auf dem Konto.` : 'Mehr passt auf dieses Konto nicht.');
+    p.bal += d; p.wocheStart += d; p.kurve = [...(p.kurve || []), vermoegen(p)].slice(-60);
+    this.store.save(p);
+    this.adminLog({ tun: d > 0 ? 'gibt' : 'nimmt', wen: p.name, cent: Math.abs(d) }, now);
+    return d;
+  }
+  adminSicht(now) {
+    this.wechsel(now);
+    return {
+      spieler: [...this.players.values()].map((p) => ({
+        id: p.id, name: p.name, bild: p.bild, admin: !!p.admin, chef: !!p.chef, bal: p.bal, imSpiel: imSpiel(p), woche: vermoegen(p) - p.wocheStart, seit: p.seit, stufe: stufe(p), best: p.best,
+        runden: Object.values(p.stats).reduce((a, x) => a + x.n, 0), skins: Object.keys(p.skins || {}).length, erfolge: Object.keys(p.erfolge || {}).length, letzte: p.letzte || [],
+      })).sort((a, b) => b.admin - a.admin || b.bal + b.imSpiel - a.bal - a.imSpiel),
+      protokoll: this.store.get('protokoll') || [],
+    };
   }
 
   /** Löscht ein Konto samt allen Spuren in Ranglisten und Flurfunk. */
@@ -59,7 +100,7 @@ export class Casino {
     this.store.remove(id);
     if (this.topfTeile().length < 2) this.setzeTopfEnde(null);
     if (!this.tischTeile().length) this.setzeTisch({ ende: null });
-    this.feed = this.feed.filter((m) => m.name !== name && m.gegen !== name);
+    this.feed = this.feed.filter((m) => m.name !== name && m.gegen !== name && m.wen !== name);
     this.store.set('feed', this.feed);
     this.store.set('tage', (this.store.get('tage') || []).map((t) => ({ ...t, stand: t.stand.filter((p) => p.id !== id) })));
     this.store.set('wochen', (this.store.get('wochen') || []).map((w) => ({ ...w, liste: w.liste.filter((p) => p.id !== id) })));
@@ -67,7 +108,7 @@ export class Casino {
 
   /** Selbst löschen: Der Chef muss seine Rolle vorher weitergeben, solange noch jemand anderes da ist. */
   loescheSelbst(p) {
-    if (p.chef && this.players.size > 1) throw new Fehler('Du bist der Chef. Mach erst unter „Spieler verwalten“ jemand anderen zum Chef.');
+    if (p.chef && this.leute().length > 1) throw new Fehler('Du bist der Chef. Mach erst unter „Spieler verwalten“ jemand anderen zum Chef.');
     this.entferne(p.id);
   }
   design(p, d) { p.design = gueltig(d); this.store.save(p); }
@@ -86,13 +127,13 @@ export class Casino {
     if (this.heute >= heute) return;
     // Laufende Crash-Runden, die vor Mitternacht endeten, zählen noch zum alten Tag.
     for (const p of this.players.values()) { const r = crashPruefen(p, now); if (r) { this.merke(p, r, now); this.store.save(p); } }
-    const stand = [...this.players.values()].map((p) => ({ id: p.id, name: p.name, v: vermoegen(p) })).sort((a, b) => b.v - a.v);
+    const stand = this.leute().map((p) => ({ id: p.id, name: p.name, v: vermoegen(p) })).sort((a, b) => b.v - a.v);
     const tage = this.store.get('tage') || [];
     const wochen = this.store.get('wochen') || [];
     for (let t = this.heute; t < heute; t = plusTage(t, 1)) {
       tage.unshift({ tag: t, stand });
       if (montag(plusTage(t, 1)) !== montag(t)) {
-        const liste = [...this.players.values()]
+        const liste = this.leute()
           .map((p) => ({ id: p.id, name: p.name, plus: vermoegen(p) - p.wocheStart, v: vermoegen(p) }))
           .sort((a, b) => b.plus - a.plus || b.v - a.v);
         wochen.unshift({ montag: montag(t), liste });
@@ -285,11 +326,14 @@ export class Casino {
   melden(p, r, now) {
     if (r.plus >= GROSS_RAD) return this.melde({ t: now, name: p.name, art: 'rad', cent: r.plus });
     if (!r.fertig) return false;
+    // Beim Admin steht auch jede kleine Runde im Protokoll, damit nichts heimlich passiert.
+    if (p.admin && Math.abs(r.netto) < GROSS) this.protokolliere({ t: now, name: p.name, art: 'runde', admin: true, spiel: r.spiel, cent: r.netto });
     if (r.netto < 0 && vermoegen(p) < 1_00) return this.melde({ t: now, name: p.name, art: 'pleite', spiel: r.spiel, cent: -r.netto });
     if (Math.abs(r.netto) >= GROSS) return this.melde({ t: now, name: p.name, art: r.netto > 0 ? 'gewinn' : 'verlust', spiel: r.spiel, cent: Math.abs(r.netto) });
     return false;
   }
   melde(m) {
+    if ([m.name, m.gegen].some((n) => n && this.finde(n)?.admin)) { m.admin = true; this.protokolliere(m); }
     this.feed = [m, ...this.feed].slice(0, 30);
     this.store.set('feed', this.feed);
     return true;
@@ -302,7 +346,7 @@ export class Casino {
     // Laufende Nummer, damit bei vielen schnellen Zügen nie ein älterer Stand einen neueren überschreibt.
     this.nr = Math.max((this.nr || 0) + 1, now * 1000);
     return {
-      nr: this.nr, id: p.id, name: p.name, chef: !!p.chef, bal: p.bal, imSpiel: imSpiel(p),
+      nr: this.nr, id: p.id, name: p.name, chef: !!p.chef, admin: !!p.admin, ...(p.chef ? { adminDa: !!this.admin() } : {}), bal: p.bal, imSpiel: imSpiel(p),
       woche: vermoegen(p) - p.wocheStart, seit: p.seit,
       rad: { rest: SPINS_PER_DAY - (p.radTag === this.heute ? p.radN : 0), naechste: mitternacht(plusTage(this.heute, 1)), summe: p.radSumme || 0 },
       stats: p.stats, best: p.best, kurve: p.kurve || [], letzte: p.letzte || [],
@@ -337,7 +381,7 @@ export class Casino {
   }
   tafel(now) {
     this.wechsel(now);
-    const alle = [...this.players.values()];
+    const alle = this.leute();
     return {
       heute: this.heute, montag: montag(this.heute),
       naechsterTag: mitternacht(plusTage(this.heute, 1)),

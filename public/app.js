@@ -5,6 +5,7 @@ import { DINGE, KISTENFARBE, STUFENFARBE, STUFEN, zustand } from './dinge.js';
 import { ERFOLGE } from './erfolge.js';
 import { FREI } from './profilbild.js';
 import { FISCHE, FISCHFARBE, FISCHSTUFE, gewicht } from './fische.js';
+import { adminSeite } from './admin.js';
 import { STICHEL, lage, wahl, flurfunk, spielspruch } from './sprueche.js';
 import { ab, punkte, stufe, titel } from './level.js';
 import { MUETZE, schnee } from './winter.js';
@@ -300,6 +301,7 @@ async function holeStand() {
 /* ---------- Seiten ---------- */
 const NAV = [['', 'Spiele'], ['lexikon', 'Lexikon'], ['rangliste', 'Rangliste'], ['quoten', 'Quoten'], ['profil', 'Profil']];
 const ICON = {
+  admin: '<path d="M12 3l7.500 3v5.500c0 4.600-3 7.800-7.500 9.500-4.500-1.700-7.500-4.900-7.500-9.500V6z"/><path d="M9 12l2.200 2.200L15.200 10"/>',
   '': '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',
   lexikon: '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"/>',
   rangliste: '<path d="M4 20v-7h4.500v7M9.750 20V5h4.500v15M15.5 20v-10H20v10"/>',
@@ -311,7 +313,7 @@ const LOGO = roh('<svg viewBox="0 0 40 40" class="zeichen" aria-hidden="true"><e
 function kopfzeile() {
   kopf.hidden = false;
   kopf.innerHTML = html`<a class="logo" href="#" aria-label="Casino Zero, zu den Spielen">${LOGO}<span>Casino Zero</span></a>
-    <nav>${NAV.map(([k, t]) => html`<a href="#${k}" data-nav="${k}">${svg(ICON[k])}<span>${t}</span></a>`)}</nav>
+    <nav>${(ich.admin ? [...NAV, ['admin', 'Admin']] : NAV).map(([k, t]) => html`<a href="#${k}" data-nav="${k}">${svg(ICON[k])}<span>${t}</span></a>`)}</nav>
     <div class="konto"><a href="#design" class="malen" data-nav="design" aria-label="Design">${svg('<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.6 0 2-1 1.6-2.1-.5-1.4.3-2.6 1.900-2.600h2a3 3 0 0 0 3-3c0-5.200-3.800-9.300-8.500-9.300z"/><circle cx="8" cy="11" r=".9"/><circle cx="11" cy="7.500" r=".9"/><circle cx="15.500" cy="8.500" r=".9"/>')}</a><a href="#profil" id="level"><b></b></a><output id="geld" aria-label="Kontostand">${geld(ich.bal)}</output><button id="ton" aria-pressed="${ton.an}" aria-label="Ton">${svg('<path d="M4 9.500v5h3.500l4.5 4v-13l-4.5 4z"/><path class="welle" d="M15.5 9.500c1.5 1.5 1.5 3.5 0 5M18 7c3 3 3 7 0 10"/>')}</button></div>`;
   gezeigt = ich.bal; malLevel();
   $('#geld').classList.toggle('blank', ich.bal < 100); $('#geld').classList.toggle('lang', geld(ich.bal).length > 11);
@@ -330,7 +332,7 @@ async function zeigeSeite() {
   const s = SPIELE[seite];
   document.title = s ? `${s.t} · Casino Zero` : 'Casino Zero';
   document.body.classList.toggle('imspiel', !!s);
-  if (!s) return ({ rangliste, quoten, profil, lexikon, design: designSeite, pfand: () => { spiel = pfandSeite(haupt, ctx, wahl); } }[seite] || saal)();
+  if (!s) return ({ rangliste, quoten, profil, lexikon, design: designSeite, ...(ich.admin ? { admin: () => { spiel = adminSeite(haupt, { api, ctx, uhrzeit, titel, SPIELE }); } } : {}), pfand: () => { spiel = pfandSeite(haupt, ctx, wahl); } }[seite] || saal)();
   const mod = await import(`./spiele/${{ kiste: 'kisten' }[seite] || seite}.js`).catch(() => null);
   if (nr !== aufbau) return;
   if (!mod) { haupt.append(bau(html`<div class="leerseite"><h1>Das Spiel lädt nicht</h1><p>Prüf dein Internet und lade die Seite neu.</p><a class="knopf haupt" href="#">Zu den Spielen</a></div>`)); return; }
@@ -428,7 +430,7 @@ async function radDrehen() {
 const uhrzeit = (t) => new Date(t).toLocaleString('de-DE', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 function zeigeFunk() {
   const ul = $('.funk ul'), band = $('.laufband');
-  if (ul) ul.innerHTML = feed.length ? feed.slice(0, 7).map((m) => html`<li class="${m.art}"><span>${flurfunk(m, geld)}</span><time>${uhrzeit(m.t)}</time></li>`).join('') : '<li>Noch nichts passiert. Fang du an.</li>';
+  if (ul) ul.innerHTML = feed.length ? feed.slice(0, 7).map((m) => html`<li class="${m.art} ${m.admin ? 'vomadmin' : ''}"><span>${flurfunk(m, geld)}</span><time>${uhrzeit(m.t)}</time></li>`).join('') : '<li>Noch nichts passiert. Fang du an.</li>';
   const g = feed.filter((m) => m.cent && m.spiel).slice(0, 12);
   if (band) {
     band.hidden = g.length < 4;
@@ -579,11 +581,11 @@ function profil() {
   const s = Object.entries(ich.stats).sort((a, b) => b[1].n - a[1].n);
   const ges = s.reduce((a, [, x]) => ({ n: a.n + x.n, d: a.d + x.aus - x.ein }), { n: 0, d: 0 });
   const wert = (t, v, art = '') => html`<div><dt>${t}</dt><dd class="${art}">${v}</dd></div>`;
-  haupt.append(bau(html`<div class="profil"><header><button class="bildwahl" id="bildwahl" aria-label="Profilbild ändern">${avatar({ ...ich, krone: ich.koenig })}</button><div><h1>${ich.name}</h1><p>Dabei seit ${datum(ich.seit, { day: 'numeric', month: 'long', year: 'numeric' })}${ich.chef && !api.probe ? ', Chef des Hauses' : ''}</p></div><div class="stand"><span><b>${titel(stufe(ich))}</b>Level ${stufe(ich)}</span><i><s style="width:${fortschritt().toFixed(1)}%"></s></i><small>Noch ${zahl(ab(stufe(ich) + 1) - punkte(ich))} Punkte bis Level ${stufe(ich) + 1}. Jede Runde gibt 1, ein neuer Skin 5, eine Tagesaufgabe 10, ein Erfolg 15.</small></div></header>
+  haupt.append(bau(html`<div class="profil"><header><button class="bildwahl" id="bildwahl" aria-label="Profilbild ändern">${avatar({ ...ich, krone: ich.koenig })}</button><div><h1>${ich.name}</h1><p>Dabei seit ${datum(ich.seit, { day: 'numeric', month: 'long', year: 'numeric' })}${ich.admin ? ', Admin' : ich.chef && !api.probe ? ', Chef des Hauses' : ''}</p></div><div class="stand"><span><b>${titel(stufe(ich))}</b>Level ${stufe(ich)}</span><i><s style="width:${fortschritt().toFixed(1)}%"></s></i><small>Noch ${zahl(ab(stufe(ich) + 1) - punkte(ich))} Punkte bis Level ${stufe(ich) + 1}. Jede Runde gibt 1, ein neuer Skin 5, eine Tagesaufgabe 10, ein Erfolg 15.</small></div></header>
     <dl class="werte">${wert('Runden', zahl(ges.n))}${wert('An den Tischen', plus(ges.d), ges.d < 0 ? 'minus' : ges.d ? 'plus' : '')}${wert('Vom Glücksrad', plus(ich.rad.summe), ich.rad.summe ? 'plus' : '')}${wert('Bester Gewinn', geld(ich.best))}</dl>
     ${kurve(ich.kurve)}
     ${s.length ? html`<div class="tabelle"><table><thead><tr><th>Spiel</th><th>Runden</th><th>Gesetzt</th><th>Ergebnis</th></tr></thead><tbody>${s.map(([k, x]) => html`<tr><td>${SPIELE[k] ? bild('spiel/' + k) : ''}${SPIELE[k]?.t || k}</td><td>${zahl(x.n)}</td><td>${zahl(x.ein / 100)} €</td><td class="${x.aus < x.ein ? 'minus' : 'plus'}">${plus(x.aus - x.ein)}</td></tr>`)}</tbody></table></div>` : html`<p>Noch keine Runde gespielt.</p>`}
-    ${ich.chef && !api.probe ? html`<section class="chef"><h2>Spieler verwalten</h2><p>Du bist der Chef, deshalb siehst nur du das hier.</p><ol class="liste"></ol></section>` : ''}
+    ${ich.chef && !api.probe ? html`<section class="chef"><h2>Spieler verwalten</h2><p>Du bist der Chef, deshalb siehst nur du das hier.</p><ol class="liste"></ol><form id="adminpw"><h3>Admin-Konto</h3><p>${ich.adminDa ? 'Das Konto „Admin“ gibt es schon. Hier bekommt es ein neues Passwort.' : 'Legt das Konto „Admin“ an. Es kann allen Geld geben und abziehen, steht nicht in der Rangliste, und jede seiner Taten steht rot im Flurfunk.'}</p><label>Passwort für „Admin“<input type="password" name="pw" autocomplete="new-password" minlength="6" required></label><button class="leise">${ich.adminDa ? 'Neues Passwort setzen' : 'Admin-Konto anlegen'}</button></form></section>` : ''}
     ${api.probe ? '' : html`<div class="zwei"><form id="pw"><h2>Passwort ändern</h2><label>Altes Passwort<input type="password" name="alt" autocomplete="current-password" required></label><label>Neues Passwort<input type="password" name="neu" autocomplete="new-password" minlength="6" required></label><button class="leise">Passwort ändern</button></form>
     <section><h2>Als App installieren</h2><p><b>Windows:</b> In Chrome oder Edge oben rechts im Menü auf „Installieren“ klicken.</p><p><b>iPhone:</b> In Safari auf Teilen, dann „Zum Home-Bildschirm“.</p><p><b>Android:</b> In Chrome im Menü „App installieren“.</p></section></div>
     <label class="schalter"><input type="checkbox" id="ruhe" ${roh(ich.ruhe ? 'checked' : '')}><i></i><span><b>Ohren zuhalten</b>Andere können dir dann keine Sticheleien schicken.</span></label>
@@ -597,7 +599,13 @@ function profil() {
     try { await api.ruf('passwort', Object.fromEntries(new FormData(e.target))); e.target.reset(); live(); croupier('Passwort geändert. Deine anderen Geräte sind abgemeldet.', '', 'hinweis'); } catch (x) { croupier(x.message, '', 'hinweis'); }
   };
   $('#ruhe').onchange = async (e) => { const an = e.target.checked; try { ich.ruhe = (await api.ruf('spiel', { aktion: 'ruhe', daten: { an } })).ich.ruhe; } catch (x) { e.target.checked = !an; ctx.meldung(x.message); } };
-  if (ich.chef) chefListe();
+  if (ich.chef) {
+    chefListe();
+    $('#adminpw').onsubmit = async (e) => {
+      e.preventDefault(); const neu = !ich.adminDa;
+      try { await api.ruf('chef', { tun: 'admin', pw: new FormData(e.target).get('pw') }); ich.adminDa = true; e.target.reset(); zeigeSeite(); croupier(neu ? 'Melde dich ab und mit dem Namen „Admin“ wieder an.' : 'Das neue Passwort gilt ab sofort.', neu ? 'Admin-Konto angelegt' : '', 'hinweis'); } catch (x) { croupier(x.message, '', 'hinweis'); }
+    };
+  }
 }
 /** Konto endgültig löschen: nur mit Passwort. */
 function kontoLoeschen() {
@@ -677,6 +685,7 @@ function live() {
       if (seite === 'jackpot' && spiel?.frei) { if (m.ich) { halt = true; neuerStand(m.ich, true); } return spiel.runde(r); }
       if (r.mein) zettel(r.mein.netto > 0 ? 'Der Topf gehört dir' : 'Topf verloren', html`<b class="${r.mein.netto > 0 ? 'plus' : 'minus'}">${plus(r.mein.netto)}</b>${r.mein.netto > 0 ? 'Alle anderen gehen leer aus.' : `${r.teile[r.sieger].name} nimmt alles.`}`, '#jackpot', 'spiel/jackpot');
     }
+    if (m.adminGeld && ich) zettel(m.adminGeld > 0 ? 'Geschenk vom Admin' : 'Der Admin langt zu', html`<b class="${m.adminGeld > 0 ? 'plus' : 'minus'}">${plus(m.adminGeld)}</b>${m.adminGeld > 0 ? 'Frag nicht. Gib es einfach aus.' : 'Du wirst schon wissen, wofür.'}`, '#', 'spiel/jackpot');
     if (m.tischRunde && ich) {
       const r = m.tischRunde; if (r.mein?.erfolge) neueErfolge.push(...r.mein.erfolge);
       if (seite === 'roulette' && spiel?.frei) { if (m.ich) { halt = true; neuerStand(m.ich, true); } return spiel.runde(r); }
@@ -692,7 +701,7 @@ function live() {
     }
     if (m.ich) { neuerStand(m.ich, true); post(); }
     if (m.duelle && ich) { ich.duelle = m.duelle; post(); if (seite === 'duell') spiel?.neu?.(); }
-    if (m.feed) { feed = m.feed; zeigeFunk(); if (seite === '' || seite === 'rangliste') holeTafel(); }
+    if (m.feed) { feed = m.feed; zeigeFunk(); if (seite === '' || seite === 'rangliste') holeTafel(); if (seite === 'admin') spiel?.neu?.(); }
   }, holeStand);
 }
 function rein(a) { ich = ctx.ich = a; level = stufe(a); nimmDesign(a.design); halt = false; kopfzeile(); live(); zeigeSeite(); setTimeout(() => { if (ich) post(); }, 5200); }

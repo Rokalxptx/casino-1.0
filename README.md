@@ -44,3 +44,7 @@ npm test
 | `public/drei/` | 3D-Modelle und Bühne, `three.js` ist gebündelt |
 | `werkstatt/` | Erzeugt alle Bilder in `public/bilder/` aus den 3D-Modellen |
 | `probe/` | Testversion ohne Server (`sh probe/bauen.sh`) |
+
+## Admin-Konto
+
+Der Chef legt das Konto „Admin“ im Profil unter „Spieler verwalten“ an und wählt dabei das Passwort. Alternativ legt es der Server selbst an, wenn bei Cloudflare ein Secret `ADMIN_PASSWORT` gesetzt ist. Im Code steht kein Passwort. Der Admin steht in keiner Rangliste, alle seine Handlungen erscheinen rot im Flurfunk und im Protokoll.

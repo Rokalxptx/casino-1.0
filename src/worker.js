@@ -1,6 +1,6 @@
 // Cloudflare-Hülle: HTTP, Anmeldung, Live-Verbindungen, Datenbank.
 import { DurableObject } from 'cloudflare:workers';
-import { Casino, Fehler, crashEnde } from './casino.js';
+import { ADMIN, Casino, Fehler, crashEnde } from './casino.js';
 
 const TAGE_30 = 30 * 86400;
 const enc = new TextEncoder();
@@ -57,6 +57,14 @@ export class CasinoServer extends DurableObject {
       set: (k, v) => sql.exec(`INSERT OR REPLACE INTO meta VALUES (?, ?)`, k, JSON.stringify(v)),
     });
     this.versuche = new Map();
+    // Zweiter Weg zum Admin-Konto: ein Geheimnis namens ADMIN_PASSWORT bei Cloudflare. Im Code steht nie ein Passwort.
+    if (env.ADMIN_PASSWORT && !this.casino.admin()) ctx.blockConcurrencyWhile(async () => { try { await this.legeAdminAn(String(env.ADMIN_PASSWORT)); } catch (e) { console.error(e); } });
+  }
+
+  async legeAdminAn(pw) {
+    pruefePw(pw);
+    const salt = zufall(16), hash = await pwHash(pw, salt), p = this.casino.legeAdminAn(zufall(8), { salt, hash }, Date.now());
+    this.sql.exec(`DELETE FROM sitzung WHERE spieler = ?`, p.id); this.trenne(p.id);
   }
 
   /** Bremse: höchstens max Versuche je Schlüssel im Zeitfenster. */
@@ -93,7 +101,11 @@ export class CasinoServer extends DurableObject {
     if (req.method === 'GET') {
       if (pfad === 'ich') return antwort({ ich: ich ? this.casino.sicht(ich, Date.now()) : null, code: !!this.env.EINLADUNGSCODE });
       if (!ich) return antwort({ fehler: 'Bitte melde dich an.' }, 401);
-      if (pfad === 'tafel') return antwort({ ...this.casino.tafel(Date.now()), da: [...new Set(this.ctx.getWebSockets().filter((ws) => ws.readyState === 1).map((ws) => this.ctx.getTags(ws)[0]))] });
+      if (pfad === 'tafel') return antwort({ ...this.casino.tafel(Date.now()), da: this.online() });
+      if (pfad === 'admin') {
+        if (!ich.admin) return antwort({ fehler: 'Das darf nur der Admin.' }, 403);
+        return antwort({ ...this.casino.adminSicht(Date.now()), da: this.online() });
+      }
       if (pfad === 'spieler') { const v = this.casino.vitrine(url.searchParams.get('id')); return v ? antwort(v) : antwort({ fehler: 'Den gibt es nicht mehr.' }, 404); }
       if (pfad === 'live') {
         if (req.headers.get('upgrade') !== 'websocket') return antwort({ fehler: 'WebSocket erwartet.' }, 426);
@@ -113,6 +125,7 @@ export class CasinoServer extends DurableObject {
     if (pfad === 'neu') {
       const name = String(d.name || '').trim(), pw = String(d.pw || '');
       if (!/^[\p{L}\p{N}_.-]{3,16}$/u.test(name)) throw new Fehler('Der Name braucht 3 bis 16 Zeichen: Buchstaben, Zahlen, Punkt, Strich.');
+      if (name.toLowerCase() === ADMIN.toLowerCase()) throw new Fehler('Netter Versuch. Der Name ist vergeben.');
       pruefePw(pw);
       this.bremse('neu:' + ip, 10, 60);
       if (this.env.EINLADUNGSCODE && String(d.code || '').trim() !== this.env.EINLADUNGSCODE) throw new Fehler('Der Einladungscode stimmt nicht.');
@@ -183,8 +196,14 @@ export class CasinoServer extends DurableObject {
     }
     if (pfad === 'chef') {
       if (!ich.chef) return antwort({ fehler: 'Das darf nur der Chef.' }, 403);
+      if (d.tun === 'admin') {
+        this.bremse('pw:' + ich.id, 8, 15);
+        await this.legeAdminAn(String(d.pw || ''));
+        this.anSpieler(ich.id, this.casino.sicht(ich, Date.now())); this.anAlle();
+        return antwort({ ok: true });
+      }
       const p = this.casino.players.get(String(d.id));
-      if (!p || p.id === ich.id) throw new Fehler('Diesen Spieler gibt es nicht.');
+      if (!p || p.id === ich.id || p.admin) throw new Fehler('Diesen Spieler gibt es nicht.');
       if (d.tun === 'passwort') {
         const neu = zufall(4);
         await this.setzePw(p, neu);
@@ -198,6 +217,36 @@ export class CasinoServer extends DurableObject {
       if (d.tun === 'chef') {
         this.casino.chefWechsel(ich, p);
         for (const x of [ich, p]) this.anSpieler(x.id, this.casino.sicht(x, Date.now()));
+        return antwort({ ok: true });
+      }
+    }
+    if (pfad === 'admin') {
+      if (!ich.admin) return antwort({ fehler: 'Das darf nur der Admin.' }, 403);
+      const p = this.casino.players.get(String(d.id)), now = Date.now();
+      if (!p || (p.admin && d.tun !== 'geld')) throw new Fehler('Diesen Spieler gibt es nicht.');
+      if (d.tun === 'geld') {
+        const cent = this.casino.adminGeld(p, d.cent, now), sicht = this.casino.sicht(p, now);
+        for (const ws of this.ctx.getWebSockets(p.id)) this.sende(ws, { ich: sicht, ...(p === ich ? {} : { adminGeld: cent }) });
+        this.anAlle();
+        return antwort({ cent });
+      }
+      if (d.tun === 'passwort') {
+        const neu = zufall(4);
+        await this.setzePw(p, neu); this.casino.adminLog({ tun: 'passwort', wen: p.name }, now); this.anAlle();
+        return antwort({ neu });
+      }
+      if (d.tun === 'loeschen') {
+        if (p.chef && this.casino.leute().length > 1) throw new Fehler('Der Chef lässt sich nicht löschen. Mach erst jemand anderen zum Chef.');
+        this.casino.entferne(p.id); this.casino.adminLog({ tun: 'loescht', wen: p.name }, now); this.raus(p.id);
+        return antwort({ ok: true });
+      }
+      if (d.tun === 'chef') {
+        const alt = this.casino.leute().find((x) => x.chef);
+        if (alt === p) throw new Fehler(`${p.name} ist schon der Chef.`);
+        if (alt) this.casino.chefWechsel(alt, p); else { p.chef = true; this.casino.store.save(p); }
+        this.casino.adminLog({ tun: 'chef', wen: p.name }, now);
+        for (const x of [alt, p]) if (x) this.anSpieler(x.id, this.casino.sicht(x, now));
+        this.anAlle();
         return antwort({ ok: true });
       }
     }
@@ -224,6 +273,7 @@ export class CasinoServer extends DurableObject {
     return antwort({ ich: this.casino.sicht(p, Date.now()) }, 200, cookie(token, url, TAGE_30));
   }
 
+  online() { return [...new Set(this.ctx.getWebSockets().filter((ws) => ws.readyState === 1).map((ws) => this.ctx.getTags(ws)[0]))]; }
   sende(ws, msg) { try { ws.send(JSON.stringify(msg)); } catch { /* Verbindung ist schon zu */ } }
   anSpieler(id, ich) { for (const ws of this.ctx.getWebSockets(id)) this.sende(ws, { ich }); }
   anAlle() { for (const ws of this.ctx.getWebSockets()) this.sende(ws, { feed: this.casino.feed, duelle: this.casino.duelle(this.ctx.getTags(ws)[0]), topf: this.casino.topfSicht(Date.now()) }); }
