@@ -12,7 +12,7 @@ Casino mit Spielgeld für mehrere Spieler: echte Wahrscheinlichkeiten, Hausvorte
 - Jedes reine Glücksspiel hat den Erwartungswert 0. `npm test` rechnet das exakt nach.
 - Blackjack, Video Poker und Texas Hold’em hängen vom Können ab.
 - Crash startet bei 0,5×. Jede fünfte Rakete kommt nicht bis 1,25×, ab da ist jeder Ausstieg genau fair.
-- Beim Pferderennen für alle setzt jeder auf sein Pferd, dann sehen alle dasselbe Rennen.
+- Beim Pferderennen für alle setzt jeder auf sein Pferd, dann sehen alle dasselbe Rennen. Die Pferde sind 3D-Formen aus `werkstatt/pferd` (`pferd.c` rendert, `farbe.py` färbt).
 - Crash und Kisten-Battle gehen auch zusammen: In der Rakete für alle springt jeder selbst ab, beim Battle öffnen 2 bis 4 Spieler dieselben Kisten und der Sieger bekommt alles.
 - Jeder kann sein Konto unter Profil selbst löschen. Der Chef übergibt vorher seine Rolle.
 

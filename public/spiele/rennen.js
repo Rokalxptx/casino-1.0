@@ -3,32 +3,17 @@ import { PFERDE } from '../odds.js';
 import { hinten, vorne } from './derby.js';
 
 const TRIKOT = ['#ff3348', '#3d7bff', '#ffc83d', '#e9e9f0', '#ff6ac0', '#2fd06a'], TINTE = ['#fff', '#fff', '#1a1200', '#111', '#1c0010', '#00210f'];
-const FELL = [['#7a4422', '#2a140a'], ['#3b2419', '#0f0805'], ['#a8703c', '#f0e2c8'], ['#2b2a33', '#08080c'], ['#c9a06a', '#fff4dc'], ['#8d8f9a', '#3a3b44']];
 const LANG = 100; // Rennstrecke in Pferdelängen-Einheiten
 
 /** Zufall mit festem Startwert: So sehen alle dasselbe Rennen. */
 const wuerfler = (s) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-/** Ein galoppierendes Pferd, ph = Gangphase, v = 0 (steht) bis 1 (voller Galopp). Ursprung am Boden unter der Brust. */
+/** Je Pferd ein Bogen mit 15 Galoppbildern und einem Standbild, gerendert mit werkstatt/pferd. */
+const BOGEN = PFERDE.map(() => null);
+const lade = () => Promise.all(BOGEN.map((b, i) => b || new Promise((ok) => { const q = new Image(); q.onload = () => { BOGEN[i] = q; ok(); }; q.onerror = ok; q.src = `bilder/pferde/${i}.webp`; })));
+/** Zeichnet ein Pferd, ph = Gangphase, v = 0 (steht) bis 1 (voller Galopp). Ursprung am Boden unter der Brust. */
 function pferd(c, i, ph, v) {
-  const [fell, maehne] = FELL[i], T = Math.PI * 2, hub = Math.sin(ph * 2) * 2.6 * v, nick = Math.sin(ph) * 0.055 * v;
-  const bein = (x, y, p, hinten, fern) => {
-    // Oberschenkel schwingt, das untere Glied knickt beim Vorholen ein.
-    const s = Math.sin(ph + p), a = (hinten ? 0.1 : -0.06) + s * 0.72 * v, k = Math.max(0, Math.cos(ph + p)) * 1.35 * v, r = hinten ? 1 : -1;
-    const kx = x + Math.sin(a) * 15, ky = y + Math.cos(a) * 15, b = a - k * r * (hinten ? 1 : -1) * (hinten ? -0.75 : -1), fx = kx + Math.sin(hinten ? b - k * 0.5 : a - k) * 16, fy = ky + Math.cos(hinten ? b - k * 0.5 : a - k) * 16;
-    c.strokeStyle = fern ? `color-mix(in srgb, ${fell} 55%, #000)` : fell; c.lineCap = 'round'; c.lineWidth = 6.4; c.beginPath(); c.moveTo(x, y); c.lineTo(kx, ky); c.stroke(); c.lineWidth = 3.7; c.beginPath(); c.moveTo(kx, ky); c.lineTo(fx, fy); c.stroke();
-    c.strokeStyle = '#0a0808'; c.lineWidth = 4.4; c.beginPath(); c.moveTo(fx, fy); c.lineTo(fx + 1.6, fy + 1.4); c.stroke();
-  };
-  c.save(); c.translate(0, -33 + hub); c.rotate(nick);
-  bein(-25, 2, 0.5, true, true); bein(15, 3, T * 0.62, false, true);
-  c.strokeStyle = maehne; c.lineWidth = 5; c.beginPath(); c.moveTo(-33, -8); c.bezierCurveTo(-45, -12 - v * 4 + Math.sin(ph) * 4, -50, -4 * v + Math.sin(ph + 1) * 5, -62 + (1 - v) * 18, 2 + (1 - v) * 20 + Math.sin(ph + 2) * 5); c.stroke();
-  const g = c.createLinearGradient(0, -18, 0, 14); g.addColorStop(0, `color-mix(in srgb, ${fell} 78%, #fff)`); g.addColorStop(0.5, fell); g.addColorStop(1, `color-mix(in srgb, ${fell} 55%, #000)`); c.fillStyle = g;
-  c.beginPath(); c.moveTo(-34, -6); c.bezierCurveTo(-32, -17, -18, -15, -6, -12); c.bezierCurveTo(4, -11, 10, -15, 17, -17); c.bezierCurveTo(26, -13, 27, 2, 18, 8); c.bezierCurveTo(6, 13, -10, 9, -20, 9); c.bezierCurveTo(-32, 11, -37, 3, -34, -6); c.fill();
-  c.save(); c.translate(18, -11); c.rotate(-0.1 - nick * 3); c.beginPath(); c.moveTo(-8, 1); c.bezierCurveTo(0, -12, 8, -24, 17, -30); c.lineTo(20, -35); c.lineTo(23, -30); c.bezierCurveTo(28, -28, 35, -21, 38, -17); c.bezierCurveTo(38, -13, 34, -12, 30, -14); c.bezierCurveTo(24, -16, 21, -16, 18, -12); c.bezierCurveTo(13, -3, 10, 6, 4, 11); c.closePath(); c.fill();
-  c.strokeStyle = maehne; c.lineWidth = 4; for (let q = 0; q < 5; q++) { const x = -3 + q * 4.6, y = -5 - q * 6; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x - 7, y - 3 + Math.sin(ph + q) * 2, x - 9 - v * 5, y + 5 + Math.sin(ph + q * 0.8) * 3); c.stroke(); } c.fillStyle = '#060405'; c.beginPath(); c.arc(25, -24, 1.5, 0, 7); c.fill(); c.strokeStyle = '#f3e2b8'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(29, -26); c.lineTo(30, -15); c.lineTo(3, -8); c.stroke(); c.restore();
-  bein(-25, 3, 0, true); bein(16, 4, T * 0.5, false);
-  // Jockey
-  const w = Math.sin(ph + 0.6) * 1.8 * v; c.fillStyle = '#f4f4f6'; c.beginPath(); c.roundRect(-9, -15, 17, 7, 3); c.fill(); c.strokeStyle = '#f7f7fa'; c.lineWidth = 5; c.beginPath(); c.moveTo(-3, -18 + w); c.lineTo(5, -12); c.lineTo(1, -3); c.stroke(); c.strokeStyle = '#111'; c.lineWidth = 3.6; c.beginPath(); c.moveTo(1, -4); c.lineTo(3, 3); c.stroke();
-  c.fillStyle = TRIKOT[i]; c.beginPath(); c.moveTo(-7, -20 + w); c.quadraticCurveTo(-3, -31 + w, 11, -31 + w); c.quadraticCurveTo(13, -24 + w, 3, -17 + w); c.closePath(); c.fill(); c.strokeStyle = TRIKOT[i]; c.lineWidth = 4; c.beginPath(); c.moveTo(9, -28 + w); c.lineTo(15, -21 + w); c.lineTo(21, -21); c.stroke(); c.fillStyle = TRIKOT[i]; c.beginPath(); c.arc(14, -35 + w, 5.4, 0, 7); c.fill(); c.fillStyle = '#0006'; c.fillRect(14, -36 + w, 8, 2); c.restore();
+  const q = BOGEN[i]; if (!q) return; const n = v < 0.03 ? 15 : Math.floor((((ph / (Math.PI * 2)) % 1) + 1) * 15) % 15, b = q.width / 4, h = q.height / 4;
+  c.drawImage(q, (n % 4) * b, Math.floor(n / 4) * h, b, h, -88, -91, 158, 158 * h / b);
 }
 export default function (el, ctx) {
   let wahl = 0, laeuft = false, weg = false, stopp = null, x = PFERDE.map(() => 0), ph = PFERDE.map((_, i) => i * 1.7), v = PFERDE.map(() => 0), kam = 0, sieger = -1, alle = ctx.ich.derby.e.length > 0 || merke('derby') === 'alle', start = 0, wetter = [];
@@ -38,6 +23,7 @@ export default function (el, ctx) {
   const e = einsatzFeld(ctx), knopf = bau(html`<button class="haupt">Rennen starten</button>`);
   const wegda = bau(html`<button class="leise wegda" hidden>Wette zurückziehen</button>`), leute = bau(html`<ul class="leute" hidden></ul>`), uhr = $('.startuhr', el);
   $('.tischwahl', el).after(e.el); $('.pult', el).append(knopf, wegda, leute);
+  lade().then(() => { if (!weg && !stopp) male(0); });
   const F = flaeche($('canvas', el), () => { if (!stopp) male(0); });
   const drin = () => ctx.ich.derby.e.find((p) => p.id === ctx.ich.id);
   const zeige = () => $$('.pferdewahl button', el).forEach((b, i) => { b.setAttribute('aria-checked', i === wahl); b.disabled = laeuft || (alle && !!drin()); });
@@ -55,7 +41,7 @@ export default function (el, ctx) {
       if (v[i] > 0.4 && Math.random() < 0.65) staub.push({ w: x[i] - 3.2, y: y - 2, vy: -14 - Math.random() * 26, l: 1, s: 3 + Math.random() * 5 });
       c.save(); c.translate(X, y); c.scale(sk, sk); pferd(c, i, ph[i], v[i]); c.restore();
       c.fillStyle = TRIKOT[i]; c.beginPath(); c.roundRect(10, y - bahn * 0.68, 26, 26, 8); c.fill(); c.fillStyle = TINTE[i]; c.font = '700 14px Geist'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(i + 1, 23, y - bahn * 0.68 + 14);
-      const da = alle ? wetter.filter((p) => p.pferd === i) : []; if (da.length) { const eng = B < 560, t = da.length > (eng ? 1 : 2) ? `${da[0].name} und ${da.length > 2 ? `${da.length - 1} andere` : da[1].name}` : da.map((p) => p.name).join(', '); c.font = '600 13px Geist'; c.textAlign = 'left'; const w = c.measureText(t).width, tx = eng && X < B * 0.4 ? B - w - 28 : 41; c.fillStyle = 'rgba(8,8,11,.78)'; c.beginPath(); c.roundRect(tx, y - bahn * 0.68 + 1, w + 18, 24, 12); c.fill(); c.fillStyle = '#fff'; c.fillText(t, tx + 9, y - bahn * 0.68 + 14); }
+      const da = alle ? wetter.filter((p) => p.pferd === i) : []; if (da.length) { const eng = B < 560, t = da.length > (eng ? 1 : 2) ? `${da[0].name} und ${da.length > 2 ? `${da.length - 1} andere` : da[1].name}` : da.map((p) => p.name).join(', '); c.font = '600 13px Geist'; c.textAlign = 'left'; const w = c.measureText(t).width, tx = X - 92 * sk < w + 62 ? X + 76 * sk : 41; c.fillStyle = 'rgba(8,8,11,.78)'; c.beginPath(); c.roundRect(tx, y - bahn * 0.68 + 1, w + 18, 24, 12); c.fill(); c.fillStyle = '#fff'; c.fillText(t, tx + 9, y - bahn * 0.68 + 14); }
     }
     if (sieger >= 0) { const X = px(x[sieger]) - 62 * sk, y = oben + (sieger + 0.52) * bahn; c.fillStyle = '#ffcf3f'; c.shadowColor = '#ffcf3f'; c.shadowBlur = 22; c.beginPath(); c.roundRect(X - 78, y - 15, 78, 30, 10); c.fill(); c.shadowBlur = 0; c.fillStyle = '#1a1000'; c.font = '700 16px Geist'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Sieger', X - 39, y + 1); }
     for (const p of staub) { p.l -= dt * 1.9; p.y += p.vy * dt; if (p.l > 0) { c.globalAlpha = p.l * 0.3; c.fillStyle = '#b89468'; c.beginPath(); c.arc(px(p.w), p.y, p.s * (2.2 - p.l), 0, 7); c.fill(); } } c.globalAlpha = 1; for (let i = staub.length; i--;) if (staub[i].l <= 0) staub.splice(i, 1);
