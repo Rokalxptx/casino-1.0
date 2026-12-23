@@ -128,6 +128,7 @@ export default function (el, ctx) {
     await new Promise((ok) => { let t = 0; const x0 = huhn.position.x; huhnAufgabe = (dt) => { t += dt; const u = klemme(t / 1.25), y = 9 * t - 13.5 * t * t; huhn.position.set(x0 + 1.1 * u, Math.max(0.06, y + 0.2), 1 + 2.4 * u); huhn.rotation.set(t * 11 * (u < 1 ? 1 : 0), Math.PI / 2 + t * 8, 0); if (u >= 1) { huhn.rotation.set(0, 0.6, 0); huhn.scale.set(1.25, 0.1, 1.25); huhn.position.y = 0.02; ok(); return false; } return true; }; });
   }
   async function laufe() {
+    if (!ctx.ich.huhn) return;
     const ziel = ctx.ich.huhn.n + 1, r = await ctx.zug('huhn.lauf'); if (!r) return;
     if (r.boom) {
       tot = r.n; if (b && !ruhig()) await unfall(ziel); else await warte(dauer(500)); if (weg) return;

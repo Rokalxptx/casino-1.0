@@ -24,3 +24,8 @@ test('Hütchenspiel: Chance 1 zu n, Quote n', () => {
   for (const n of O.HUETCHEN) { let t = 0; for (let i = 0; i < 6000; i++) { p.bal = 1e9; const { result: r } = c.spiele(p, 'huetchen', { einsatz: 1000, n, wahl: i % n }, T); t += r.ok; assert.equal(r.zurueck, r.ok ? 1000 * n : 0); } assert.ok(Math.abs(t / 6000 - 1 / n) < 0.03); }
   for (const d of [{ n: 3, wahl: 3 }, { n: 2, wahl: 0 }, { n: 3, wahl: -1 }, { n: 3, wahl: 0.5 }, { n: 3 }]) assert.throws(() => c.spiele(p, 'huetchen', { einsatz: 1000, ...d }, T));
 });
+test('Lieblingsspiele: nur kurze Kürzel, ohne Doppelte', () => {
+  const [c, p] = neu(), z = (l) => c.spiele(p, 'lieb', { l }, T);
+  z(['turm', 'craps', 'turm']); assert.deepEqual(c.sicht(p, T).lieb, ['turm', 'craps']); z([]); assert.deepEqual(p.lieb, []);
+  for (const l of [null, 'turm', ['<b>'], [5], Array(61).fill('turm')]) assert.throws(() => z(l));
+});

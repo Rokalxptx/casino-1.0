@@ -727,6 +727,12 @@ function duellHaus(p) {
   return { gegner: 'Das Haus', kopf: p.name, seite: sieg ? 'kopf' : 'zahl', ...ende(p, 'duell', bet, sieg ? bet * 2 : 0) };
 }
 function ruhe(p, d) { p.ruhe = !!d.an; return {}; }
+/** Lieblingsspiele als Liste von Spielkürzeln. */
+function lieb(p, d) {
+  muss(Array.isArray(d.l) && d.l.length <= 60 && d.l.every((k) => typeof k === 'string' && /^[a-z0-9]{2,12}$/.test(k)), 'Das geht nicht.');
+  p.lieb = [...new Set(d.l)];
+  return {};
+}
 function sticheWeg(p) { p.stiche = []; return {}; }
 
 /* ---------- Glücksrad ---------- */
@@ -758,7 +764,7 @@ export const AKTIONEN = {
   'huhn.start': huhnStart, 'huhn.lauf': huhnLauf, 'huhn.cash': huhnCash,
   'elfer.start': elferStart, 'elfer.schuss': elferSchuss, 'elfer.cash': elferCash,
   aufgabe, geschenk, rad,
-  'duell.neu': duellNeu, 'duell.weg': duellWeg, 'duell.haus': duellHaus, ruhe, 'stiche.weg': sticheWeg,
+  'duell.neu': duellNeu, 'duell.weg': duellWeg, 'duell.haus': duellHaus, ruhe, lieb, 'stiche.weg': sticheWeg,
 };
 /** Geld, das gerade auf einem Tisch liegt. */
 export const imSpiel = (p) =>

@@ -50,7 +50,7 @@ const SPIELE = {
   wuerfel: { t: 'Würfel', k: 'Du bestimmst das Risiko', a: '#ff4a6a', g: 'sofort', h: '0 %', r: ['Stell deine Gewinnchance zwischen 1 und 95 % ein. Ausgezahlt wird 100 geteilt durch die Chance.'] },
   muenze: { t: 'Münzwurf', k: 'Doppelt oder nichts', a: '#f5b83d', g: 'tisch', h: '0 %', r: ['Die Münze ist fair. Jeder richtige Tipp verdoppelt, ein falscher kostet alles.', 'Nach jedem Treffer kannst du mitnehmen, was da liegt.'] },
 };
-const GRUPPEN = [['', 'Alle'], ['tisch', 'Tische'], ['karten', 'Karten'], ['automat', 'Automaten'], ['sofort', 'Schnelle Spiele']];
+const GRUPPEN = [['', 'Alle'], ['lieb', 'Lieblinge'], ['tisch', 'Tische'], ['karten', 'Karten'], ['automat', 'Automaten'], ['sofort', 'Schnelle Spiele']];
 const haupt = $('#haupt'), kopf = $('#kopf'), rufer = $('#croupier');
 let ich = null, feed = [], halt = false, spiel = null, liveAus = null, seite = '', tafelDaten = null, uhr, rad = null, aufbau = 0;
 
@@ -350,12 +350,27 @@ function saal() {
     <div class="laufband" hidden><ul></ul></div>
     <section class="heute"><h2>Heute zu tun</h2><ul class="tag"></ul></section>
     ${zuletzt.length > 1 ? html`<section class="zuletzt"><h2>Zuletzt gespielt</h2><div>${zuletzt.map((k) => html`<a href="#${k}" style="--a:${SPIELE[k].a}">${bild('spiel/' + k)}<b>${SPIELE[k].t}</b></a>`)}</div></section>` : ''}
-    <div class="filter" role="radiogroup" aria-label="Spiele filtern">${GRUPPEN.map(([k, t]) => html`<button role="radio" data-g="${k}">${t}</button>`)}</div>
-    <section class="galerie" aria-label="Spiele">${Object.keys(SPIELE).map(kachel)}</section>
+    <div class="auswahl"><div class="filter" role="radiogroup" aria-label="Spiele filtern">${GRUPPEN.map(([k, t]) => html`<button role="radio" data-g="${k}">${t}</button>`)}</div><input type="search" class="suche" placeholder="Spiel suchen" aria-label="Spiel suchen" autocomplete="off"></div>
+    <section class="galerie" aria-label="Spiele">${Object.keys(SPIELE).map((k) => html`<div class="fach" data-s="${k}">${kachel(k)}<button class="stern" aria-label="${SPIELE[k].t} zu den Lieblingen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.700 5.700 6.300.8-4.600 4.300 1.200 6.200-5.600-3.100L6.400 20l1.200-6.200L3 9.500l6.300-.8z"/></svg></button></div>`)}</section><p class="nichts" hidden></p>
     <div class="unten"><section class="kurzliste"><h2>Wer hat am meisten?</h2><ol class="liste"></ol><a href="#rangliste" class="knopf leise">Ganze Rangliste</a></section>
     <section class="funk"><h2>Flurfunk</h2><ul></ul></section></div></div>`));
-  const filtere = () => { $$('.filter button').forEach((b) => b.setAttribute('aria-checked', b.dataset.g === gruppe)); $$('.galerie .kachel').forEach((a) => { a.hidden = !!gruppe && a.dataset.g !== gruppe; }); };
-  $('.filter').onclick = (e) => { const b = e.target.closest('button'); if (b) { gruppe = b.dataset.g; filtere(); } };
+  const filtere = () => { $$('.filter button').forEach((b) => b.setAttribute('aria-checked', b.dataset.g === gruppe)); 
+    const w = $('.suche').value.trim().toLowerCase(), da = $$('.fach').filter((f) => {
+      const k = f.dataset.s, s = SPIELE[k], mag = ich.lieb.includes(k);
+      $('.stern', f).setAttribute('aria-pressed', mag);
+      f.hidden = w ? !`${s.t} ${s.k}`.toLowerCase().includes(w) : gruppe === 'lieb' ? !mag : !!gruppe && s.g !== gruppe;
+      return !f.hidden;
+    });
+    $('.nichts').hidden = !!da.length; $('.nichts').textContent = w ? 'So ein Spiel haben wir nicht. Noch nicht.' : 'Tipp auf den Stern bei einem Spiel, dann steht es hier.';
+  };
+  $('.suche').oninput = filtere;
+  $('.suche').onkeydown = (e) => { const f = $$('.fach').find((x) => !x.hidden); if (e.key === 'Enter' && e.target.value.trim() && f) location.hash = f.dataset.s; };
+  $('.galerie').onclick = async (e) => {
+    const b = e.target.closest('.stern'); if (!b) return;
+    const k = b.parentElement.dataset.s, alt = ich.lieb; ich.lieb = alt.includes(k) ? alt.filter((x) => x !== k) : [...alt, k]; ton.chip(); filtere();
+    try { await api.ruf('spiel', { aktion: 'lieb', daten: { l: ich.lieb } }); } catch (x) { ich.lieb = alt; filtere(); ctx.meldung(x.message); }
+  };
+  $('.filter').onclick = (e) => { const b = e.target.closest('button'); if (b) { gruppe = b.dataset.g; $('.suche').value = ''; filtere(); } };
   filtere(); malTag(); $('.tag').onclick = tagKlick; tauen = schnee($('.saal'));
   rad = gluecksrad($('.radplatz'));
   $('#drehen').onclick = radDrehen;
