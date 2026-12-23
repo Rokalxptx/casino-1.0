@@ -1,5 +1,6 @@
 import { $, bau, html, einsatzFeld, flaeche, geld, komma, lauf, ton, warte } from '../ui.js';
 import { CRASH_FAIR, CRASH_START, crashMs, crashMult } from '../odds.js';
+import { hoehe, reise, station } from './reise.js';
 
 export default function (el, ctx) {
   let start = 0, fliegt = false, weg = false, abbruch, tot = null, ausstieg = null, zuletzt = 0, piep = 0;
@@ -12,14 +13,15 @@ export default function (el, ctx) {
   const anz = $('.mult', el), lage = $('.lage', el), F = flaeche($('canvas', el));
   const historie = () => { $('.verlauf', el).innerHTML = ctx.ich.crashs.slice(0, innerWidth < 760 ? 5 : 9).map((c) => html`<li class="${c >= 2 ? 'hoch' : c < 1 ? 'tief' : ''}">${komma(c)}×</li>`).join(''); };
   const farbe = (m) => (m < 1 ? '#ff5566' : m < 2 ? '#ffb02e' : m < 10 ? '#2fe08a' : '#7ad7ff');
-  let ms = 0, wackel = 0;
+  let ms = 0, wackel = 0, oben_ = 0;
   function male(t, dt) {
     const { c, b: B, h: H } = F; if (!B) return;
     const m = crashMult(ms), tempo = fliegt ? 0.05 + Math.min(1.6, ms / 9000) : 0.008, T = Math.max(ms, 7000), oben = Math.max(m * 1.12, 1.6);
     const li = 62, re = B - Math.max(90, B * 0.16), un = H - 46, ob = H * 0.2, px = (q) => li + (q / T) * (re - li), py = (x) => un - ((x - CRASH_START) / (oben - CRASH_START)) * (un - ob);
     c.clearRect(0, 0, B, H); c.save();
     if (wackel > 0.01) { c.translate((Math.random() - 0.5) * 24 * wackel, (Math.random() - 0.5) * 24 * wackel); wackel *= Math.exp(-dt * 5); }
-    for (const s of sterne) { s[0] -= tempo * s[2] * dt * 0.5; s[1] += tempo * s[2] * dt * 0.42; if (s[0] < 0) s[0] += 1; if (s[1] > 1) s[1] -= 1; c.globalAlpha = 0.25 + s[2] * 0.65; c.strokeStyle = c.fillStyle = '#fff'; const x = s[0] * B, y = s[1] * H, l = tempo * s[2] * 26; if (l > 2) { c.lineWidth = s[2] * 1.6; c.beginPath(); c.moveTo(x, y); c.lineTo(x + l, y - l * 0.84); c.stroke(); } else { c.beginPath(); c.arc(x, y, s[2] * 1.4, 0, 6.3); c.fill(); } }
+    oben_ += (hoehe(m) - oben_) * (1 - Math.exp(-dt * (fliegt ? 9 : 3))); reise(c, B, H, oben_, t); const nacht = Math.min(1, 0.25 + oben_ * 0.5);
+    for (const s of sterne) { s[0] -= tempo * s[2] * dt * 0.5; s[1] += tempo * s[2] * dt * 0.42; if (s[0] < 0) s[0] += 1; if (s[1] > 1) s[1] -= 1; c.globalAlpha = (0.25 + s[2] * 0.65) * nacht; c.strokeStyle = c.fillStyle = '#fff'; const x = s[0] * B, y = s[1] * H, l = tempo * s[2] * 26; if (l > 2) { c.lineWidth = s[2] * 1.6; c.beginPath(); c.moveTo(x, y); c.lineTo(x + l, y - l * 0.84); c.stroke(); } else { c.beginPath(); c.arc(x, y, s[2] * 1.4, 0, 6.3); c.fill(); } }
     c.globalAlpha = 1;
     // Hilfslinien: 1× ist die Grenze zwischen Verlust und Gewinn.
     const weite = oben - CRASH_START, schritt = [0.25, 0.5, 1, 2, 5, 10, 25, 50, 100, 250, 500, 1000, 2500].find((x) => weite / x < 6) || 5000;
@@ -51,7 +53,7 @@ export default function (el, ctx) {
     if (fliegt) {
       ms = Math.max(0, performance.now() - start); const m = crashMult(ms);
       anz.textContent = komma(Math.floor(m * 100) / 100) + '×'; anz.style.setProperty('--g', farbe(m));
-      lage.textContent = m < 1 ? 'Noch im Minus' : '';
+      lage.textContent = station(m);
       if (ctx.ich.crash) knopf.textContent = `Raus mit ${geld(Math.floor(ctx.ich.crash.bet * m))}`;
       if (ms - piep > 420) { piep = ms; ton.spiel([[170 + Math.min(900, m * 60), 0, 0.12]], 'sine', 0.025); }
     }

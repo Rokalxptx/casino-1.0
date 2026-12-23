@@ -1,6 +1,8 @@
 import { $, $$, bau, html, einsatzFeld, flaeche, geld, lauf, merke, plus, ruhig, ton, zahl } from '../ui.js';
 import { PLINKO, PLINKO_MAX } from '../odds.js';
+import { kugelFarbe } from '../design.js';
 
+let farbNr = 0;
 const R = 12, MENGE = [1, 5, 10, 25, PLINKO_MAX];
 const FARBE = (m) => (m >= 1000 ? '#ff2d6f' : m >= 100 ? '#ff4b3e' : m >= 25 ? '#ff7a2a' : m >= 11 ? '#ffb02e' : m >= 10 ? '#e2c44a' : '#5a5a6b');
 const BALL = { niedrig: '#25d0ff', mittel: '#ff3d9a', hoch: '#ffcf3f' };
@@ -32,7 +34,7 @@ export default function (el, ctx) {
       if (n < R - 1) seg(X(n + 1, i) + ab(n, b.weg[n + 1]), Y(n + 1) - dy * 0.3, d, dy * (0.3 + Math.random() * 0.22)).s = stift(n + 1, i);
       else seg(X(R, i) + (Math.random() - 0.5) * dx * 0.3, Y(R) + 16, d * 1.15, dy * 0.3);
     });
-    baelle.push({ ...b, teile, t: -b.ab, k: 0, f: BALL[b.risiko], spur: [], r: Math.max(4.5, Math.min(9, dx * 0.2)) });
+    baelle.push({ ...b, teile, t: -b.ab, k: 0, f: kugelFarbe(farbNr++) || BALL[b.risiko], spur: [], r: Math.max(4.5, Math.min(9, dx * 0.2)) });
     if (!stopp) stopp = lauf(schritt);
   }
   function lande(b) {

@@ -11,21 +11,26 @@ import { MUETZE, schnee } from './winter.js';
 import { aufgaben } from './aufgaben.js';
 import { pfandSeite } from './pfand.js';
 import { gluecksrad } from './rad.js';
-import { ECKEN, KONTRAST, LEUCHTEN, RUECKEN, SCHRIFT, STANDARD, THEMEN, gueltig, wende } from './design.js';
-import { rueckenBild, setzeRuecken } from './karten.js';
+import { CHIPS, ECKEN, FILZ, HINTER, JUBEL, KARTEN, KONTRAST, KUGEL, LEUCHTEN, LISTEN, LOOKS, RUECKEN, SCHRIFT, SCHRIFTART, STANDARD, THEMEN, farben, gueltig, stil, wende } from './design.js';
+import { rueckenBild, setzeBlatt, setzeRuecken, vorneBild } from './karten.js';
+import { hintergrund } from './hintergrund.js';
+import { jubel } from './jubel.js';
 
 const api = globalThis.ZERO_API || netz;
 /** t Titel, k Kurztext, a Leuchtfarbe, g Gruppen, r Regeln in Kurzform, h Hausvorteil */
 const SPIELE = {
+  korb: { t: 'Basketball', k: 'Vom Korbleger bis zum Oberrang', a: '#ff7a2f', g: 'sofort', h: '0 %', n: 1, r: ['Such dir aus, von wo du wirfst. Je weiter weg, desto mehr gibt es.', 'Der Korbleger sitzt in drei von vier Versuchen und zahlt 1,33×. Vom Oberrang trifft einer von 60 und zahlt 60×.', 'Quote mal Chance ist überall genau 1.'] },
+  ballon: { t: 'Ballon', k: 'Pumpen, bis es knallt', a: '#ff2f6d', g: 'sofort', h: '0 %', n: 1, r: ['Jeder Pumpstoß macht den Ballon wertvoller. Platzt er, ist alles weg.', 'Der Partyballon platzt spätestens beim 10. Stoß, der Festballon beim 25., der Riesenballon beim 100. Jeder Stoß davor ist gleich wahrscheinlich der letzte.', 'Du kannst nach jedem Stoß aussteigen. Der Ballon wäre dir dankbar.'] },
+  tresor: { t: 'Tresorknacker', k: 'Drei Ziffern, 365,5×', a: '#ffc531', g: 'sofort', h: '0 %', n: 1, r: ['Stell einen dreistelligen Code ein und knack den Tresor.', 'Eine Ziffer an der richtigen Stelle zahlt 1,5×, zwei zahlen 10×, alle drei 365,5×.', 'Alle 1.000 Codes sind gleich wahrscheinlich. Dein Geburtstag auch.'] },
   greifer: { t: 'Greifautomat', k: 'Ente, Teddy, Roboter, Krone', a: '#ff4fa3', g: 'sofort', h: '0 %', n: 1, r: ['Such dir einen Preis aus, die Kralle erledigt den Rest. Oder eben nicht.', 'Die Ente hält in jedem zweiten Versuch und zahlt 2×, die Krone nur in einem von 50 und zahlt 50×.', 'Anders als auf der Kirmes steht die Chance dran. Und sie stimmt.'] },
   murmel: { t: 'Murmelrennen', k: 'Sechs Murmeln, eine Rinne', a: '#4f8bff', g: 'sofort', h: '0 %', n: 1, r: ['Sechs Murmeln rollen zweieinhalb Runden bergab. Alle sind gleich schnell, keine hat einen Trainer.', 'Tipp auf Sieg (6×), auf einen Platz unter den ersten drei (2×) oder auf die Letzte (6×).', 'Jede der 720 Reihenfolgen ist gleich wahrscheinlich. Das Gedrängel unterwegs ist Show.'] },
-  jackpot: { t: 'Jackpot', k: 'Ein Topf, alle Spieler', a: '#ffb52e', g: 'tisch', h: '0 %', n: 1, r: ['Alle werfen Geld in denselben Topf. Sobald zwei drin sind, läuft die Uhr 25 Sekunden.', 'Jeder Cent ist ein Los: Hast du ein Drittel eingeworfen, gewinnst du in einem Drittel der Fälle den ganzen Topf.', 'Niemand da? Dann treten Rüdiger, Oma Gerda und der Croupier mit deinem Einsatz an. Chance 1 zu 4, Auszahlung 4×.'] },
-  bowling: { t: 'Bowling', k: 'Strike zahlt bis 20×', a: '#c04aff', g: 'sofort', h: '0 %', n: 1, r: ['Zwei Kugeln, zehn Pins. Räumst du alle ab, ist es ein Strike oder ein Spare.', 'Gerade ist sicher, mit Kurve zahlt der Strike 4×, blind geworfen 20×.', 'Bei jedem Wurf ergeben alle Ausgänge zusammen genau deinen Einsatz.'] },
-  huetchen: { t: 'Hütchenspiel', k: 'Er mogelt. Die Quote nicht.', a: '#ff8a3c', g: 'sofort', h: '0 %', n: 1, r: ['Schau zu, wie die Becher wandern, und tipp dann, wo die Kugel liegt.', 'Mitverfolgen hilft nicht, der Kerl hat flinke Finger: Die Kugel wird erst bei deinem Tipp fair ausgelost.', 'Bei 3 Bechern triffst du in einem von 3 Fällen und bekommst 3×, bei 5 Bechern 5×.'] },
+  jackpot: { t: 'Jackpot', k: 'Ein Topf, alle Spieler', a: '#ffb52e', g: 'tisch', h: '0 %', r: ['Alle werfen Geld in denselben Topf. Sobald zwei drin sind, läuft die Uhr 25 Sekunden.', 'Jeder Cent ist ein Los: Hast du ein Drittel eingeworfen, gewinnst du in einem Drittel der Fälle den ganzen Topf.', 'Niemand da? Dann treten Rüdiger, Oma Gerda und der Croupier mit deinem Einsatz an. Chance 1 zu 4, Auszahlung 4×.'] },
+  bowling: { t: 'Bowling', k: 'Strike zahlt bis 20×', a: '#c04aff', g: 'sofort', h: '0 %', r: ['Zwei Kugeln, zehn Pins. Räumst du alle ab, ist es ein Strike oder ein Spare.', 'Gerade ist sicher, mit Kurve zahlt der Strike 4×, blind geworfen 20×.', 'Bei jedem Wurf ergeben alle Ausgänge zusammen genau deinen Einsatz.'] },
+  huetchen: { t: 'Hütchenspiel', k: 'Er mogelt. Die Quote nicht.', a: '#ff8a3c', g: 'sofort', h: '0 %', r: ['Schau zu, wie die Becher wandern, und tipp dann, wo die Kugel liegt.', 'Mitverfolgen hilft nicht, der Kerl hat flinke Finger: Die Kugel wird erst bei deinem Tipp fair ausgelost.', 'Bei 3 Bechern triffst du in einem von 3 Fällen und bekommst 3×, bei 5 Bechern 5×.'] },
   craps: { t: 'Craps', k: 'Zwei Würfel, 18 Wetten', a: '#ff3b52', g: 'tisch', h: '0 %', r: ['Setz mit oder gegen den Würfler. Im ersten Wurf gewinnen für ihn 7 und 11, bei 2, 3 und 12 verliert er. Jede andere Zahl wird sein Punkt, und der muss vor der nächsten 7 noch einmal fallen.', 'Zahlen und Pasche bleiben liegen, bis sie kommen oder die 7 fällt. Du kannst sie jederzeit zurücknehmen.', 'Jede Wette zahlt genau den Kehrwert ihrer Chance, ob mit dem Würfler (2,03×) oder auf zwei Sechsen (36×).'] },
   darts: { t: 'Darts', k: 'Drei Pfeile, bis 352×', a: '#ff4a3c', g: 'sofort', h: '0 %', r: ['Such dir ein Ziel und wirf drei Pfeile. Je mehr treffen, desto mehr gibt es.', 'Die einfache 20 triffst du jedes zweite Mal, die Triple 20 jedes fünfte, das Bullseye jedes zehnte.', 'Drei Mal ins Schwarze klappt in einer von 1.000 Runden und zahlt 352×. Alle Ausgänge zusammen ergeben genau deinen Einsatz.'] },
   angeln: { t: 'Nachtangeln', k: '20 Arten, eine heißt Nessie', a: '#2fb4e8', g: 'sofort', h: '0 %', r: ['Köder wählen, auswerfen, hoffen. Was anbeißt, wird sofort nach Seltenheit bezahlt.', 'Der Wurm fängt oft etwas Kleines, Dynamit fast nur Schrott, dafür ab und zu ein Ungeheuer.', 'Jede Art landet mit deinem Rekordgewicht im Lexikon.', 'Bei jedem Köder ergeben alle Gewinne aus 1.000 Würfen genau 1.000 Einsätze.'] },
-  duell: { t: 'Duell', k: 'Du gegen echte Spieler', a: '#ff5a3c', g: 'tisch', h: '0 %', n: 1, r: ['Leg einen Einsatz hin und fordere jemanden heraus oder warte, wer sich traut. Der Gegner legt gleich viel dazu.', 'Dem Forderer gehört die Krone, dem anderen die Null. Der Sieger bekommt beide Einsätze.', 'Kommt keiner, springt das Haus ein. Die Münze ist fair, die Chance immer genau 50 zu 50.'] },
+  duell: { t: 'Duell', k: 'Du gegen echte Spieler', a: '#ff5a3c', g: 'tisch', h: '0 %', r: ['Leg einen Einsatz hin und fordere jemanden heraus oder warte, wer sich traut. Der Gegner legt gleich viel dazu.', 'Dem Forderer gehört die Krone, dem anderen die Null. Der Sieger bekommt beide Einsätze.', 'Kommt keiner, springt das Haus ein. Die Münze ist fair, die Chance immer genau 50 zu 50.'] },
   vulkan: { t: 'Vulkan', k: 'Lawinen, Freispiele, bis 20×', a: '#ff6a1e', g: 'automat', h: '0 %', r: ['Neun gleiche Steine irgendwo auf dem Feld gewinnen. Sie zerplatzen, neue fallen nach, und der Multiplikator steigt.', 'Vier Vulkane bringen acht Freispiele mit doppelten Stufen, bis zu 20×.', 'Alle Lawinen und Freispiele zusammen geben im Schnitt genau einen Einsatz zurück.'] },
   elfer: { t: 'Elfmeter', k: 'Fünf Ecken, ein Torwart', a: '#a6f02a', g: 'sofort', h: '0 %', r: ['Such dir eine Ecke aus und schieß. Geht der Ball rein, steigt die Quote, und du darfst noch mal.', 'In der Kreisliga hält der Torwart eine von fünf Ecken, in der Bundesliga zwei, im WM-Finale drei. Welche, wird bei jedem Schuss neu gelost.', 'Jedes Tor zahlt genau das, was es an Risiko kostet. Nach jedem Treffer kannst du aufhören.'] },
   huhn: { t: 'Hühnerstraße', k: '16 Spuren, ein Huhn', a: '#ffd23f', g: 'sofort', h: '0 %', r: ['Bring das Huhn Spur für Spur über die Straße und steig aus, bevor es ein Laster erwischt.', 'Leicht überlebt es jede Spur zu 91,7 %, irre nur zu 60 %.', 'Jede Spur zahlt genau das, was sie an Risiko kostet.'] },
@@ -61,7 +66,7 @@ let ich = null, feed = [], halt = false, spiel = null, liveAus = null, seite = '
 let design = STANDARD;
 function nimmDesign(d) {
   if (JSON.stringify(d) === JSON.stringify(design) && document.documentElement.dataset.thema) return;
-  design = d; wende(d); setzeRuecken(RUECKEN[d.ruecken][1]); merke('design', JSON.stringify(d));
+  design = d; wende(d); setzeRuecken(RUECKEN[d.ruecken][1], RUECKEN[d.ruecken][2]); setzeBlatt(d.karten); hintergrund(d.hinter, farben(d)[4] || '#ff3b52'); merke('design', JSON.stringify(d));
 }
 try { nimmDesign(gueltig(JSON.parse(merke('design')))); } catch { nimmDesign(STANDARD); }
 
@@ -191,7 +196,7 @@ function geschafft(alt, neu) { if (alt.tag !== neu.tag) return; aufgaben(neu.tag
 
 /* ---------- Autospiel ---------- */
 let vor = null; // letzte Runde, damit der Croupier Muster erkennt
-const AUTO = new Set(['slot', 'slot5', 'vulkan', 'wuerfel', 'baccarat', 'kiste', 'upgrade', 'megarad', 'angeln', 'darts', 'bowling', 'greifer']);
+const AUTO = new Set(['slot', 'slot5', 'vulkan', 'wuerfel', 'baccarat', 'kiste', 'upgrade', 'megarad', 'angeln', 'darts', 'bowling', 'greifer', 'korb', 'tresor']);
 let auto = null, runde = 0;
 /** Drückt den großen Knopf immer wieder, bis jemand stoppt, das Geld nicht reicht oder etwas Großes fällt. */
 function autospiel(el) {
@@ -279,9 +284,7 @@ addEventListener('pointerdown', wach, { passive: true });
 /** Münzregen bei großen Gewinnen. */
 function regen() {
   if (ruhig()) return;
-  const el = bau(html`<div class="regen" aria-hidden="true">${Array.from({ length: 34 }, () => { const s = 18 + Math.random() * 30; return html`<i style="left:${(Math.random() * 100).toFixed(1)}%;width:${s.toFixed(0)}px;height:${s.toFixed(0)}px;animation-delay:${(Math.random() * 1.1).toFixed(2)}s;animation-duration:${(1.7 + Math.random() * 1.3).toFixed(2)}s;--x:${(Math.random() * 160 - 80).toFixed(0)}px;--r:${(2 + Math.random() * 5).toFixed(1)}turn"></i>`; })}</div>`);
-  document.body.append(el);
-  setTimeout(() => el.remove(), 4400);
+  jubel(stil.jubel);
 }
 
 async function holeStand() {
@@ -496,19 +499,44 @@ const podest = (l) => (l.length < 2 ? '' : html`<div class="podest">${[1, 0, 2].
 /* ---------- Design ---------- */
 let sendeDesign;
 function designSeite() {
-  const wahl_ = (k, l) => html`<div><h3>${{ kontrast: 'Kontrast', leuchten: 'Leuchten', ecken: 'Ecken', schrift: 'Schriftgröße' }[k]}</h3><div class="wahl" role="radiogroup" data-k="${k}">${Object.entries(l).map(([w, [n]]) => html`<button role="radio" data-w="${w}">${n}</button>`)}</div></div>`;
+  const knoepfe = (k, l) => html`<div class="wahl" role="radiogroup" data-k="${k}">${Object.entries(l).map(([w, [n]]) => html`<button role="radio" data-w="${w}">${n}</button>`)}</div>`;
+  const wahl_ = (k, t, l) => html`<div><h3>${t}</h3>${knoepfe(k, l)}</div>`;
+  const kachel = (w, [n, bg, ton_, text, akzent, b], attr) => html`<button ${attr} style="--v:${akzent || '#ff3b52'}"><span class="vorschau" style="--v0:${bg};--v1:${w === 'tag' ? '#fff' : `color-mix(in srgb, ${ton_} 16%, ${bg})`};--v2:${text};--v3:${b}"><i></i><i></i></span><span>${n}</span></button>`;
   haupt.append(bau(html`<div class="design"><header><h1>Dein Casino</h1><p class="gross">Stell es dir ein, wie du willst. Gilt nur für dich, auf allen deinen Geräten.</p></header>
-    <section><h2>Farben</h2><div class="themen" role="radiogroup" aria-label="Farben" data-k="thema">${Object.entries(THEMEN).map(([w, [n, bg, ton, text, akzent, b]]) => html`<button role="radio" data-w="${w}" style="--v:${akzent || '#ff3b52'}"><span class="vorschau" style="--v0:${bg};--v1:${w === 'tag' ? '#fff' : `color-mix(in srgb, ${ton} 16%, ${bg})`};--v2:${text};--v3:${b}"><i></i><i></i></span><span>${n}</span></button>`)}</div></section>
-    <section><h2>Feinheiten</h2><div class="regler4">${wahl_('kontrast', KONTRAST)}${wahl_('leuchten', LEUCHTEN)}${wahl_('ecken', ECKEN)}${wahl_('schrift', SCHRIFT)}</div></section>
+    <section class="schaufenster" aria-hidden="true"><div class="auslage"><span class="akarten"></span><span class="achips"><i class="chip c100">100</i><i class="chip c1000">1k</i><i class="chip c5000">5k</i></span><i class="akugel"></i><span class="aknopf"><b class="haupt">All-in</b><small>Schlechte Idee.</small></span></div></section>
+    <section><div class="zeile"><h2>Fertige Looks</h2><button class="leise" id="zufall">Überrasch mich</button></div><div class="themen looks">${Object.entries(LOOKS).map(([w, [n, l]]) => kachel(l.thema, [n, ...THEMEN[l.thema].slice(1)], html`data-look="${w}"`))}</div></section>
+    <section><h2>Farben</h2><div class="themen" role="radiogroup" aria-label="Farben" data-k="thema">${Object.entries(THEMEN).map(([w, t]) => kachel(w, t, html`role="radio" data-w="${w}"`))}
+      <div class="mischer"><button role="radio" data-w="eigen"><span class="topfbild"></span><span>Eigene Farben</span></button><label>Grund<input type="color" id="grund" value="${design.grund}"></label><label>Leuchten<input type="color" id="akzent" value="${design.akzent}"></label></div></div></section>
+    <section><h2>Hintergrund</h2>${knoepfe('hinter', HINTER)}</section>
+    <section><h2>Am Tisch</h2><div class="regler4">${wahl_('chips', 'Chips', CHIPS)}${wahl_('jubel', 'Wenn du groß gewinnst', JUBEL)}<div class="breit"><h3>Tuch auf den Kartentischen</h3><div class="kugelwahl tuchwahl" role="radiogroup" aria-label="Tuch" data-k="filz">${Object.entries(FILZ).map(([w, [n, f]]) => html`<button role="radio" data-w="${w}" style="--f:${f}"><i></i><span>${n}</span></button>`)}</div></div><div class="breit"><h3>Kugel bei Roulette und Plinko</h3><div class="kugelwahl" role="radiogroup" aria-label="Kugel" data-k="kugel">${Object.entries(KUGEL).map(([w, [n, f]]) => html`<button role="radio" data-w="${w}" style="--f:${f === 'bunt' ? 'conic-gradient(#ff3b5c, #ffc531, #2fe08a, #3da5ff, #b04aff, #ff3b5c)' : f || '#f4f3ee'}"><i></i><span>${n}</span></button>`)}</div></div></div></section>
+    <section><h2>Karten</h2><div class="rueckenwahl" role="radiogroup" aria-label="Vorderseite" data-k="karten">${Object.entries(KARTEN).map(([w, [n]]) => html`<button role="radio" data-w="${w}" aria-label="${n}"><span class="paar"><img src="${vorneBild(37, w)}" alt=""><img src="${vorneBild(6, w)}" alt=""></span><small>${n}</small></button>`)}</div>
+      <div class="rueckenwahl" role="radiogroup" aria-label="Kartenrücken" data-k="ruecken">${Object.entries(RUECKEN).map(([w, [n, f, m]]) => html`<button role="radio" data-w="${w}" aria-label="${n}"><img src="${rueckenBild(f, m)}" alt=""></button>`)}</div></section>
+    <section><h2>Feinheiten</h2><div class="regler4">${wahl_('schriftart', 'Schrift', SCHRIFTART)}${wahl_('schrift', 'Schriftgröße', SCHRIFT)}${wahl_('kontrast', 'Kontrast', KONTRAST)}${wahl_('leuchten', 'Leuchten', LEUCHTEN)}${wahl_('ecken', 'Ecken', ECKEN)}</div></section>
     <section><h2>Ton</h2><div class="regler tonregler"><label for="laut"><span>Lautstärke: <output>${Math.round(ton.laut * 100)} %</output></span></label><input type="range" id="laut" min="5" max="100" value="${Math.round(ton.laut * 100)}"><p class="info">Gilt nur auf diesem Gerät.</p></div></section>
-    <section><h2>Kartenrücken</h2><div class="rueckenwahl" role="radiogroup" aria-label="Kartenrücken" data-k="ruecken">${Object.entries(RUECKEN).map(([w, [n, f]]) => html`<button role="radio" data-w="${w}" aria-label="${n}"><img src="${rueckenBild(f)}" alt=""></button>`)}</div></section>
     <div><button class="leise" id="standard">Alles zurücksetzen</button></div></div>`));
-  const zeige = () => $$('.design [data-w]').forEach((b) => b.setAttribute('aria-checked', design[b.closest('[data-k]').dataset.k] === b.dataset.w));
-  const setze = (d) => {
-    nimmDesign(d); ich.design = d; ton.chip(); zeige(); clearTimeout(sendeDesign);
+  const seite_ = $('.design');
+  const zeige = () => {
+    $$('[data-w]', seite_).forEach((b) => b.setAttribute('aria-checked', design[b.closest('[data-k]').dataset.k] === b.dataset.w));
+    $$('[data-look]', seite_).forEach((b) => b.setAttribute('aria-pressed', Object.entries(LOOKS[b.dataset.look][1]).every(([k, v]) => design[k] === v)));
+    $('.akarten', seite_).innerHTML = html`<img src="${rueckenBild(...RUECKEN[design.ruecken].slice(1))}" alt=""><img src="${vorneBild(51, design.karten)}" alt=""><img src="${vorneBild(37, design.karten)}" alt="">`;
+    const f = KUGEL[design.kugel][1]; $('.akugel', seite_).style.setProperty('--f', f === 'bunt' ? 'conic-gradient(#ff3b5c, #ffc531, #2fe08a, #3da5ff, #b04aff, #ff3b5c)' : f || '#f4f3ee');
+    $('#grund').value = design.grund; $('#akzent').value = design.akzent; $('.mischer').style.cssText = `--g:${design.grund};--k:${design.akzent}`;
+  };
+  const setze = (d, leise) => {
+    nimmDesign(d); ich.design = d; if (!leise) ton.chip(); zeige(); clearTimeout(sendeDesign);
     sendeDesign = setTimeout(() => api.ruf('design', d).catch((e) => ctx.meldung(e.message)), 400);
   };
-  $('.design').onclick = (e) => { const b = e.target.closest('[data-w]'); if (b) setze({ ...design, [b.closest('[data-k]').dataset.k]: b.dataset.w }); };
+  seite_.onclick = (e) => {
+    const l = e.target.closest('[data-look]'); if (l) return setze({ ...design, ...LOOKS[l.dataset.look][1] });
+    const b = e.target.closest('[data-w]'); if (!b) return; const k = b.closest('[data-k]').dataset.k; setze({ ...design, [k]: b.dataset.w }); if (k === 'jubel') jubel(b.dataset.w);
+  };
+  for (const k of ['grund', 'akzent']) $('#' + k).oninput = (e) => setze({ ...design, thema: 'eigen', [k]: e.target.value }, true);
+  // Würfelt alles aus, was Geschmackssache ist. Lesbarkeit bleibt, wie sie eingestellt ist.
+  $('#zufall').onclick = () => {
+    const z = { ...design }, farbe = (s, l) => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = `hsl(${Math.floor(Math.random() * 360)} ${s}% ${l}%)`; return c.fillStyle; };
+    for (const k of ['thema', 'leuchten', 'ecken', 'schriftart', 'ruecken', 'hinter', 'chips', 'filz', 'kugel', 'karten', 'jubel']) { const l = Object.keys(LISTEN[k]).filter((x) => x !== 'aus' && x !== 'tag'); z[k] = l[Math.floor(Math.random() * l.length)]; }
+    z.grund = farbe(60, 7); z.akzent = farbe(95, 62); setze(z);
+  };
   $('#laut').oninput = (e) => { ton.stelle(e.target.value / 100); $('.tonregler output').textContent = `${e.target.value} %`; };
   $('#laut').onchange = () => { if (!ton.an) $('#ton').click(); ton.gewinn(); };
   $('#standard').onclick = () => setze({ ...STANDARD });

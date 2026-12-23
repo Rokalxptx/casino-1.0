@@ -713,6 +713,101 @@ export function rinne(kurve, breite = 0.72, n = 420) {
   bild.wrapS = bild.wrapT = T.RepeatWrapping; g.add(mesh(q, lack('#fff', 0.14, { map: bild, side: T.DoubleSide, envMapIntensity: 1.1 })));
   for (const [l, f] of [[L, '#ff3aa0'], [R, '#2fd0ff']]) g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(l.filter((_, i) => i % 3 === 0)), n, 0.035, 8), new T.MeshBasicMaterial({ color: f }))); return g;
 }
+/* ---------- Basketball ---------- */
+export function basketball(r = 0.3) {
+  const maler = (rau) => leinwand(1024, 512, (c) => {
+    c.fillStyle = rau ? '#808080' : '#d9661f'; c.fillRect(0, 0, 1024, 512);
+    for (let i = 0; i < 15000; i++) { const x = Math.random() * 1024, y = Math.random() * 512; c.fillStyle = rau ? '#b8b8b8' : i % 2 ? 'rgba(90,30,5,.35)' : 'rgba(255,170,100,.3)'; c.beginPath(); c.arc(x, y, 1.7, 0, TAU); c.fill(); }
+    c.strokeStyle = rau ? '#101010' : '#160a05'; c.lineWidth = 9; c.beginPath(); c.moveTo(0, 256); c.lineTo(1024, 256); for (const x of [0, 512, 1024]) { c.moveTo(x, 0); c.lineTo(x, 512); } c.stroke();
+    for (const x of [256, 768]) { c.beginPath(); c.ellipse(x, 256, 150, 176, 0, 0, TAU); c.stroke(); }
+    if (!rau) { c.fillStyle = '#160a05'; c.font = '800 54px Geist'; c.textAlign = 'center'; c.fillText('ZERO', 256, 232); c.fillText('ZERO', 768, 232); }
+  });
+  return gruppe(mesh(new T.SphereGeometry(r, 56, 40), mat('#ffffff', 0.62, 0, { map: maler(false), bumpMap: maler(true), bumpScale: 1.2, clearcoat: 0.15 })));
+}
+/** Korb mit Brett, Ring und Netz; die Ringmitte liegt bei (0, 0, 0). netz(k, x) lässt das Netz schwingen. */
+export function korb() {
+  const g = new T.Group(), R = 0.46, rot = lack('#ff4a1c', 0.25, { emissive: '#ff2a00', emissiveIntensity: 0.25 });
+  const br = leinwand(1024, 640, (c) => { c.fillStyle = 'rgba(190,220,255,.2)'; c.fillRect(0, 0, 1024, 640); const v = c.createLinearGradient(0, 0, 1024, 640); v.addColorStop(0, 'rgba(255,255,255,.4)'); v.addColorStop(0.35, 'rgba(255,255,255,.04)'); v.addColorStop(0.6, 'rgba(255,255,255,.18)'); v.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = v; c.fillRect(0, 0, 1024, 640); c.strokeStyle = '#fff'; c.lineWidth = 24; c.strokeRect(12, 12, 1000, 616); c.lineWidth = 17; c.strokeRect(352, 270, 320, 232); });
+  const b = new T.Mesh(new T.PlaneGeometry(3, 1.87), new T.MeshBasicMaterial({ map: br, transparent: true, side: T.DoubleSide, depthWrite: false })); b.position.set(0, 0.62, -0.66); g.add(b);
+  for (const s of [-1, 1]) { const v = rundbox(0.07, 1.97, 0.1, 0.03, chrom(0.2), 2); v.position.set(s * 1.52, 0.62, -0.68); g.add(v); } for (const y of [-0.34, 1.58]) { const h = rundbox(3.1, 0.07, 0.1, 0.03, chrom(0.2), 2); h.position.set(0, y, -0.68); g.add(h); }
+  const ring = mesh(new T.TorusGeometry(R, 0.032, 16, 72), rot); ring.rotation.x = Math.PI / 2; g.add(ring); const halt = rundbox(0.34, 0.1, 0.24, 0.03, rot, 2); halt.position.set(0, -0.03, -0.56); g.add(halt);
+  // Netz aus zwei gegenläufigen Schraubenlinien
+  const n = 14, h = 9, geo = new T.BufferGeometry(), pos = new Float32Array(n * h * 2 * 2 * 3), netz = new T.LineSegments(geo, new T.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.9 })); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); g.add(netz); const dick = netz.clone(); dick.scale.set(1.012, 1, 1.012); g.add(dick);
+  g.netz = (k = 0, x = 0) => {
+    let i = 0; const p = (a, y) => { const u = y / h, r = R * (1 - u * 0.42) + k * 0.13 * Math.sin(u * Math.PI); pos[i++] = Math.cos(a) * r + x * u * u; pos[i++] = -u * 0.78 * (1 - Math.max(0, -k) * 0.6) - Math.max(0, k) * u * 0.14; pos[i++] = Math.sin(a) * r; };
+    for (let y = 0; y < h; y++) for (let j = 0; j < n; j++) for (const s of [-0.5, 0.5]) { const d = (y % 2) * 0.5; p(((j + d) / n) * TAU, y); p(((j + d + s) / n) * TAU, y + 1); }
+    geo.attributes.position.needsUpdate = true; geo.computeBoundingSphere();
+  };
+  g.netz(); return g;
+}
+/** Halle bei Nacht: Parkett mit Linien, Ständer, Ränge mit Zuschauern, Flutlicht. Der Ring hängt bei (0, 3.05, 0), geworfen wird aus +z. */
+export function halle() {
+  const g = new T.Group(), par = leinwand(1024, 2048, (c) => {
+    for (let i = 0; i < 22; i++) for (let y = -Math.random() * 300; y < 2048; y += 300) { c.fillStyle = `hsl(${28 + Math.random() * 7} ${54 + Math.random() * 10}% ${38 + Math.random() * 11}%)`; c.fillRect((i * 1024) / 22, y, 48, 300); c.fillStyle = 'rgba(30,10,0,.4)'; c.fillRect((i * 1024) / 22, y, 48, 1.5); c.fillRect((i * 1024) / 22, y, 1.5, 300); }
+    const m = 1024 / 15, z = (q) => (q + 1.6) * m; c.strokeStyle = c.fillStyle = '#fff'; c.lineWidth = 5; c.globalAlpha = 0.92; c.save(); c.globalAlpha = 0.75; c.fillStyle = '#b3162e'; c.fillRect(512 - 2.45 * m, 0, 4.9 * m, z(4.6)); c.restore(); c.strokeRect(512 - 2.45 * m, 0, 4.9 * m, z(4.6)); c.beginPath(); c.arc(512, z(4.6), 1.8 * m, 0, TAU); c.stroke(); c.beginPath(); c.arc(512, z(0), 6.75 * m, 0.02, Math.PI - 0.02); c.stroke(); c.beginPath(); c.moveTo(0, z(14)); c.lineTo(1024, z(14)); c.stroke(); c.beginPath(); c.arc(512, z(14), 1.8 * m, 0, TAU); c.stroke(); c.font = '800 130px Geist'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('0', 512, z(14) + 6);
+  });
+  const bo = mesh(new T.PlaneGeometry(15, 30), mat('#ffffff', 0.2, 0, { map: par, clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 0.5 })); bo.rotation.x = -Math.PI / 2; bo.position.z = 13.4; g.add(bo); const um = mesh(new T.PlaneGeometry(60, 60), mat('#0c0e18', 0.7), 0, -0.02, 8); um.rotation.x = -Math.PI / 2; g.add(um);
+  const pf = rundbox(0.34, 3.2, 0.34, 0.08, lack('#1a1d2b', 0.3), 3); pf.position.set(0, 1.6, -2.5); g.add(pf); const arm = rundbox(0.2, 0.2, 2, 0.06, lack('#1a1d2b', 0.3), 3); arm.position.set(0, 3.3, -1.65); g.add(arm); const pol = rundbox(0.8, 1.7, 0.7, 0.14, lack('#b3162e', 0.35), 3); pol.position.set(0, 0.85, -2.45); g.add(pol);
+  const menge = leinwand(2048, 640, (c) => { c.fillStyle = '#05060d'; c.fillRect(0, 0, 2048, 640); for (let r = 0; r < 11; r++) for (let i = 0; i < 74; i++) { const x = i * 28 + (r % 2) * 14 + Math.random() * 7, y = 30 + r * 56 + Math.random() * 8, l = 9 + r * 1.6; c.fillStyle = `hsl(${Math.random() < 0.55 ? 350 + Math.random() * 20 : 215 + Math.random() * 30} ${10 + Math.random() * 42}% ${l * 0.75 + Math.random() * 12}%)`; c.beginPath(); c.roundRect(x - 13, y + 12, 26, 44, 10); c.fill(); c.fillStyle = `hsl(${18 + Math.random() * 14} 35% ${14 + Math.random() * 26}%)`; c.beginPath(); c.arc(x, y + 4, 9, 0, TAU); c.fill(); if (Math.random() < 0.035) { c.fillStyle = '#fff'; c.shadowColor = '#bcd6ff'; c.shadowBlur = 22; c.fillRect(x + 8, y + 8, 5, 8); c.shadowBlur = 0; } } });
+  const rang = (b, x, z, ry) => { const m = new T.Mesh(new T.PlaneGeometry(b, 7.4), new T.MeshBasicMaterial({ map: menge })); m.position.set(x, 4.5, z); m.rotation.order = 'YXZ'; m.rotation.set(-0.42, ry, 0); g.add(m); }; rang(26, 0, -7.4, 0); rang(30, -12.6, 6, Math.PI / 2); rang(30, 12.6, 6, -Math.PI / 2);
+  const bande = leinwand(2048, 128, (c) => { c.fillStyle = '#0a0618'; c.fillRect(0, 0, 2048, 128); c.font = '700 78px Geist'; c.textAlign = 'center'; c.textBaseline = 'middle'; ['ZERO ARENA', '', 'WIRF DOCH'].forEach((t, i) => { c.fillStyle = c.shadowColor = ['#ff8a2f', '#35d6ff', '#ff3d7f'][i]; c.shadowBlur = 26; c.fillText(t, 340 + i * 684, 68); }); });
+  const ba = new T.Mesh(new T.PlaneGeometry(15.4, 0.95), new T.MeshBasicMaterial({ map: bande })); ba.position.set(0, 0.5, -4.4); g.add(ba); for (const s of [-1, 1]) { const q = ba.clone(); q.position.set(s * 8.3, 0.5, 3.4); q.rotation.y = -s * Math.PI / 2; g.add(q); }
+  for (const [x, z] of [[-5, -5], [0, -5.6], [5, -5]]) { const k = new T.Mesh(new T.BoxGeometry(2.6, 0.26, 0.2), new T.MeshBasicMaterial({ color: '#f4f8ff' })); k.position.set(x, 8.1, z); g.add(k); }
+  const l = new T.PointLight('#fff2dc', 60, 18, 1.5); l.position.set(0, 7.2, 3); g.add(l); return g;
+}
+
+/* ---------- Ballon ---------- */
+/** Luftballon mit Gesicht, das mit steigender Füllung immer nervöser wird. Knoten bei (0, 0, 0). */
+export function ballon(farbe = '#ff2f6d') {
+  const g = new T.Group(), haut = mat(farbe, 0.1, 0, { clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.5, transparent: true, opacity: 0.94, side: T.DoubleSide, sheen: 0.6, sheenColor: farbe });
+  const pts = Array.from({ length: 61 }, (_, i) => { const a = -Math.PI / 2 + (i / 60) * Math.PI, y = Math.sin(a), r = Math.cos(a) * (y < 0 ? 1 - 0.2 * y * y : 1); return new T.Vector2(Math.max(0, r), 1.16 + y * (y < 0 ? 1.16 : 1.06)); }), leib = new T.Group(); leib.add(mesh(new T.LatheGeometry(pts, 72), haut)); g.add(leib);
+  const kn = mesh(new T.ConeGeometry(0.09, 0.13, 24), lack(farbe, 0.3), 0, -0.03); g.add(kn);
+  const auge = (s) => { const a = gruppe(mesh(new T.SphereGeometry(0.17, 32, 24), lack('#ffffff', 0.12))), p = mesh(new T.SphereGeometry(0.085, 24, 18), lack('#0a0a12', 0.05), 0, 0, 0.115); a.add(p); a.position.set(s * 0.27, 1.42, 0.93); a.pupille = p; leib.add(a); return a; }, A = [auge(-1), auge(1)];
+  const schwarz = lack('#1a0510', 0.3), braue = [-1, 1].map((s) => { const b = rundbox(0.26, 0.05, 0.05, 0.024, schwarz, 2); b.position.set(s * 0.28, 1.68, 0.98); leib.add(b); return b; });
+  const mund = mesh(new T.TorusGeometry(0.17, 0.028, 12, 40, Math.PI), schwarz, 0, 1.12, 1.0); mund.rotation.set(0.1, 0, Math.PI); leib.add(mund); const o = mesh(new T.SphereGeometry(0.13, 28, 20), mat('#1a0510', 0.6), 0, 1.05, 0.96); o.scale.set(1, 1, 0.4); leib.add(o);
+  const tropfen = [-1, 1].map((s) => { const t = mesh(new T.SphereGeometry(0.06, 20, 16), glas('#8fdcff', { emissive: '#2a8fd0', emissiveIntensity: 0.4 }), s * 0.62, 1.7, 0.78); t.scale.y = 1.5; leib.add(t); return t; });
+  /** p von 0 (schlaff) bis 1 (kurz vorm Platzen), t = Zeit. */
+  g.stelle = (p, t = 0) => {
+    const s = 0.5 + p * 1.02, z = p > 0.45 ? (p - 0.45) * 0.035 * Math.sin(t * 46) : 0; leib.scale.set(s * (1 + z), s * (1.02 - z + (1 - p) * 0.1), s * (1 + z)); leib.rotation.z = Math.sin(t * 1.4) * 0.03; haut.opacity = 0.96 - p * 0.24;
+    A.forEach((a, i) => { a.scale.setScalar(0.85 + p * 0.42); a.pupille.scale.setScalar(1.15 - p * 0.55); a.pupille.position.set(Math.sin(t * (1 + p * 5) + 1) * 0.035, Math.cos(t * 0.9) * 0.02 - p * 0.02, 0.115); braue[i].rotation.z = (i ? -1 : 1) * (p * 0.75 - 0.15); braue[i].position.y = 1.68 + p * 0.1; });
+    mund.visible = p < 0.42; o.visible = !mund.visible; o.scale.set(0.7 + p * 0.5, 0.4 + p * 0.9, 0.4); tropfen.forEach((x, i) => { x.visible = p > 0.55; const q = (t * 0.7 + i * 0.5) % 1; x.position.y = 1.75 - q * 0.75; });
+  };
+  g.stelle(0.1); return g;
+}
+/** Standpumpe mit Manometer; hebel(u) drückt den Griff herunter, zeiger(p) stellt die Nadel. */
+export function pumpe() {
+  const g = new T.Group(), fuss = rundbox(1.5, 0.14, 0.7, 0.06, stahl(0.35), 3); fuss.position.y = 0.07; g.add(fuss, lathe([[0, 0.1], [0.3, 0.1], [0.3, 0.2], [0.22, 0.24], [0.22, 1.7], [0.26, 1.74], [0.26, 1.86], [0, 1.88]], lack('#ffb01f', 0.18), 48)); for (const y of [0.5, 1.42]) g.add(mesh(new T.CylinderGeometry(0.228, 0.228, 0.05, 48), chrom(), 0, y));
+  const st = new T.Group(); st.add(mesh(new T.CylinderGeometry(0.05, 0.05, 1.5, 24), chrom(), 0, -0.7)); const gr = mesh(new T.CapsuleGeometry(0.1, 1.05, 10, 28), lack('#17171d', 0.35)); gr.rotation.z = Math.PI / 2; st.add(gr); g.add(st);
+  const blatt = leinwand(512, 512, (c) => { c.fillStyle = '#f5f4ee'; c.fillRect(0, 0, 512, 512); c.translate(256, 256); c.lineWidth = 44; [['#2fbf71', 0, 0.5], ['#ffb01f', 0.5, 0.78], ['#e0203a', 0.78, 1]].forEach(([f, a, b]) => { c.strokeStyle = f; c.beginPath(); c.arc(0, 0, 178, Math.PI * (0.75 + a * 1.5), Math.PI * (0.75 + b * 1.5)); c.stroke(); }); c.fillStyle = '#111'; c.font = '800 62px Geist'; c.textAlign = 'center'; c.fillText('BAR', 0, 150); });
+  const m = new T.Group(); m.add(mesh(new T.CylinderGeometry(0.42, 0.42, 0.14, 64).rotateX(Math.PI / 2), chrom(0.12))); const bl = new T.Mesh(new T.CircleGeometry(0.36, 64), mat('#fff', 0.5, 0, { map: blatt })); bl.position.z = 0.075; m.add(bl); const na = new T.Group(), n = rundbox(0.035, 0.27, 0.02, 0.008, lack('#0c0c10', 0.3), 1); n.position.y = 0.11; na.add(n, mesh(new T.SphereGeometry(0.045, 20, 16), lack('#0c0c10', 0.2))); na.position.z = 0.1; m.add(na); m.position.set(0, 0.98, 0.32); g.add(m);
+  g.hebel = (u) => { st.position.y = 2.75 - u * 0.8; }; g.zeiger = (p) => { na.rotation.z = Math.PI * 0.75 - Math.min(1.04, p) * Math.PI * 1.5; }; g.hebel(0); g.zeiger(0); return g;
+}
+
+/* ---------- Tresor ---------- */
+/** Tresor in der Wand: tuer dreht um die linke Kante, rad dreht das Handrad, walze(i, x) stellt Ziffer x (auch Kommazahlen) ein, lampe(i, an). */
+export function tresor(frei = false) {
+  const g = new T.Group(), wand = new T.Group(), st = mat('#8f96a3', 0.3, 1, { envMapIntensity: 0.95 }), dk = mat('#2c3038', 0.38, 1);
+  // Wand mit Nieten und Öffnung
+  const w = leinwand(1024, 768, (c) => { const v = c.createLinearGradient(0, 0, 0, 768); v.addColorStop(0, '#30353f'); v.addColorStop(1, '#15171d'); c.fillStyle = v; c.fillRect(0, 0, 1024, 768); for (let i = 0; i < 5200; i++) { c.fillStyle = i % 2 ? 'rgba(255,255,255,.035)' : 'rgba(0,0,0,.09)'; c.fillRect(Math.random() * 1024, Math.random() * 768, 30 + Math.random() * 90, 1); } c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 4; for (let x = 0; x <= 1024; x += 256) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 768); c.stroke(); } });
+  for (const [b, h, x, y] of [[5, 9, -5, 0], [5, 9, 5, 0], [5, 2, 0, 3.5], [5, 2, 0, -3.5]]) wand.add(mesh(new T.PlaneGeometry(b, h), mat('#ffffff', 0.55, 0.6, { map: w }), x, y, 0)); const ni = new T.SphereGeometry(0.07, 16, 12); for (const x of [-6, -4.4, -2.75, 2.75, 4.4, 6]) for (let y = -3.6; y <= 3.7; y += 1.2) wand.add(mesh(ni, st, x, y, 0.02)); if (!frei) g.add(verschmelze(wand));
+  const ra = platte([[-2.75, -2.75], [2.75, -2.75], [2.75, 2.75], [-2.75, 2.75]], 0.4, dk, { fase: 0.09, loecher: [[0, 0, 2.28]] }); ra.position.z = 0.05; g.add(ra); const kr = mesh(new T.TorusGeometry(2.3, 0.09, 20, 120), gold(0.22), 0, 0, 0.3); g.add(kr);
+  // Innenraum voller Gold
+  const innen = mesh(new T.CylinderGeometry(2.28, 2.28, 2.4, 72, 1, true).rotateX(Math.PI / 2), mat('#3a2c14', 0.5, 0.7, { side: T.BackSide }), 0, 0, -1.2); g.add(innen); g.add(mesh(new T.CircleGeometry(2.28, 72), mat('#4a3717', 0.5, 0.6), 0, 0, -2.4)); const bar = platte([[-0.42, 0], [0.42, 0], [0.32, 0.25], [-0.32, 0.25]], 0.95, gold(0.16), { fase: 0.03 }), schatz = new T.Group();
+  for (let r = 0; r < 5; r++) for (let i = 0; i < 4 - (r >> 1); i++) { const q = bar.clone(); q.position.set((i - (3 - (r >> 1)) / 2) * 0.92, -1.62 + r * 0.31, -1.35 + (r % 2) * 0.1); q.rotation.y = Math.sin(i * 7 + r * 3) * 0.08; schatz.add(q); } for (let i = 0; i < 26; i++) { const m = muenze(); m.scale.setScalar(0.17); m.position.set(Math.sin(i * 2.4) * 1.45, -1.72 + (i % 4) * 0.05, -0.5 + Math.cos(i * 1.7) * 0.25); m.rotation.set(-Math.PI / 2 + Math.sin(i) * 0.3, 0, i); schatz.add(m); } const dia = diamant('#5fd0ff'); dia.scale.setScalar(0.42); dia.position.set(0, 0.42, -1.2); schatz.add(dia); g.add(verschmelze(schatz)); const li = new T.PointLight('#ffce6a', 0, 9, 1.4); li.position.set(0, 1, -0.6); g.add(li);
+  // Tür
+  const tuer = new T.Group(), t = new T.Group(); tuer.position.set(-2.3, 0, 0.3); t.position.x = 2.3; tuer.add(t); g.add(tuer); const fest = new T.Group();
+  const s = lathe([[0, -0.35], [1.95, -0.35], [2.0, -0.3], [2.0, 0.0], [2.2, 0.05], [2.2, 0.3], [2.12, 0.38], [1.9, 0.38], [1.86, 0.33], [1.3, 0.33], [1.26, 0.38], [0, 0.38]], st, 128); s.rotation.x = Math.PI / 2; fest.add(s); for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU, k = mesh(new T.CylinderGeometry(0.085, 0.1, 0.12, 24).rotateX(Math.PI / 2), chrom(0.18), Math.cos(a) * 1.58, Math.sin(a) * 1.58, 0.38); fest.add(k); }
+  const kasten = rundbox(2.15, 0.98, 0.3, 0.12, lack('#121319', 0.25), 4); kasten.position.set(0, 0.62, 0.48); fest.add(kasten); const rk = platte([[-1.12, -0.53], [1.12, -0.53], [1.12, 0.53], [-1.12, 0.53]], 0.12, gold(0.2), { fase: 0.04, loecher: [[[-1.02, -0.43], [1.02, -0.43], [1.02, 0.43], [-1.02, 0.43]]] }); rk.position.set(0, 0.62, 0.62); fest.add(rk); t.add(verschmelze(fest));
+  const band = leinwand(256, 2560, (c) => { for (let i = 0; i < 10; i++) { const v = c.createLinearGradient(0, i * 256, 0, i * 256 + 256); v.addColorStop(0, '#d8d5c8'); v.addColorStop(0.5, '#fffdf4'); v.addColorStop(1, '#d8d5c8'); c.fillStyle = v; c.fillRect(0, i * 256, 256, 256); c.fillStyle = '#101014'; c.font = '800 200px Geist'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(9 - i), 128, i * 256 + 140); } });
+  const walzen = [0, 1, 2].map((i) => { const q = mesh(new T.CylinderGeometry(0.62, 0.62, 0.52, 80, 1, true).rotateZ(Math.PI / 2), mat('#ffffff', 0.35, 0, { map: band })); const u = q.geometry.attributes.uv, a = q.geometry.attributes.position; for (let j = 0; j < u.count; j++) { const w_ = u.getX(j); u.setXY(j, (a.getX(j) + 0.26) / 0.52, w_); } q.position.set((i - 1) * 0.62, 0.62, 0.17); t.add(q); return q; });
+  const lampen = [0, 1, 2].map((i) => { const m = mat('#22252c', 0.2, 0, { emissive: '#22ff88', emissiveIntensity: 0, clearcoat: 1 }), q = mesh(new T.SphereGeometry(0.09, 28, 20), m, (i - 1) * 0.62, 1.32, 0.42); t.add(q); return m; });
+  const rad = new T.Group(); rad.add(mesh(new T.TorusGeometry(0.62, 0.065, 18, 72), chrom(0.12)), mesh(new T.SphereGeometry(0.17, 32, 24), gold(0.16))); for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU, q = mesh(new T.CylinderGeometry(0.045, 0.055, 0.62, 18), chrom(0.14), Math.cos(a) * 0.31, Math.sin(a) * 0.31); q.rotation.z = a - Math.PI / 2; rad.add(q, mesh(new T.SphereGeometry(0.1, 22, 16), lack('#c8102e', 0.15), Math.cos(a) * 0.72, Math.sin(a) * 0.72)); } rad.position.set(0, -0.72, 0.72); t.add(rad); t.add(mesh(new T.CylinderGeometry(0.1, 0.14, 0.4, 24).rotateX(Math.PI / 2), st, 0, -0.72, 0.52));
+  const bolzen = Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * TAU + 0.2, q = mesh(new T.CylinderGeometry(0.1, 0.1, 0.5, 22), chrom(0.1)); q.rotation.z = a - Math.PI / 2; t.add(q); return [q, a]; });
+  for (const y of [-1.1, 1.1]) { const q = mesh(new T.CylinderGeometry(0.17, 0.17, 0.75, 28), dk, -2.42, y, 0.42); g.add(q); }
+  Object.assign(g, { tuer, rad, licht: li, walze: (i, x) => { walzen[i].rotation.x = -((x + 1) / 10) * TAU + g.null; walzen[i].stand = x; }, lampe: (i, an, f = '#22ff88') => { lampen[i].emissive.set(f); lampen[i].emissiveIntensity = an ? 1.1 : 0; }, riegel: (u) => { for (const [q, a] of bolzen) q.position.set(Math.cos(a) * (1.95 - u * 0.35), Math.sin(a) * (1.95 - u * 0.35), -0.14); } });
+  // Drehung, bei der die Mitte von Ziffer 0 nach vorn (+z) zeigt
+  g.null = Math.PI / 2; g.riegel(0); for (let i = 0; i < 3; i++) g.walze(i, 0); return g;
+}
 /** Fasst alle Körper einer Gruppe je Material zu einem zusammen. Sieht gleich aus, braucht aber viel weniger Zeichenbefehle. Danach ist die Gruppe nur noch als Ganzes beweglich. */
 export function verschmelze(g) {
   g.updateMatrixWorld(true); const heim = g.matrixWorld.clone().invert(), je = new Map(), m4 = new T.Matrix4(), n3 = new T.Matrix3(), v = new T.Vector3();

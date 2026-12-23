@@ -10,11 +10,21 @@ export const FARBPFAD = [
 const RANG = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'B', 'D', 'K', 'A'];
 const L = 0.27, R = 0.73, M = 0.5;
 const PIPS = [[[M, .17], [M, .83]], [[M, .17], [M, .5], [M, .83]], [[L, .17], [R, .17], [L, .83], [R, .83]], [[L, .17], [R, .17], [M, .5], [L, .83], [R, .83]], [[L, .17], [R, .17], [L, .5], [R, .5], [L, .83], [R, .83]], [[L, .17], [R, .17], [M, .335], [L, .5], [R, .5], [L, .83], [R, .83]], [[L, .17], [R, .17], [M, .335], [L, .5], [R, .5], [M, .665], [L, .83], [R, .83]], [[L, .17], [R, .17], [L, .39], [R, .39], [M, .5], [L, .61], [R, .61], [L, .83], [R, .83]], [[L, .17], [R, .17], [M, .28], [L, .39], [R, .39], [L, .61], [R, .61], [M, .72], [L, .83], [R, .83]]];
+/** Vorderseiten: Papier, Farben für Kreuz, Karo, Herz, Pik, Grund der Bildkarten rot und schwarz. */
+const BLATT = {
+  klassisch: ['#fdfdfb', ['#0c0c10', '#d0142c', '#d0142c', '#0c0c10'], '#fdeef0', '#eef0f6'],
+  vier: ['#fdfdfb', ['#0b7a3b', '#1257d6', '#d0142c', '#0c0c10'], '#f4f2fa', '#eef4f0'],
+  dunkel: ['#15161c', ['#f1f2f7', '#ff4d63', '#ff4d63', '#f1f2f7'], '#2b1a20', '#23252f'],
+  pastell: ['#fff5ec', ['#4a4680', '#e2557d', '#e2557d', '#4a4680'], '#ffe3ea', '#e6e6fa'],
+};
+let blatt = 'klassisch';
+/** Stil der Vorderseiten, gilt ab der nächsten gemalten Karte. */
+export function setzeBlatt(b) { if (b !== blatt) { blatt = b; const r = bilder.get(null); bilder.clear(); if (r) bilder.set(null, r); } }
 /** Zeichnet Karte k (0 bis 51) auf 500 x 700. */
-export function zeichneKarte(c, k) {
-  const r = k % 13, f = Math.floor(k / 13), rot = f === 1 || f === 2, col = rot ? '#d0142c' : '#0c0c10', p = new Path2D(FARBPFAD[f]);
+export function zeichneKarte(c, k, b = blatt) {
+  const r = k % 13, f = Math.floor(k / 13), rot = f === 1 || f === 2, [papier, tinte, gRot, gSchwarz] = BLATT[b], col = tinte[f], p = new Path2D(FARBPFAD[f]);
   const pip = (x, y, g, um) => { c.save(); c.translate(x, y); if (um) c.rotate(Math.PI); c.scale(g / 100, g / 100); c.translate(-50, -50); c.fillStyle = col; c.fill(p); c.restore(); };
-  c.fillStyle = '#fdfdfb'; c.fillRect(0, 0, 500, 700);
+  c.fillStyle = papier; c.fillRect(0, 0, 500, 700);
   for (const um of [0, 1]) {
     c.save(); if (um) { c.translate(500, 700); c.rotate(Math.PI); }
     c.fillStyle = col; c.font = `700 ${r === 8 ? 82 : 92}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.letterSpacing = r === 8 ? '-10px' : '0px'; c.fillText(RANG[r], r === 8 ? 50 : 55, 96); c.letterSpacing = '0px'; pip(55, 144, 58); c.restore();
@@ -22,7 +32,7 @@ export function zeichneKarte(c, k) {
   if (r === 12) { pip(250, 350, 300); return; }
   if (r < 9) { for (const [x, y] of PIPS[r]) pip(80 + x * 340, 40 + y * 620, 102, y > 0.5); return; }
   // Bildkarten: gespiegelte Halbfigur in einem Rahmen
-  c.save(); c.beginPath(); c.roundRect(104, 76, 292, 548, 14); c.fillStyle = rot ? '#fdeef0' : '#eef0f6'; c.fill(); c.lineWidth = 5; c.strokeStyle = col; c.stroke(); c.clip();
+  c.save(); c.beginPath(); c.roundRect(104, 76, 292, 548, 14); c.fillStyle = rot ? gRot : gSchwarz; c.fill(); c.lineWidth = 5; c.strokeStyle = col; c.stroke(); c.clip();
   const A = rot ? '#d0142c' : '#1d2c66', B = '#e4ab3c', D = '#0c0c10';
   for (const um of [0, 1]) {
     c.save(); if (um) { c.translate(500, 700); c.rotate(Math.PI); }
@@ -42,19 +52,29 @@ export function zeichneKarte(c, k) {
   }
   c.fillStyle = col; c.fillRect(104, 348, 292, 4); c.restore();
 }
-let ruecken = '#0b0b0e';
+/** Muster der Rückseite; ohne Eintrag sind es Rauten. */
+const MUSTER = {
+  wellen(c) { c.lineWidth = 5; for (let y = -20; y < 760; y += 34) { c.strokeStyle = y % 68 ? 'rgba(255,255,255,.4)' : 'rgba(120,230,255,.5)'; c.beginPath(); for (let x = 0; x <= 500; x += 10) c.lineTo(x, y + Math.sin(x / 32 + y) * 13); c.stroke(); } },
+  strahlen(c) { c.save(); c.translate(250, 350); for (let i = 0; i < 24; i++) { c.rotate(TAU / 24); c.fillStyle = i % 2 ? 'rgba(255,210,120,.5)' : 'rgba(0,0,0,.2)'; c.beginPath(); c.moveTo(0, 0); c.lineTo(-62, -470); c.lineTo(62, -470); c.fill(); } c.restore(); },
+  sterne(c) { for (let i = 0; i < 90; i++) { const z = (n) => { const s = Math.sin(i * 127.1 + n * 311.7) * 43758.5; return s - Math.floor(s); }, r = 3 + z(3) ** 3 * 22, x = z(1) * 500, y = z(2) * 700; c.fillStyle = z(4) > 0.7 ? '#ffd97a' : '#e6e0ff'; c.globalAlpha = 0.4 + z(5) * 0.6; c.beginPath(); for (let k = 0; k < 8; k++) { const q = k % 2 ? r * 0.28 : r; c.lineTo(x + Math.cos(k * TAU / 8) * q, y + Math.sin(k * TAU / 8) * q); } c.fill(); } c.globalAlpha = 1; },
+  karbon(c) { for (let y = 0; y < 24; y++) for (let x = 0; x < 17; x++) { const g = c.createLinearGradient(x * 30, y * 30, x * 30 + ((x + y) % 2 ? 30 : 0), y * 30 + ((x + y) % 2 ? 0 : 30)); g.addColorStop(0, '#3d4049'); g.addColorStop(1, '#0d0e11'); c.fillStyle = g; c.fillRect(x * 30, y * 30, 29, 29); } },
+  punkte(c) { for (let y = 0; y < 16; y++) for (let x = 0; x < 12; x++) { c.fillStyle = (x + y) % 3 ? 'rgba(255,255,255,.75)' : '#ffd0e4'; c.beginPath(); c.arc(x * 48 + (y % 2) * 24, y * 48, (x + y) % 3 ? 9 : 14, 0, TAU); c.fill(); } },
+  neon(c) { ['#ff2fa8', '#2fd8ff', '#b04aff'].forEach((f, k) => { c.strokeStyle = f; c.shadowColor = f; c.shadowBlur = 22; c.lineWidth = 5; for (let i = 0; i < 5; i++) { const r = 60 + i * 84 + k * 28; c.beginPath(); c.moveTo(250, 350 - r * 1.3); c.lineTo(250 + r, 350); c.lineTo(250, 350 + r * 1.3); c.lineTo(250 - r, 350); c.closePath(); c.stroke(); } }); c.shadowBlur = 0; },
+};
+let ruecken = '#0b0b0e', muster = '';
 /** Farbe der Kartenrückseite, gilt ab der nächsten gemalten Karte. */
-export function setzeRuecken(f) { if (f !== ruecken) { ruecken = f; bilder.delete(null); } }
-export function zeichneRuecken(c, f = ruecken) {
+export function setzeRuecken(f, m = '') { if (f !== ruecken || m !== muster) { ruecken = f; muster = m; bilder.delete(null); } }
+export function zeichneRuecken(c, f = ruecken, m = muster) {
   c.fillStyle = '#fdfdfb'; c.fillRect(0, 0, 500, 700);
   c.save(); c.beginPath(); c.roundRect(26, 26, 448, 648, 22); c.clip(); c.fillStyle = f; c.fillRect(0, 0, 500, 700);
   c.lineWidth = 2.2;
-  for (let y = 0; y <= 14; y++) for (let x = 0; x <= 10; x++) { const X = x * 50 + (y % 2) * 25, Y = y * 50; c.strokeStyle = 'rgba(255,255,255,.34)'; for (const r of [24, 16, 8]) { c.beginPath(); c.moveTo(X, Y - r); c.lineTo(X + r, Y); c.lineTo(X, Y + r); c.lineTo(X - r, Y); c.closePath(); c.stroke(); } }
+  if (MUSTER[m]) MUSTER[m](c); else for (let y = 0; y <= 14; y++) for (let x = 0; x <= 10; x++) { const X = x * 50 + (y % 2) * 25, Y = y * 50; c.strokeStyle = 'rgba(255,255,255,.34)'; for (const r of [24, 16, 8]) { c.beginPath(); c.moveTo(X, Y - r); c.lineTo(X + r, Y); c.lineTo(X, Y + r); c.lineTo(X - r, Y); c.closePath(); c.stroke(); } }
   c.fillStyle = f; c.beginPath(); c.arc(250, 350, 92, 0, TAU); c.fill(); c.lineWidth = 5; c.strokeStyle = '#fff'; c.stroke(); c.lineWidth = 17; c.beginPath(); c.ellipse(250, 350, 30, 46, 0, 0, TAU); c.stroke(); c.restore();
 }
 
 const bilder = new Map();
-export function rueckenBild(f) { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 160; c.height = 224; x.scale(0.32, 0.32); zeichneRuecken(x, f); return c.toDataURL('image/webp', 0.9); }
+export function vorneBild(k, b) { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 160; c.height = 224; x.scale(0.32, 0.32); zeichneKarte(x, k, b); return c.toDataURL('image/webp', 0.9); }
+export function rueckenBild(f, m = '') { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 160; c.height = 224; x.scale(0.32, 0.32); zeichneRuecken(x, f, m); return c.toDataURL('image/webp', 0.9); }
 /** Bild einer Karte als Data-URL, null = Rückseite. Wird nur einmal gemalt. */
 export function kartenBild(k) {
   if (!bilder.has(k)) {

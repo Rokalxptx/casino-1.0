@@ -655,6 +655,35 @@ function angeln(p, d, now) {
 }
 
 /* ---------- Darts ---------- */
+function korb(p, d) {
+  muss(typeof d.wo === 'string' && Object.hasOwn(O.KORB, d.wo), 'Such dir einen Platz zum Werfen aus.');
+  einsatz(p, d.einsatz);
+  const [z, n] = O.KORB[d.wo], ok = randInt(n) < z;
+  return { wo: d.wo, ok, art: randInt(4), ...ende(p, 'korb', d.einsatz, ok ? anteil(d.einsatz, n, z) : 0) };
+}
+/** Ein Pumpstoß. Ohne laufenden Ballon beginnt damit ein neuer. */
+function ballonPump(p, d) {
+  if (!p.ballon) {
+    muss(typeof d.art === 'string' && Object.hasOwn(O.BALLON, d.art), 'Such dir einen Ballon aus.');
+    einsatz(p, d.einsatz); p.ballon = { bet: d.einsatz, art: d.art, n: 0 };
+  }
+  const b = p.ballon, N = O.BALLON[b.art];
+  if (randInt(N - b.n) === 0) { p.ballon = null; return { knall: true, art: b.art, n: b.n + 1, ...ende(p, 'ballon', b.bet, 0) }; }
+  b.n++;
+  return b.n === N - 1 ? { max: true, ...ballonCash(p) } : { n: b.n, art: b.art };
+}
+function ballonCash(p) {
+  const b = p.ballon;
+  muss(b?.n, 'Da ist kein Ballon.');
+  p.ballon = null;
+  return { art: b.art, n: b.n, ...ende(p, 'ballon', b.bet, anteil(b.bet, O.BALLON[b.art], O.BALLON[b.art] - b.n)) };
+}
+function tresor(p, d) {
+  muss(Array.isArray(d.code) && d.code.length === 3 && d.code.every((z) => Number.isInteger(z) && z >= 0 && z < 10), 'Der Code braucht drei Ziffern.');
+  einsatz(p, d.einsatz);
+  const code = [randInt(10), randInt(10), randInt(10)], n = code.filter((z, i) => z === d.code[i]).length;
+  return { code, tipp: [...d.code], n, ...ende(p, 'tresor', d.einsatz, anteil(d.einsatz, O.TRESOR[n], 2)) };
+}
 function greifer(p, d) {
   muss(typeof d.was === 'string' && Object.hasOwn(O.GREIFER, d.was), 'Such dir einen Preis aus.');
   einsatz(p, d.einsatz);
@@ -775,7 +804,7 @@ export const AKTIONEN = {
   sicbo, keno,
   'turm.start': turmStart, 'turm.auf': turmAuf, 'turm.cash': turmCash,
   'hilo.start': hiloStart, 'hilo.tipp': hiloTipp, 'hilo.cash': hiloCash,
-  greifer, murmel, craps, 'craps.weg': crapsWeg, bild, vulkan, megarad, battle, upgrade, angeln, darts, huetchen, bowling, pfand,
+  korb, 'ballon.pump': ballonPump, 'ballon.cash': ballonCash, tresor, greifer, murmel, craps, 'craps.weg': crapsWeg, bild, vulkan, megarad, battle, upgrade, angeln, darts, huetchen, bowling, pfand,
   'huhn.start': huhnStart, 'huhn.lauf': huhnLauf, 'huhn.cash': huhnCash,
   'elfer.start': elferStart, 'elfer.schuss': elferSchuss, 'elfer.cash': elferCash,
   aufgabe, geschenk, rad,
@@ -783,4 +812,4 @@ export const AKTIONEN = {
 };
 /** Geld, das gerade auf einem Tisch liegt. */
 export const imSpiel = (p) =>
-  (p.mines?.bet || 0) + (p.crash?.bet || 0) + (p.poker?.bet || 0) + (p.bus?.bet || 0) + (p.muenze?.bet || 0) + (p.holdem?.bet || 0) + (p.turm?.bet || 0) + (p.huhn?.bet || 0) + (p.elfer?.bet || 0) + (p.duell?.bet || 0) + (p.topf?.bet || 0) + (p.hilo?.bet || 0) + Object.values(p.craps?.w || {}).reduce((a, x) => a + x, 0) + (p.bj ? bjGesetzt(p.bj) : 0);
+  (p.mines?.bet || 0) + (p.crash?.bet || 0) + (p.poker?.bet || 0) + (p.bus?.bet || 0) + (p.muenze?.bet || 0) + (p.holdem?.bet || 0) + (p.turm?.bet || 0) + (p.huhn?.bet || 0) + (p.elfer?.bet || 0) + (p.ballon?.bet || 0) + (p.duell?.bet || 0) + (p.topf?.bet || 0) + (p.hilo?.bet || 0) + Object.values(p.craps?.w || {}).reduce((a, x) => a + x, 0) + (p.bj ? bjGesetzt(p.bj) : 0);

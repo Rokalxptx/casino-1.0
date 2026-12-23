@@ -375,6 +375,12 @@ export const HUETCHEN = [3, 4, 5];
 export const KISTEN_AUFEINMAL = [1, 2, 3, 5];
 /** Greifautomat: Quote je Preis, die Kralle hält in einem von so vielen Versuchen. */
 export const GREIFER = { ente: 2, teddy: 4, robo: 10, krone: 50 };
+/** Basketball: [Treffer, Würfe]; die Quote ist der Kehrwert. */
+export const KORB = { leger: [3, 4], frei: [1, 2], drei: [1, 4], mitte: [1, 12], rang: [1, 60] };
+/** Ballon: platzt gleich wahrscheinlich bei jedem Stoß von 1 bis N. Nach n Stößen lebt er noch mit (N - n) / N, also zahlt er N / (N - n). */
+export const BALLON = { party: 10, fest: 25, riese: 100 };
+/** Tresor: halbe Einsätze für 0, 1, 2, 3 richtige Ziffern. 729·0 + 243·3 + 27·20 + 1·731 = 2.000 halbe auf 1.000 Versuche. */
+export const TRESOR = [0, 3, 20, 731];
 /** Murmelrennen: [Quote, trifft der Platz (0 = Erste)]. */
 export const MURMELWETTE = { sieg: [6, (p) => p === 0], podest: [2, (p) => p < 3], letzte: [6, (p) => p === 5] };
 /** n: Anteile von 1.000 Runden, q: Quote in Zehnteln, für Strike, Spare, 9 Pins, 8 Pins und weniger. */
