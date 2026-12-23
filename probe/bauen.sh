@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.." && rm -rf dist && mkdir -p dist
 cp -r public src dist/ && rm dist/src/worker.js dist/public/index.html dist/public/manifest.webmanifest dist/public/icon-512.png dist/public/api.js
 printf 'export const api = null;\n' > dist/public/api.js
 mv dist/public/bilder dist/bilder
+sed -i 's#url(bilder/#url(../bilder/#g' dist/public/style.css
 cp probe/probe.js dist/
 cat > dist/index.html <<'H'
 <!DOCTYPE html>
