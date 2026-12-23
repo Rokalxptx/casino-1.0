@@ -638,7 +638,7 @@ export function topf() {
 }
 
 /* ---------- Greifautomat ---------- */
-const kugel_ = (r, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const k = mesh(new T.SphereGeometry(r, 28, 20), m, x, y, z); k.scale.set(sx, sy, sz); return k; };
+const kugel_ = (r, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const k = mesh(r < 0.12 ? new T.SphereGeometry(r, 16, 11) : new T.SphereGeometry(r, 26, 18), m, x, y, z); k.scale.set(sx, sy, sz); return k; };
 let fell;
 const pluesch = (farbe) => {
   fell ||= leinwand(256, 256, (c) => { c.fillStyle = '#777'; c.fillRect(0, 0, 256, 256); for (let i = 0; i < 9000; i++) { const h = 60 + Math.random() * 160; c.strokeStyle = `rgb(${h} ${h} ${h})`; const x = Math.random() * 256, y = Math.random() * 256; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.random() * 5 - 2.5, y + 5); c.stroke(); } });
@@ -712,4 +712,23 @@ export function rinne(kurve, breite = 0.72, n = 420) {
   const bild = leinwand(256, 256, (c) => { c.fillStyle = '#1a1c2c'; c.fillRect(0, 0, 256, 256); c.fillStyle = '#232741'; c.fillRect(0, 0, 256, 128); c.fillStyle = '#3d4b8f'; c.beginPath(); c.moveTo(128, 178); c.lineTo(156, 150); c.lineTo(166, 160); c.lineTo(128, 198); c.lineTo(90, 160); c.lineTo(100, 150); c.fill(); });
   bild.wrapS = bild.wrapT = T.RepeatWrapping; g.add(mesh(q, lack('#fff', 0.14, { map: bild, side: T.DoubleSide, envMapIntensity: 1.1 })));
   for (const [l, f] of [[L, '#ff3aa0'], [R, '#2fd0ff']]) g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(l.filter((_, i) => i % 3 === 0)), n, 0.035, 8), new T.MeshBasicMaterial({ color: f }))); return g;
+}
+/** Fasst alle Körper einer Gruppe je Material zu einem zusammen. Sieht gleich aus, braucht aber viel weniger Zeichenbefehle. Danach ist die Gruppe nur noch als Ganzes beweglich. */
+export function verschmelze(g) {
+  g.updateMatrixWorld(true); const heim = g.matrixWorld.clone().invert(), je = new Map(), m4 = new T.Matrix4(), n3 = new T.Matrix3(), v = new T.Vector3();
+  const gleich = (m) => [m.type, m.color?.getHex(), m.emissive?.getHex(), m.emissiveIntensity, m.roughness, m.metalness, m.clearcoat, m.clearcoatRoughness, m.envMapIntensity, m.sheen, m.sheenColor?.getHex(), m.opacity, m.transparent, m.side, m.flatShading, m.map?.uuid, m.bumpMap?.uuid, m.bumpScale].join();
+  const z = new T.Group(), lampen = [];
+  g.traverse((o) => { if (o.isMesh) { const k = gleich(o.material); je.set(k, [...(je.get(k) || []), o]); } else if (o.isLight) lampen.push(o); });
+  for (const o of lampen) { const c = o.clone(); c.position.setFromMatrixPosition(m4.multiplyMatrices(heim, o.matrixWorld)); z.add(c); }
+  for (const l of je.values()) {
+    const m = l[0].material, po = [], no = [], uv = [], ix = [];
+    for (const o of l) {
+      const q = o.geometry, { position: p, normal: n, uv: u } = q.attributes, ab = po.length / 3; m4.multiplyMatrices(heim, o.matrixWorld); n3.getNormalMatrix(m4);
+      for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m4); po.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(n3).normalize(); no.push(v.x, v.y, v.z); uv.push(u ? u.getX(i) : 0, u ? u.getY(i) : 0); }
+      const k = q.index ? q.index.count : p.count; for (let i = 0; i < k; i++) ix.push(ab + (q.index ? q.index.getX(i) : i));
+    }
+    const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(po, 3)); q.setAttribute('normal', new T.Float32BufferAttribute(no, 3)); q.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); q.setIndex(ix);
+    const x = mesh(q, m); x.castShadow = l.some((o) => o.castShadow); x.receiveShadow = l.some((o) => o.receiveShadow); z.add(x);
+  }
+  z.position.copy(g.position); z.quaternion.copy(g.quaternion); z.scale.copy(g.scale); return z;
 }

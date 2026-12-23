@@ -47,7 +47,7 @@ export default function (el, ctx) {
   const ORT = [[-1.15, 0.7], [1.15, 1.0]];
   buehne3d($('.wurfplatz', el), { fov: 27, von: [0, 6.4, 10.4], ziel: [0, 0.85, -0.5], weite: 7.6 }).then((x) => {
     if (!x) return; if (weg) return x.ende();
-    b = x; b.szene.add(b.M.crapstisch()); $('.wurfplatz img', el).hidden = true;
+    b = x; b.szene.add(b.M.verschmelze(b.M.crapstisch())); $('.wurfplatz img', el).hidden = true;
     w3 = ORT.map(([px, pz], i) => { const g = b.M.wuerfel('#e01533', '#ffffff'); g.scale.setScalar(0.62); g.position.set(px, 0.62, pz); g.quaternion.setFromAxisAngle(new b.T.Vector3(0, 1, 0), i ? -0.3 : 0.5).multiply(b.M.wuerfelLage(i ? 3 : 4)); b.szene.add(g); return g; });
     b.zeichne();
   });

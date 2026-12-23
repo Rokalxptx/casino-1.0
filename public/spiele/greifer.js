@@ -26,10 +26,10 @@ export default function (el, ctx) {
   const ORT = [0.2, 3.5, 0.6];
   buehne3d(platz, { fov: 30, von: [0, 1.7, 14.8], ziel: [0, 2.72, 0], weite: 7.4 }).then((x) => {
     if (!x) return; if (weg) return x.ende(); b = x; const { T, M } = b;
-    b.szene.environmentIntensity = 0.6; b.licht.intensity = 2; b.licht.position.set(1.5, 9, 7); b.szene.add(M.kabine());
+    b.szene.environmentIntensity = 0.6; b.licht.intensity = 2; b.licht.position.set(1.5, 9, 7); b.szene.add(M.verschmelze(M.kabine()));
     const l = new T.PointLight('#fff1dc', 34, 9, 1.5); l.position.set(0, 4.4, 1.6); b.szene.add(l);
-    const vor = { ente: [M.ente()], teddy: [M.teddy('#a0622d'), M.teddy('#e884b0'), M.teddy('#7a8cff')], robo: [M.robo()], krone: [M.krone()] };
-    HAUFEN.forEach(([k, X, Z, Y], i) => { const o = vor[k][i % vor[k].length].clone(); o.scale.setScalar(k === 'krone' ? 1.05 : 1.12); const oben = Y > 1; o.position.set(X, UNTEN + Y, Z); o.rotation.set(oben ? -0.1 : ((i * 37) % 10) / 14 - 0.35, (((i * 53) % 20) / 20 - 0.5) * (oben ? 1.1 : 2.4), oben ? ((i % 3) - 1) * 0.16 : ((i * 71) % 10) / 9 - 0.5); b.szene.add(o); if (oben) sachen.push({ k, o, p: o.position.clone(), r: o.rotation.clone() }); });
+    const vor = { ente: [M.ente()], teddy: [M.teddy('#a0622d'), M.teddy('#e884b0'), M.teddy('#7a8cff')], robo: [M.robo()], krone: [M.krone()] }, haufen = new T.Group(); for (const k in vor) vor[k] = vor[k].map(M.verschmelze);
+    HAUFEN.forEach(([k, X, Z, Y], i) => { const o = vor[k][i % vor[k].length].clone(); o.scale.setScalar(k === 'krone' ? 1.05 : 1.12); const oben = Y > 1; o.position.set(X, UNTEN + Y, Z); o.rotation.set(oben ? -0.1 : ((i * 37) % 10) / 14 - 0.35, (((i * 53) % 20) / 20 - 0.5) * (oben ? 1.1 : 2.4), oben ? ((i % 3) - 1) * 0.16 : ((i * 71) % 10) / 9 - 0.5); (oben ? b.szene : haufen).add(o); if (oben) sachen.push({ k, o, p: o.position.clone(), r: o.rotation.clone() }); }); b.szene.add(M.verschmelze(haufen));
     const st = M.chrom(0.2); for (const s of [-1, 1]) { const r = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 4.1, 14).rotateX(Math.PI / 2), st); r.position.set(s * 2.95, 4.9, 0); b.szene.add(r); }
     holm = new T.Mesh(new T.CylinderGeometry(0.06, 0.06, 6, 14).rotateZ(Math.PI / 2), st); holm.position.y = 4.9; schlitten = M.rundbox(0.62, 0.3, 0.5, 0.07, M.lack('#ff2f7a', 0.2), 3); seil = new T.Mesh(new T.CylinderGeometry(0.028, 0.028, 1, 10), M.stahl(0.4)); arm = M.kralle(); arm.scale.setScalar(1.05); b.szene.add(holm, schlitten, seil, arm);
     stelle(...ORT); $('img', platz).hidden = true; b.zeichne();

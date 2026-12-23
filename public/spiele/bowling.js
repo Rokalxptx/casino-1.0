@@ -25,7 +25,7 @@ export default function (el, ctx) {
   const start = () => { kugel.position.set(0.55, 0.29, 2.6); kugel.rotation.set(0.5, 0.4, 0); b.ziel.set(0, 0.55, -4.2); b.nah = 1; };
   buehne3d(platz, { fov: 30, von: [0, 2.5, 11.5], ziel: [0, 0.55, -4.2], weite: 4.4 }).then((x) => {
     if (!x) return; if (weg) return x.ende();
-    b = x; b.szene.environmentIntensity = 0.42; b.szene.add(b.M.bowlingbahn()); b.licht.intensity = 1.5; b.licht.position.set(2, 10, -6); b.licht.target.position.set(0, 0, -11); b.szene.add(b.licht.target);
+    b = x; b.szene.environmentIntensity = 0.42; b.szene.add(b.M.verschmelze(b.M.bowlingbahn())); b.licht.intensity = 1.5; b.licht.position.set(2, 10, -6); b.licht.target.position.set(0, 0, -11); b.szene.add(b.licht.target);
     kugel = b.M.bowlingkugel('#7a1fe0'); b.szene.add(kugel);
     balken = b.M.rundbox(3, 0.5, 0.12, 0.05, b.M.lack('#15151c', 0.2)); balken.position.set(0, 3, ZP + 0.45); b.szene.add(balken);
     stelle(); start(); $('img', platz).hidden = true; b.zeichne();
