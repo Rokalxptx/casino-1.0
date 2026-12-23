@@ -1,13 +1,14 @@
 import { $, $$, bau, bild, html, dauer, einsatzFeld, komma, merke, ruhig, ton, warte } from '../ui.js';
 import { KORB } from '../odds.js';
 import { aus, buehne3d, einaus, klemme } from '../drei/buehne.js';
+import { arenaRaenge } from '../drei/publikum.js';
 import { funken } from '../funken.js';
 
 const ORT = { leger: ['Korbleger', 2.1], frei: ['Freiwurf', 4.6], drei: ['Dreier', 7], mitte: ['Mittellinie', 14], rang: ['Oberrang', 21] };
 const DANEBEN = [['Zu kurz.', 'Vorne auf den Ring.', 'Mehr Arm, weniger Hoffnung.'], ['Brett, Ring, Boden.', 'Zu lang.', 'Das Brett sagt nein.'], ['Airball!', 'AIR-BALL! AIR-BALL!', 'Nicht mal den Ring.'], ['Raus gedreht!', 'Der war doch drin!', 'Der Ring hat kurz überlegt.']];
 const x_ = (k) => komma(KORB[k][1] / KORB[k][0]).replace(',00', '');
 export default function (el, ctx) {
-  let wo = Object.hasOwn(KORB, merke('korb')) ? merke('korb') : 'frei', laeuft = false, weg = false, b = null, ball, korb, uhr = 0, letzt = 0, serie = 0;
+  let wo = Object.hasOwn(KORB, merke('korb')) ? merke('korb') : 'frei', laeuft = false, weg = false, b = null, ball, korb, arena, uhr = 0, letzt = 0, serie = 0;
   el.append(bau(html`<div class="tisch"><div class="buehne"><div class="see sporthalle">${bild('spiel/korb', 'Basketballkorb')}<output class="ansage" hidden></output></div></div>
     <div class="pult"><div class="wurforte" role="radiogroup" aria-label="Wurfposition">${Object.entries(KORB).map(([k, [z, n]]) => html`<button role="radio" data-k="${k}"><span>${ORT[k][0]}</span><small>${z} von ${n}</small><b>${x_(k)}×</b></button>`)}</div><p class="info"></p><button class="haupt"></button></div></div>`));
   const e = einsatzFeld(ctx), knopf = $('.pult .haupt', el), platz = $('.see', el), ansage = $('.ansage', el), f = funken($('.buehne', el)); $('.pult', el).prepend(e.el);
@@ -24,8 +25,8 @@ export default function (el, ctx) {
   }
   buehne3d(platz, { fov: 42, von: [0.75, 0, 8], ziel: [0, 2.8, 0], weite: 3.4 }).then((x) => {
     if (!x) return; if (weg) return x.ende(); b = x; const { M } = b;
-    b.szene.environmentIntensity = 0.55; b.licht.intensity = 1.6; b.licht.position.set(2.5, 11, 5); b.szene.add(M.verschmelze(M.halle()));
-    korb = M.korb(); korb.position.set(0, 3.05, 0); ball = M.basketball(0.27); b.szene.add(korb, ball); kam.soll = ORT[wo][1]; ball.position.set(...start()); $('img', platz).hidden = true; blick(true); b.zeichne();
+    b.szene.environmentIntensity = 0.55; b.licht.intensity = 1.6; b.licht.position.set(2.5, 11, 5); b.szene.add(M.verschmelze(M.halle())); arena = arenaRaenge(b);
+    korb = M.korb(); korb.position.set(0, 3.05, 0); ball = M.basketball(0.27); b.szene.add(korb, ball); kam.soll = ORT[wo][1]; ball.position.set(...start()); $('img', platz).hidden = true; blick(true); b.zeichne(); b.leerlauf();
   });
   /** Wurfbahn von a nach z mit Bogenhöhe h; danach liegt der Ball genau in z. */
   const flug = (a, z, h, ms, dreh = -7, neben) => { const T = dauer(ms) / 1000; let vor = 0; return b.spiele((t) => { const u = klemme(t / T); ball.position.set(a[0] + (z[0] - a[0]) * u, a[1] + (z[1] - a[1]) * u + 4 * h * u * (1 - u), a[2] + (z[2] - a[2]) * u); ball.rotation.x += dreh * (t - vor); vor = t; neben?.(u); blick(); return u < 1; }); };
@@ -46,10 +47,10 @@ export default function (el, ctx) {
         else if (art === 1) { await flug(A, [0.12, 3.75, -0.42], h, T); if (weg) return; ton.spiel([[150, 0, 0.1], [90, 0.02, 0.1]], 'square', 0.06); await flug([0.12, 3.75, -0.42], [0, 3.05, 0], 0.08, 300); }
         else await flug(A, [0, 3.05, 0], h, T);
         if (weg) return; const s = netz(1); ton.zisch(0.14); ton.spiel([[880, 0, 0.1], [1320, 0.07, 0.22]], 'sine', 0.08); serie++;
-        sag(serie > 2 ? `${serie} am Stück. Er brennt!` : weit > 16 ? 'VOM RANG! WAS?!' : art === 3 ? 'Rein gekreist!' : art === 1 ? 'Übers Brett!' : 'Nur Netz.', 'ja'); const w = platz.getBoundingClientRect(); f.knall(w.width / 2, w.height * 0.42, '#ff8a2f', weit > 10 ? 130 : 50, 420); if (weit > 6) ton.jubel();
+        sag(serie > 2 ? `${serie} am Stück. Er brennt!` : weit > 16 ? 'VOM RANG! WAS?!' : art === 3 ? 'Rein gekreist!' : art === 1 ? 'Übers Brett!' : 'Nur Netz.', 'ja'); const w = platz.getBoundingClientRect(); f.knall(w.width / 2, w.height * 0.42, '#ff8a2f', weit > 10 ? 130 : 50, 420); if (weit > 6) ton.jubel(); arena.jubel(weit > 6 ? 3.2 : 1.8); arena.tafel(weit > 16 ? 'WAS?!' : 'DRIN!', ORT[wo][0], '#ff8a2f');
         await flug([0, 3.05, 0], [0.02, 2.2, 0.04], 0, 260, -3, s); if (weg) return; const s2 = s; b.spiele((t) => { const y = 2.2 - 2.6 * t - 4.6 * t * t; ball.position.set(0.02, y < 0.27 ? 0.27 + Math.abs(Math.sin((t - 0.45) * 6)) * 0.75 * Math.exp(-(t - 0.45) * 2.2) : y, 0.04 + Math.max(0, t - 0.4) * 0.5); s2(); blick(); return t < 1.4; }); await warte(dauer(700));
       } else {
-        serie = 0;
+        serie = 0; arena.tafel('DANEBEN', 'Nächster bitte', '#b48bff');
         if (art === 0) { await flug(A, [0.05, 3.3, 0.5], h, T); if (weg) return; ton.spiel([[230, 0, 0.14], [180, 0.03, 0.1]], 'square', 0.06); sag(zufall(0)); await flug([0.05, 3.3, 0.5], [0.4, 2.9, 1.5], 0.55, 480, 9); if (weg) return; await boden([0.4, 2.9, 1.5], 1.2); }
         else if (art === 1) { await flug(A, [0.3, 3.95, -0.4], h, T); if (weg) return; ton.spiel([[140, 0, 0.12], [90, 0.02, 0.1]], 'square', 0.07); await flug([0.3, 3.95, -0.4], [0.42, 3.36, 0.2], 0.05, 230, 6); if (weg) return; ton.spiel([[230, 0, 0.12]], 'square', 0.05); sag(zufall(1)); await flug([0.42, 3.36, 0.2], [1.3, 2.8, 1], 0.4, 430, 6); if (weg) return; await boden([1.3, 2.8, 1], 0.9); }
         else if (art === 2) { const s = Math.random() < 0.5 ? -1 : 1; await flug(A, [s * 0.95, 2.6, 0.35], h, T); if (weg) return; sag(zufall(2)); ton.spiel([[300, 0, 0.16], [220, 0.16, 0.3]], 'sawtooth', 0.03); await boden([s * 0.95, 2.6, 0.35], -0.6); }
