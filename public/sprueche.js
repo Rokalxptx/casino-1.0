@@ -59,6 +59,7 @@ const EIGEN = {
   hilo: { v: ['Höher oder tiefer. Zwei Möglichkeiten. Und dann so was.', 'Meine Katze liegt öfter richtig, und die schläft auf den Karten.'], g: ['Richtig geraten. Raten ist ja auch dein Spezialgebiet.'] },
   baccarat: { v: ['James Bond hätte gewonnen. Nur so.', 'Du hattest drei Möglichkeiten. Drei.'], g: ['Geschüttelt, nicht gerührt, aber bezahlt.'] },
   bus: { v: ['Endstation. Alle aussteigen.', 'Den Bus verpasst. Und die Karte auch.'], g: ['Richtige Haltestelle. Schnell raus hier.'] },
+  jackpot: { v: ['Danke für deine Spende. Der Gewinner lässt grüßen.', 'Du hast den Topf gefüllt. Jemand anders hat ihn geleert.', 'Oma Gerda kauft sich davon ein neues Gebiss.', 'Teilen macht Freude. Vor allem den anderen.'], g: ['Alles deins. Die anderen hassen dich jetzt, zu Recht.', 'Der Topf ist leer, dein Konto nicht.', 'Eingesackt. Nicht mal rot geworden bist du.'] },
   huetchen: { v: ['Du hättest schwören können, was? Alle schwören.', 'Weg ist sie. Die Kugel auch.', 'Er macht das seit dreißig Jahren. Du seit dreißig Sekunden.', 'Selbst die Tauben haben gesehen, dass das falsch war.'], g: ['Er guckt, als hättest du ihm die Kugel geklaut.', 'Adleraugen. Oder Glück. Es war Glück.', 'Schnell weg hier, bevor er seine Freunde ruft.'] },
   bowling: { v: ['Die Schuhe waren geliehen, das Talent offenbar auch.', 'Rinne ist auch eine Richtung.', 'Die Kinderbande wäre noch frei gewesen.', 'Die Pins haben gelacht. Alle zehn.'], g: ['Strike dich selbst. Sauber abgeräumt.', 'The Dude nickt dir zu.', 'Die Nachbarbahn tut so, als hätte sie nichts gesehen.'] },
   craps: { v: ['Sieben raus. Der Tisch hasst dich jetzt offiziell.', 'Du hast gepustet. Es hat nichts gebracht. Es bringt nie was.', 'Der Würfler geht, dein Geld auch.', 'Zwei Würfel, 36 Möglichkeiten, und du nimmst die falsche.'], g: ['Der ganze Tisch jubelt. Genieß es, das passiert dir sonst nie.', 'Heiße Hand. Wasch sie trotzdem.', 'Punkt getroffen. Las Vegas ist kurz neidisch.'] },
@@ -108,7 +109,7 @@ export function wahl(art, w = {}) {
   return s.replace(/\{(\w)\}/g, (_, k) => w[k] ?? '');
 }
 
-const SPIEL = { roulette: 'beim Roulette', slot: 'am Automaten', plinko: 'beim Plinko', baccarat: 'beim Baccarat', mines: 'im Minenfeld', crash: 'beim Crash', poker: 'beim Video Poker', blackjack: 'beim Blackjack', slot5: 'an Zero Deluxe', bus: 'im Bus', los: 'mit Rubbellosen', kiste: 'beim Kistenöffnen', rennen: 'beim Pferderennen', wuerfel: 'beim Würfeln', muenze: 'beim Münzwurf', holdem: 'beim Hold’em', sicbo: 'beim Sic Bo', craps: 'beim Craps', huetchen: 'beim Hütchenspiel', bowling: 'beim Bowling', keno: 'beim Keno', turm: 'am Turm', hilo: 'bei Hi-Lo', duell: 'im Duell', angeln: 'beim Angeln', darts: 'beim Darts', vulkan: 'am Vulkan', huhn: 'mit dem Huhn', elfer: 'vom Elfmeterpunkt', megarad: 'am Mega-Rad', battle: 'im Kisten-Battle', upgrade: 'im Upgrader' };
+const SPIEL = { roulette: 'beim Roulette', slot: 'am Automaten', plinko: 'beim Plinko', baccarat: 'beim Baccarat', mines: 'im Minenfeld', crash: 'beim Crash', poker: 'beim Video Poker', blackjack: 'beim Blackjack', slot5: 'an Zero Deluxe', bus: 'im Bus', los: 'mit Rubbellosen', kiste: 'beim Kistenöffnen', rennen: 'beim Pferderennen', wuerfel: 'beim Würfeln', muenze: 'beim Münzwurf', holdem: 'beim Hold’em', sicbo: 'beim Sic Bo', craps: 'beim Craps', jackpot: 'am Jackpot-Topf', huetchen: 'beim Hütchenspiel', bowling: 'beim Bowling', keno: 'beim Keno', turm: 'am Turm', hilo: 'bei Hi-Lo', duell: 'im Duell', angeln: 'beim Angeln', darts: 'beim Darts', vulkan: 'am Vulkan', huhn: 'mit dem Huhn', elfer: 'vom Elfmeterpunkt', megarad: 'am Mega-Rad', battle: 'im Kisten-Battle', upgrade: 'im Upgrader' };
 /** Sticheleien für andere Spieler. Es wird nur die Nummer verschickt, deshalb neue immer hinten anfügen. */
 export const STICHEL = [
   'Ich zähle gerade mein Geld. Was machst du so?', 'Dein Kontostand hat mich zum Lachen gebracht.', 'Soll ich dir was leihen? Haha, nein.', 'Schau mal nach oben in der Rangliste. Da bin ich.',
@@ -117,6 +118,7 @@ export const STICHEL = [
   'Respekt. Das meine ich ausnahmsweise ernst.', 'Revanche. Jetzt. Sofort.',
 ];
 const F = {
+  topf: ['{n} räumt den Topf mit {g} ab. Der Rest guckt in die Röhre.', '{g} im Topf, und {n} nimmt alles mit.', '{n} gewinnt {g}. Die anderen sagen, das sei nie passiert.'],
   duell: ['{n} nimmt {m} im Duell {g} ab.', '{m} fordert das Schicksal, {n} kassiert {g}.', '{g} wechseln den Besitzer. {n} grinst, {m} nicht.', '{n} gewinnt {g}. {m} sagt, die Münze war krumm.'],
   verlust: ['{n} hat {g} {o} liegen gelassen.', '{n} verschenkt {g} {o}.', '{g} weg {o}. {n} sagt, das war Absicht.', '{n} hat {o} gelernt, wie sich {g} Verlust anfühlt.', 'Schweigeminute: {n}, {g}, {o}.', '{n} finanziert {o} die neue Kaffeemaschine. {g}.'],
   gewinn: ['{n} räumt {g} {o} ab.', '{n} holt {g} {o}. Unverschämt.', '{g} für {n} {o}. Verdächtig.', '{n} grinst {o}. {g} Gründe dafür.', 'Jemand soll {n} aufhalten. {g} {o}.'],

@@ -768,4 +768,4 @@ export const AKTIONEN = {
 };
 /** Geld, das gerade auf einem Tisch liegt. */
 export const imSpiel = (p) =>
-  (p.mines?.bet || 0) + (p.crash?.bet || 0) + (p.poker?.bet || 0) + (p.bus?.bet || 0) + (p.muenze?.bet || 0) + (p.holdem?.bet || 0) + (p.turm?.bet || 0) + (p.huhn?.bet || 0) + (p.elfer?.bet || 0) + (p.duell?.bet || 0) + (p.hilo?.bet || 0) + Object.values(p.craps?.w || {}).reduce((a, x) => a + x, 0) + (p.bj ? bjGesetzt(p.bj) : 0);
+  (p.mines?.bet || 0) + (p.crash?.bet || 0) + (p.poker?.bet || 0) + (p.bus?.bet || 0) + (p.muenze?.bet || 0) + (p.holdem?.bet || 0) + (p.turm?.bet || 0) + (p.huhn?.bet || 0) + (p.elfer?.bet || 0) + (p.duell?.bet || 0) + (p.topf?.bet || 0) + (p.hilo?.bet || 0) + Object.values(p.craps?.w || {}).reduce((a, x) => a + x, 0) + (p.bj ? bjGesetzt(p.bj) : 0);

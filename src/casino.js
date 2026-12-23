@@ -6,12 +6,16 @@ import { stufe } from '../public/level.js';
 import { festtag, standVon, zaehle } from '../public/aufgaben.js';
 import { ERFOLGE } from '../public/erfolge.js';
 import { STICHEL } from '../public/sprueche.js';
-import { randInt } from './rng.js';
+import { MAX_BET } from '../public/odds.js';
+import { randGross, randInt } from './rng.js';
 import { AKTIONEN, Fehler, bjDarf, crashEnde, crashPruefen, einsatz, ende, hiloSicht, imSpiel } from './spiele.js';
 import { mitternacht, montag, plusTage, tag } from './zeit.js';
 
 export { Fehler, crashEnde };
 export const vermoegen = (p) => p.bal + imSpiel(p);
+/** So lange bleibt der gemeinsame Topf offen, sobald zwei Spieler drin sind. */
+export const TOPF_ZEIT = 25_000;
+const HAUS = ['Rüdiger', 'Oma Gerda', 'Der Croupier'];
 const GROSS = 5_000_00, GROSS_RAD = 25_000_00;
 
 export class Casino {
@@ -21,6 +25,9 @@ export class Casino {
     this.players = new Map(store.players().map((p) => [p.id, p]));
     this.feed = store.get('feed') || [];
     this.heute = store.get('heute') || null;
+    /** Zeitpunkt der nächsten Ziehung und Runden, die der Worker noch verschicken muss. */
+    this.topfEnde = store.get('topfEnde') || null;
+    this.runden = [];
   }
 
   finde(name) {
@@ -46,6 +53,7 @@ export class Casino {
     const name = this.players.get(id)?.name;
     this.players.delete(id);
     this.store.remove(id);
+    if (this.topfTeile().length < 2) this.setzeTopfEnde(null);
     this.feed = this.feed.filter((m) => m.name !== name && m.gegen !== name);
     this.store.set('feed', this.feed);
     this.store.set('tage', (this.store.get('tage') || []).map((t) => ({ ...t, stand: t.stand.filter((p) => p.id !== id) })));
@@ -94,9 +102,10 @@ export class Casino {
 
   /** Führt eine Aktion aus und gibt { result, laut } zurück; laut = Meldung für alle. */
   spiele(p, aktion, daten, now) {
-    const zuZweit = { 'duell.an': 'duellAn', stichel: 'stichle' }[aktion];
+    const zuZweit = { 'duell.an': 'duellAn', stichel: 'stichle', 'topf.rein': 'topfRein', 'topf.raus': 'topfRaus', 'topf.haus': 'topfHaus' }[aktion];
     if (!zuZweit && !Object.hasOwn(AKTIONEN, aktion)) throw new Fehler('Dieses Spiel gibt es nicht.');
     this.wechsel(now);
+    this.topfPruefen(now);
     const alt = this.crashNachholen(p, now);
     // Kam der Ausstieg zu spät, ist das Ergebnis der gerade beendeten Runde die Antwort.
     if (alt && aktion === 'crash.cash') return { result: alt, laut: true };
@@ -142,6 +151,59 @@ export class Casino {
   duelle(id) {
     return [...this.players.values()].filter((q) => q.duell && (!q.duell.an || q.duell.an === id || q.id === id))
       .map((q) => ({ von: q.id, name: q.name, bet: q.duell.bet, an: q.duell.an && (this.players.get(q.duell.an)?.name || 'niemanden'), t: q.duell.t, fuerMich: q.duell.an === id })).sort((a, b) => b.fuerMich - a.fuerMich || b.t - a.t).slice(0, 30);
+  }
+
+  /* ---------- Gemeinsamer Topf ---------- */
+  setzeTopfEnde(t) { this.topfEnde = t; this.store.set('topfEnde', t); }
+  topfTeile() {
+    return [...this.players.values()].filter((p) => p.topf).sort((a, b) => a.topf.t - b.topf.t || (a.id < b.id ? -1 : 1));
+  }
+  topfSicht(now) {
+    return { e: this.topfTeile().map((p) => ({ id: p.id, name: p.name, bild: p.bild, cent: p.topf.bet })), rest: this.topfEnde && Math.max(0, this.topfEnde - now) };
+  }
+  topfRein(p, d, now) {
+    if ((p.topf?.bet || 0) + d.einsatz > MAX_BET) throw new Fehler('Mehr als 1.000.000 € pro Spieler passen nicht in den Topf.');
+    einsatz(p, d.einsatz);
+    p.topf = { bet: (p.topf?.bet || 0) + d.einsatz, t: p.topf?.t || now };
+    this.store.save(p);
+    if (!this.topfEnde && this.topfTeile().length > 1) this.setzeTopfEnde(now + TOPF_ZEIT);
+    return { result: { bet: p.topf.bet }, laut: true };
+  }
+  topfRaus(p) {
+    if (!p.topf) throw new Fehler('Du hast nichts im Topf.');
+    if (this.topfEnde) throw new Fehler('Zu spät, die Ziehung läuft schon.');
+    p.bal += p.topf.bet; p.topf = null;
+    this.store.save(p);
+    return { result: {}, laut: true };
+  }
+  /** Zieht den Gewinner: Jeder Cent im Topf ist ein Los. */
+  topfZiehen(teile, now) {
+    const topf = teile.reduce((a, x) => a + x.cent, 0), los = randGross(topf);
+    let sieger = 0;
+    for (let x = los; x >= teile[sieger].cent; sieger++) x -= teile[sieger].cent;
+    const runde = { teile, topf, sieger, wurf: (los + 0.5) / topf }, mein = {};
+    for (const [i, x] of teile.entries()) {
+      const p = this.players.get(x.id);
+      if (!p) continue;
+      p.topf = null;
+      mein[p.id] = ende(p, 'jackpot', x.cent, i === sieger ? topf : 0);
+      this.merke(p, mein[p.id], now); this.store.save(p);
+    }
+    this.melde({ t: now, name: teile[sieger].name, art: 'topf', spiel: 'jackpot', cent: topf, n: teile.length });
+    return { runde, mein };
+  }
+  /** Wer allein im Topf sitzt, kann gegen drei vom Haus spielen, jeder mit demselben Einsatz. */
+  topfHaus(p, d, now) {
+    if (!p.topf || this.topfTeile().length > 1) throw new Fehler('Das geht nur, solange du allein im Topf bist.');
+    const cent = p.topf.bet, teile = [{ id: p.id, name: p.name, bild: p.bild, cent }, ...HAUS.map((name) => ({ id: '', name, cent }))];
+    const { runde, mein } = this.topfZiehen(teile, now);
+    return { result: { ...mein[p.id], ...runde, mein: mein[p.id] }, laut: true };
+  }
+  /** Zieht, sobald die Zeit um ist. Läuft per Wecker und vor jeder Aktion. */
+  topfPruefen(now) {
+    if (!this.topfEnde || now < this.topfEnde) return;
+    this.setzeTopfEnde(null);
+    this.runden.push(this.topfZiehen(this.topfSicht(now).e, now));
   }
 
   crashNachholen(p, now) {
@@ -191,7 +253,7 @@ export class Casino {
       rad: { rest: SPINS_PER_DAY - (p.radTag === this.heute ? p.radN : 0), naechste: mitternacht(plusTage(this.heute, 1)), summe: p.radSumme || 0 },
       stats: p.stats, best: p.best, kurve: p.kurve || [], letzte: p.letzte || [],
       skins: p.skins || {}, fische: p.fische || {}, erfolge: p.erfolge || {}, top: p.top || [], design: gueltig(p.design), kugel: p.kugel || [], crashs: p.crashs || [],
-      duelle: this.duelle(p.id), stiche: p.stiche || [], ruhe: !!p.ruhe, lieb: p.lieb || [],
+      duelle: this.duelle(p.id), topf: this.topfSicht(now), stiche: p.stiche || [], ruhe: !!p.ruhe, lieb: p.lieb || [],
       mines: p.mines && { bet: p.mines.bet, minen: p.mines.lage.length, offen: p.mines.offen },
       crash: p.crash && { bet: p.crash.bet, auto: p.crash.auto, seit: now - p.crash.t0 },
       bus: p.bus && { bet: p.bus.bet, k: p.bus.k, mult: p.bus.num / p.bus.den },

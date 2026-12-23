@@ -31,6 +31,7 @@ spiel('los', `const los = (a, b, t) => { const g = new T.Group(), tex = M.leinwa
 spiel('bus', 'stell(M.bus(), 0, 0, 0, 0, -0.55);', { von: [0, 0.25, 1] });
 spiel('rennen', `stell(M.hufeisen(), 0, 0, 0, -0.1, -0.35, 0.12, 1.3);`);
 spiel('wuerfel', `stell(M.wuerfel('#e01230', '#ffffff'), -1.3, 0, 0, 0.35, 0.6, 0.12); stell(M.wuerfel('#e01230', '#ffffff'), 1.7, 0.4, -0.6, -1.1, 0.4, 0.5);`, { von: [0, 0.55, 1] });
+spiel('jackpot', `stell(M.topf(), 0, 0, 0, 0.12, 0, 0);`, { von: [0, 0.42, 1] });
 spiel('bowling', `stell(M.bowlingkugel('#7a1fe0', 1.15), -0.9, -0.75, 1.5, 0.75, 0.35, 0); for (const [x, y, z, r, w] of [[0.55, 0, 0, 0, 0], [1.75, 0, -0.5, -0.35, 0.1], [-0.6, 0.35, -0.9, 0.5, 0.1]]) stell(M.kegel(), x, y, z, 0, 0, r + w, 3.6);`, { von: [0, 0.3, 1] });
 spiel('huetchen', `stell(M.becher(), -1.75, 0, 0, 0, 0, 0); stell(M.becher(), 1.75, 0, 0, 0, 0, 0); stell(M.becher(), 0, 1.25, -0.2, -0.35, 0, 0.18); const k = new T.Mesh(new T.SphereGeometry(0.42, 40, 30), M.lack('#e8132e', 0.15)); stell(k, 0, 0.42, 0.3, 0, 0, 0);`, { von: [0, 0.3, 1] });
 spiel('craps', `const q = (n) => { const g = new T.Group(), w = M.wuerfel('#e01533', '#fff'); w.quaternion.copy(M.wuerfelLage(n)); g.add(w); return g; }; stell(q(5), -1.25, 0.3, 0.2, 0.2, 0.55, 0.12); stell(q(6), 1.35, 0.1, 0.5, 0, -0.4, 0); stell(M.puck(), 0.35, 2.0, -0.6, 1.15, 0.25, 0.1, 1.05); for (let i = 0; i < 4; i++) stell(M.chip(['#15151a', '#1d4ed8', '#d99a1e', '#15151a'][i]), -2.75, -0.95 + i * 0.27, 1.5, 0, i, 0, 0.95);`, { von: [0, 0.6, 1] });

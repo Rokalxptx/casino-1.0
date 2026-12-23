@@ -624,3 +624,15 @@ export function bowlingbahn() {
   for (const x of [-4.1, 4.1]) for (const [a, b] of [[0, 0], [-0.38, -0.66], [0.38, -0.66], [-0.76, -1.32], [0, -1.32], [0.76, -1.32], [-1.14, -1.97], [-0.38, -1.97], [0.38, -1.97], [1.14, -1.97]]) { const k = kegel(); k.position.set(x + a, 0.48, -11 + b); g.add(k); }
   return g;
 }
+
+/** Bauchiger Topf, randvoll mit Goldmünzen. */
+export function topf() {
+  const m = mat('#23232c', 0.28, 0.75, { clearcoat: 1, side: T.DoubleSide }), g = gruppe(lathe([[0, -1.15], [0.8, -1.12], [1.35, -0.75], [1.6, -0.1], [1.45, 0.5], [1.2, 0.78], [1.3, 0.95], [1.42, 1.0], [1.38, 1.08], [1.14, 0.98], [1.04, 0.8]], m, 96));
+  g.add(mesh(new T.TorusGeometry(1.4, 0.07, 16, 100).rotateX(Math.PI / 2), gold(0.16), 0, 1.04, 0), mesh(new T.TorusGeometry(1.52, 0.05, 14, 100).rotateX(Math.PI / 2), gold(0.16), 0, 0.3, 0));
+  for (const s of [-1, 1]) { const h = mesh(new T.TorusGeometry(0.36, 0.08, 14, 40), gold(0.18), s * 1.62, 0.45, 0); g.add(h); const f = mesh(new T.CylinderGeometry(0.14, 0.09, 0.45, 20), m, s * 0.75, -1.25, 0.55); g.add(f); }
+  const mz = new T.CylinderGeometry(0.33, 0.33, 0.07, 40), gm = gold(0.2), zufall = (i, k) => { const s = Math.sin(i * 91.7 + k * 47.3) * 9999; return s - Math.floor(s); };
+  for (let i = 0; i < 95; i++) { const r = Math.sqrt(zufall(i, 1)) * 1.12, w = zufall(i, 2) * TAU, k = mesh(mz, gm, Math.cos(w) * r, 0.9 + (1.15 - r) * 0.75 * zufall(i, 3) + 0.1, Math.sin(w) * r); k.rotation.set((zufall(i, 4) - 0.5) * 1.5, 0, (zufall(i, 5) - 0.5) * 1.5); g.add(k); }
+  for (const [x, y, z, a, b] of [[-1.9, -1.22, 0.9, 0.1, 0], [1.8, -1.24, 1.1, 0, 0.12], [1.35, -1.2, 1.4, 0.3, 0.1], [-1.5, -1.24, 1.35, 0, -0.15]]) { const k = mesh(mz, gm, x, y, z); k.rotation.set(a, 0, b); g.add(k); }
+  const z = leinwand(256, 256, (c) => { c.clearRect(0, 0, 256, 256); c.strokeStyle = '#ffcf5a'; c.lineWidth = 30; c.beginPath(); c.ellipse(128, 128, 62, 86, 0, 0, TAU); c.stroke(); }), s = new T.Mesh(new T.CylinderGeometry(1.6, 1.52, 0.9, 40, 1, true, -0.29, 0.58), mat('#fff', 0.25, 0.4, { map: z, transparent: true })); s.position.y = -0.22; g.add(s);
+  return g;
+}

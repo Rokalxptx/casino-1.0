@@ -80,6 +80,7 @@ export class CasinoServer extends DurableObject {
 
   async route(req) {
     const url = new URL(req.url), pfad = url.pathname.slice(5);
+    this.casino.topfPruefen(Date.now()); this.verschickeRunden();
     const ip = req.headers.get('cf-connecting-ip') || 'lokal';
     const origin = req.headers.get('origin');
     if (origin && new URL(origin).host !== url.host) return antwort({ fehler: 'Fremde Herkunft.' }, 403);
@@ -136,6 +137,8 @@ export class CasinoServer extends DurableObject {
     if (pfad === 'spiel') {
       const now = Date.now();
       const { result, laut, auch } = this.casino.spiele(ich, String(d.aktion), d.daten, now);
+      this.verschickeRunden();
+      if (this.casino.topfEnde) this.ctx.storage.setAlarm(this.casino.topfEnde + 20);
       const sicht = this.casino.sicht(ich, now);
       this.anSpieler(ich.id, sicht);
       if (auch) for (const ws of this.ctx.getWebSockets(auch.id)) this.sende(ws, { ich: this.casino.sicht(this.casino.players.get(auch.id), now), duell: auch.duell });
@@ -221,7 +224,20 @@ export class CasinoServer extends DurableObject {
 
   sende(ws, msg) { try { ws.send(JSON.stringify(msg)); } catch { /* Verbindung ist schon zu */ } }
   anSpieler(id, ich) { for (const ws of this.ctx.getWebSockets(id)) this.sende(ws, { ich }); }
-  anAlle() { for (const ws of this.ctx.getWebSockets()) this.sende(ws, { feed: this.casino.feed, duelle: this.casino.duelle(this.ctx.getTags(ws)[0]) }); }
+  anAlle() { for (const ws of this.ctx.getWebSockets()) this.sende(ws, { feed: this.casino.feed, duelle: this.casino.duelle(this.ctx.getTags(ws)[0]), topf: this.casino.topfSicht(Date.now()) }); }
+  /** Zeigt allen die gezogene Runde und jedem Mitspieler seinen neuen Stand. */
+  verschickeRunden() {
+    const l = this.casino.runden.splice(0), now = Date.now();
+    for (const { runde, mein } of l) for (const ws of this.ctx.getWebSockets()) {
+      const id = this.ctx.getTags(ws)[0], p = mein[id] && this.casino.players.get(id);
+      this.sende(ws, { topfRunde: { ...runde, mein: mein[id] }, ...(p ? { ich: this.casino.sicht(p, now) } : {}) });
+    }
+    if (l.length) this.anAlle();
+  }
+  async alarm() {
+    this.casino.topfPruefen(Date.now()); this.verschickeRunden();
+    if (this.casino.topfEnde) await this.ctx.storage.setAlarm(this.casino.topfEnde + 20);
+  }
   trenne(id) { for (const ws of this.ctx.getWebSockets(id)) { this.sende(ws, { raus: true }); try { ws.close(4001, 'abgemeldet'); } catch { /* egal */ } } }
   webSocketMessage() { /* Der Client sendet nichts, er hört nur zu. */ }
   webSocketClose(ws) { try { ws.close(); } catch { /* schon zu */ } }

@@ -17,6 +17,7 @@ import { rueckenBild, setzeRuecken } from './karten.js';
 const api = globalThis.ZERO_API || netz;
 /** t Titel, k Kurztext, a Leuchtfarbe, g Gruppen, r Regeln in Kurzform, h Hausvorteil */
 const SPIELE = {
+  jackpot: { t: 'Jackpot', k: 'Ein Topf, alle Spieler', a: '#ffb52e', g: 'tisch', h: '0 %', n: 1, r: ['Alle werfen Geld in denselben Topf. Sobald zwei drin sind, läuft die Uhr 25 Sekunden.', 'Jeder Cent ist ein Los: Hast du ein Drittel eingeworfen, gewinnst du in einem Drittel der Fälle den ganzen Topf.', 'Niemand da? Dann treten Rüdiger, Oma Gerda und der Croupier mit deinem Einsatz an. Chance 1 zu 4, Auszahlung 4×.'] },
   bowling: { t: 'Bowling', k: 'Strike zahlt bis 20×', a: '#c04aff', g: 'sofort', h: '0 %', n: 1, r: ['Zwei Kugeln, zehn Pins. Räumst du alle ab, ist es ein Strike oder ein Spare.', 'Gerade ist sicher, mit Kurve zahlt der Strike 4×, blind geworfen 20×.', 'Bei jedem Wurf ergeben alle Ausgänge zusammen genau deinen Einsatz.'] },
   huetchen: { t: 'Hütchenspiel', k: 'Er mogelt. Die Quote nicht.', a: '#ff8a3c', g: 'sofort', h: '0 %', n: 1, r: ['Schau zu, wie die Becher wandern, und tipp dann, wo die Kugel liegt.', 'Mitverfolgen hilft nicht, der Kerl hat flinke Finger: Die Kugel wird erst bei deinem Tipp fair ausgelost.', 'Bei 3 Bechern triffst du in einem von 3 Fällen und bekommst 3×, bei 5 Bechern 5×.'] },
   craps: { t: 'Craps', k: 'Zwei Würfel, 18 Wetten', a: '#ff3b52', g: 'tisch', h: '0 %', n: 1, r: ['Setz mit oder gegen den Würfler. Im ersten Wurf gewinnen für ihn 7 und 11, bei 2, 3 und 12 verliert er. Jede andere Zahl wird sein Punkt, und der muss vor der nächsten 7 noch einmal fallen.', 'Zahlen und Pasche bleiben liegen, bis sie kommen oder die 7 fällt. Du kannst sie jederzeit zurücknehmen.', 'Jede Wette zahlt genau den Kehrwert ihrer Chance, ob mit dem Würfler (2,03×) oder auf zwei Sechsen (36×).'] },
@@ -625,6 +626,15 @@ function live() {
       if (m.duell.erfolge) neueErfolge.push(...m.duell.erfolge);
       if (seite === 'duell' && spiel?.frei) { halt = true; neuerStand(m.ich, true); return spiel.duell(m.duell); }
       const { netto, gegner } = m.duell; zettel(netto > 0 ? 'Duell gewonnen' : 'Duell verloren', html`<b class="${netto > 0 ? 'plus' : 'minus'}">${plus(netto)}</b>${netto > 0 ? `${gegner} hat angenommen und verloren.` : `${gegner} hat angenommen und gewonnen.`}`, '#duell', 'spiel/duell');
+    }
+    if (m.topfRunde && ich) {
+      const r = m.topfRunde; if (r.mein?.erfolge) neueErfolge.push(...r.mein.erfolge);
+      if (seite === 'jackpot' && spiel?.frei) { if (m.ich) { halt = true; neuerStand(m.ich, true); } return spiel.runde(r); }
+      if (r.mein) zettel(r.mein.netto > 0 ? 'Der Topf gehört dir' : 'Topf verloren', html`<b class="${r.mein.netto > 0 ? 'plus' : 'minus'}">${plus(r.mein.netto)}</b>${r.mein.netto > 0 ? 'Alle anderen gehen leer aus.' : `${r.teile[r.sieger].name} nimmt alles.`}`, '#jackpot', 'spiel/jackpot');
+    }
+    if (m.topf && ich) {
+      const war = ich.topf.e.length; ich.topf = m.topf;
+      if (seite === 'jackpot') spiel?.neu?.(); else if (!war && m.topf.e.length === 1 && m.topf.e[0].id !== ich.id) zettel('Der Topf ist offen', html`<b>${m.topf.e[0].name} wirft ${geld(m.topf.e[0].cent)} ein</b>Traust du dich dazu?`, '#jackpot', 'spiel/jackpot');
     }
     if (m.ich) { neuerStand(m.ich, true); post(); }
     if (m.duelle && ich) { ich.duelle = m.duelle; post(); if (seite === 'duell') spiel?.neu?.(); }

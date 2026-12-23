@@ -5,6 +5,11 @@ export function randInt(n) {
   do crypto.getRandomValues(buf); while (buf[0] >= grenze);
   return buf[0] % n;
 }
+/** Wie randInt, aber für n bis 2^53. */
+export function randGross(n) {
+  const grenze = Math.floor(2 ** 53 / n) * n;
+  for (;;) { const b = crypto.getRandomValues(new Uint32Array(2)), x = (b[0] >>> 11) * 2 ** 32 + b[1]; if (x < grenze) return x % n; }
+}
 /** Gleichverteilt in (0, 1], 53 Bit. */
 export function randUnit() {
   const b = crypto.getRandomValues(new Uint32Array(2));
