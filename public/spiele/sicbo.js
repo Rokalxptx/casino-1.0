@@ -1,11 +1,12 @@
 import { $, $$, bau, bild, html, dauer, geld, komma, ton, warte } from '../ui.js';
 import { SICBO, SICBO_N } from '../odds.js';
-import { buehne3d, klemme } from '../drei/buehne.js';
+import { buehne3d } from '../drei/buehne.js';
+import { wuerfelwurf } from '../drei/wuerfelwurf.js';
 import { kurz } from './roulette.js';
 
 const CHIPS = [10, 100, 500, 1000, 5000, 25000];
-const PUNKTE = { 1: [[12, 12]], 2: [[7, 7], [17, 17]], 3: [[6, 6], [12, 12], [18, 18]], 4: [[7, 7], [17, 7], [7, 17], [17, 17]], 5: [[6, 6], [18, 6], [12, 12], [6, 18], [18, 18]], 6: [[7, 5.5], [17, 5.5], [7, 12], [17, 12], [7, 18.5], [17, 18.5]] };
-const auge = (n) => html`<svg viewBox="0 0 24 24" class="auge" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="5"/>${PUNKTE[n].map(([x, y]) => html`<circle cx="${x}" cy="${y}" r="2.5"/>`)}</svg>`;
+export const PUNKTE = { 1: [[12, 12]], 2: [[7, 7], [17, 17]], 3: [[6, 6], [12, 12], [18, 18]], 4: [[7, 7], [17, 7], [7, 17], [17, 17]], 5: [[6, 6], [18, 6], [12, 12], [6, 18], [18, 18]], 6: [[7, 5.5], [17, 5.5], [7, 12], [17, 12], [7, 18.5], [17, 18.5]] };
+export const auge = (n) => html`<svg viewBox="0 0 24 24" class="auge" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="5"/>${PUNKTE[n].map(([x, y]) => html`<circle cx="${x}" cy="${y}" r="2.5"/>`)}</svg>`;
 const quote = (k) => { const q = 216 / SICBO_N[k]; return (q >= 10 && Number.isInteger(q) ? q : komma(q).replace(/,00$/, '')) + '×'; };
 const drei = [1, 2, 3, 4, 5, 6];
 
@@ -41,31 +42,7 @@ export default function (el, ctx) {
     w3 = ORT.map(([px, pz, dreh], i) => { const g = b.M.wuerfel('#e01533', '#ffffff'); g.scale.setScalar(0.62); g.position.set(px, 0.62, pz); g.quaternion.setFromAxisAngle(new b.T.Vector3(0, 1, 0), dreh).multiply(b.M.wuerfelLage([5, 6, 3][i])); b.szene.add(g); return g; });
     b.zeichne();
   });
-  async function rolle(werte) {
-    if (!b) return warte(dauer(900));
-    const T = b.T, hoch = new T.Vector3(0, 1, 0);
-    const lauf = w3.map((g, i) => {
-      const yaw = Math.random() * 6.28, ziel = new T.Quaternion().setFromAxisAngle(hoch, yaw).multiply(b.M.wuerfelLage(werte[i]));
-      const [x, z] = [ORT[i][0] + (Math.random() - 0.5) * 0.5, ORT[i][1] + (Math.random() - 0.5) * 0.5];
-      return { g, ziel, x, z, von: [-8.5 - i * 0.7, 4 + i * 0.7], achse: new T.Vector3(0.35 + Math.random() * 0.4, 0.2, -1).normalize(), dreh: 13 + Math.random() * 5, ab: i * 0.09, T: 1.75 + i * 0.12, sp: 0 };
-    });
-    // Drei Aufpraller, jeder flacher. Die Drehung klingt so aus, dass am Ende genau die gezogene Zahl oben liegt.
-    const HUEPF = [[0, 0.3, 4.4], [0.3, 0.27, 1.7], [0.57, 0.19, 0.62], [0.76, 0.12, 0.16]], q = new T.Quaternion(), f = dauer(1000) / 1000;
-    await b.spiele((t) => {
-      let fertig = true;
-      for (const l of lauf) {
-        const u = klemme((t - l.ab) / (l.T * f)); if (u < 1) fertig = false;
-        const e = 1 - (1 - u) ** 2.1; let y = 0;
-        for (const [s, d, h] of HUEPF) if (u >= s && u < s + d) { const x = (u - s) / d; y = s === 0 ? h * (1 - x * x) : 4 * h * x * (1 - x); }
-        HUEPF.forEach(([s], n) => { if (n && u >= s && l.sp < n) { l.sp = n; ton.spiel([[420 - n * 60 + Math.random() * 90, 0, 0.05], [900, 0, 0.03]], 'triangle', 0.09 / n); } });
-        const rest = (1 - u) ** 1.6 * l.dreh; q.setFromAxisAngle(l.achse, rest);
-        l.g.quaternion.copy(q).multiply(l.ziel);
-        const schraeg = Math.min(1, rest * 1.4) * 0.42; // auf der Kante liegt die Mitte höher
-        l.g.position.set(l.von[0] + (l.x - l.von[0]) * e, 0.62 + schraeg * Math.abs(Math.sin(rest * 2)) + y, l.von[1] + (l.z - l.von[1]) * e);
-      }
-      return !fertig;
-    });
-  }
+  const rolle = (werte) => (b ? wuerfelwurf(b, w3, werte, { orte: ORT.map(([x, z]) => [x, z]), von: (i) => [-8.5 - i * 0.7, 4 + i * 0.7] }) : warte(dauer(900)));
   async function los() {
     laeuft = true; zeige(); $$('.treffer', el).forEach((x) => x.classList.remove('treffer')); $('.zahl', el).hidden = true;
     const w = { ...wetten }, r = await ctx.zug('sicbo', { wetten: w }, summe());

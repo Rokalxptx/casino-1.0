@@ -109,3 +109,7 @@ export function frage(titel, text, knopf) {
     d.showModal();
   });
 }
+
+/** Rundes Profilbild: Bild oder Anfangsbuchstabe in einer Farbe, die zum Namen gehört. */
+export const avatar = ({ name, bild: b, krone }) => html`<span class="avatar ${b ? 'mitbild' : ''}" style="--h:${[...name].reduce((a, c) => (a * 31 + c.codePointAt(0)) % 360, 7)}" aria-hidden="true">${b ? bild(b) : name[0].toUpperCase()}${krone ? KRONE : ''}</span>`;
+const KRONE = new Roh('<svg class="krone" viewBox="0 0 24 18"><path d="M2 16 1 4l6 5 5-8 5 8 6-5-1 12z"/></svg>');

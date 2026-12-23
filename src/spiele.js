@@ -1,6 +1,7 @@
 // Spielregeln. Jede Funktion ändert das Spielerdokument p und gibt das Ergebnis zurück.
 import { GESCHENKE, aufgaben, festtag, standVon } from '../public/aufgaben.js';
 import { FISCHE } from '../public/fische.js';
+import { darfBild } from '../public/profilbild.js';
 import * as O from '../public/odds.js';
 import { randInt, randUnit, anteil, malFaktor } from './rng.js';
 
@@ -21,6 +22,46 @@ export function ende(p, spiel, gesetzt, zurueck) {
   p.best = Math.max(p.best || 0, zurueck - gesetzt);
   p.serie = zurueck >= gesetzt ? (zurueck === gesetzt ? p.serie || 0 : 0) : (p.serie || 0) + 1;
   return { fertig: true, spiel, gesetzt, zurueck, netto: zurueck - gesetzt, serie: p.serie };
+}
+
+/* ---------- Craps ---------- */
+/** Ein Wurf. Neue Chips kommen dazu, liegende Wetten bleiben, bis sie entschieden sind. */
+function craps(p, d) {
+  const punkt = p.craps?.punkt || null, w = { ...p.craps?.w }, neu = Object.entries(d.wetten || {});
+  let summe = 0;
+  for (const [k, c] of neu) {
+    muss(Object.hasOwn(O.CRAPS, k) && Number.isSafeInteger(c) && c >= O.MIN_BET, 'Ungültiger Einsatz.');
+    muss(!punkt || (k !== 'pass' && k !== 'gegen'), 'Auf den Würfler kannst du erst wieder setzen, wenn die Runde vorbei ist.');
+    w[k] = (w[k] || 0) + c; summe += c;
+    muss(w[k] <= O.MAX_BET, 'Mehr als 1.000.000 € nimmt das Feld nicht an.');
+  }
+  muss(Object.keys(w).length, 'Setz erst etwas auf den Tisch.');
+  if (summe) einsatz(p, summe);
+  const a = randInt(6) + 1, b = randInt(6) + 1, s = a + b, sieg = [], tot = [];
+  let gesetzt = 0, zurueck = 0;
+  for (const [k, c] of Object.entries(w)) {
+    const x = O.CRAPS[k].wie(punkt, a, b);
+    if (x == null) continue;
+    (x ? sieg : tot).push(k); gesetzt += c; if (x) zurueck += anteil(c, ...O.CRAPS[k].zahlt);
+    delete w[k];
+  }
+  const jetzt = punkt ? (s === punkt || s === 7 ? null : punkt) : O.CRAPSPUNKT.includes(s) ? s : null;
+  p.craps = { punkt: jetzt, w, letzte: [[a, b], ...(p.craps?.letzte || [])].slice(0, 12) };
+  return { w: [a, b], vor: punkt, punkt: jetzt, sieg, tot, ...(gesetzt ? ende(p, 'craps', gesetzt, zurueck) : {}) };
+}
+/** Zahlen und Pasche haben vor jedem Wurf denselben Wert, die Linie nicht. Deshalb bleibt sie liegen. */
+function crapsWeg(p) {
+  const w = p.craps?.w || {}, frei = Object.keys(w).filter((k) => k !== 'pass' && k !== 'gegen');
+  muss(frei.length, 'Hier liegt nichts, was du zurücknehmen kannst.');
+  for (const k of frei) { p.bal += w[k]; delete w[k]; }
+  return { frei };
+}
+
+/** Profilbild: ein freies Symbol, ein eigener Skin oder ein eigener Fang. */
+function bild(p, d) {
+  muss(d.b === '' || darfBild(p, d.b), 'Das Bild musst du dir erst verdienen.');
+  p.bild = d.b;
+  return {};
 }
 
 /* ---------- Roulette ---------- */
@@ -697,7 +738,7 @@ export const AKTIONEN = {
   sicbo, keno,
   'turm.start': turmStart, 'turm.auf': turmAuf, 'turm.cash': turmCash,
   'hilo.start': hiloStart, 'hilo.tipp': hiloTipp, 'hilo.cash': hiloCash,
-  vulkan, megarad, battle, upgrade, angeln, darts, pfand,
+  craps, 'craps.weg': crapsWeg, bild, vulkan, megarad, battle, upgrade, angeln, darts, pfand,
   'huhn.start': huhnStart, 'huhn.lauf': huhnLauf, 'huhn.cash': huhnCash,
   'elfer.start': elferStart, 'elfer.schuss': elferSchuss, 'elfer.cash': elferCash,
   aufgabe, geschenk, rad,
@@ -705,4 +746,4 @@ export const AKTIONEN = {
 };
 /** Geld, das gerade auf einem Tisch liegt. */
 export const imSpiel = (p) =>
-  (p.mines?.bet || 0) + (p.crash?.bet || 0) + (p.poker?.bet || 0) + (p.bus?.bet || 0) + (p.muenze?.bet || 0) + (p.holdem?.bet || 0) + (p.turm?.bet || 0) + (p.huhn?.bet || 0) + (p.elfer?.bet || 0) + (p.duell?.bet || 0) + (p.hilo?.bet || 0) + (p.bj ? bjGesetzt(p.bj) : 0);
+  (p.mines?.bet || 0) + (p.crash?.bet || 0) + (p.poker?.bet || 0) + (p.bus?.bet || 0) + (p.muenze?.bet || 0) + (p.holdem?.bet || 0) + (p.turm?.bet || 0) + (p.huhn?.bet || 0) + (p.elfer?.bet || 0) + (p.duell?.bet || 0) + (p.hilo?.bet || 0) + Object.values(p.craps?.w || {}).reduce((a, x) => a + x, 0) + (p.bj ? bjGesetzt(p.bj) : 0);

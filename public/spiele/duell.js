@@ -1,9 +1,9 @@
-import { $, bau, bild, html, einsatzFeld, geld, ton } from '../ui.js';
+import { $, avatar, bau, bild, html, einsatzFeld, geld, ton } from '../ui.js';
 import { muenzwurf } from '../drei/muenzwurf.js';
 
 /** Zwei Spieler, ein Topf, eine Münze. Die Krone gehört immer dem, der gefordert hat. */
 export default function (el, ctx) {
-  let warten = false, letzte = null, an = ctx.gegen || '';
+  let wer = [], warten = false, letzte = null, an = ctx.gegen || '';
   ctx.gegen = '';
   el.append(bau(html`<div class="tisch"><div class="buehne"><div class="ecke links"><span class="avatar"></span><b></b><small>Krone</small></div><output class="topf"></output><div class="ecke rechts"><span class="avatar"></span><b></b><small>Null</small></div><div class="muenzplatz">${bild('spiel/muenze', 'Münze')}</div><p class="info"></p></div>
     <div class="pult"><div class="neu"></div><section class="offen"><h2>Offene Duelle</h2><ul></ul></section></div></div>`));
@@ -11,8 +11,9 @@ export default function (el, ctx) {
   const haus = bau(html`<button class="haupt">Gegen das Haus spielen</button>`), weg = bau(html`<button class="leise">Zurückziehen</button>`);
   $('.neu', el).append(e.el, wen, start, haus, weg);
   const w = muenzwurf($('.muenzplatz', el));
-  const ecke = (wo, name) => { const x = $('.ecke.' + wo, el); $('.avatar', x).textContent = name ? name[0].toUpperCase() : '?'; $('b', x).textContent = name || 'Wer will?'; };
+  const ecke = (wo, name) => { const x = $('.ecke.' + wo, el); $('.avatar', x).outerHTML = name ? avatar({ name, bild: name === ctx.ich.name ? ctx.ich.bild : wer.find((p) => p.name === name)?.bild }) : '<span class="avatar">?</span>'; $('b', x).textContent = name || 'Wer will?'; };
   ctx.spieler().then((l) => {
+    wer = l;
     $('select', wen).innerHTML = html`<option value="">Jeder darf annehmen</option>${l.map((p) => html`<option value="${p.id}">${p.name}${p.da ? ' (online)' : ''}</option>`)}`;
     $('select', wen).value = an; if ($('select', wen).selectedIndex < 0) $('select', wen).value = '';
   });

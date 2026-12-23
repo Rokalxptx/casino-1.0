@@ -512,3 +512,32 @@ export function kartentisch(farbe, druck) {
   stapel(-4.35, 0.75, 7, 0); stapel(-3.65, 1.05, 4, 1); stapel(-4.2, 1.45, 3, 4); stapel(4.3, 0.8, 5, 2); stapel(3.65, 1.2, 8, 3); stapel(4.25, 1.5, 2, 5);
   return g;
 }
+
+/** Craps-Tisch: Filz mit Linien, Rückwand mit Gummipyramiden und Holzreling mit Chips. */
+export function crapstisch() {
+  const g = new T.Group();
+  const tuch = leinwand(2048, 1024, (c) => {
+    c.fillStyle = '#0a4f86'; c.fillRect(0, 0, 2048, 1024);
+    for (let i = 0; i < 60000; i++) { c.strokeStyle = Math.random() < 0.5 ? 'rgba(0,0,0,.13)' : 'rgba(255,255,255,.055)'; const x = Math.random() * 2048, y = Math.random() * 1024, a = Math.random() * TAU; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * 7, y + Math.sin(a) * 7); c.stroke(); }
+    c.strokeStyle = c.fillStyle = 'rgba(255,236,190,.62)'; c.lineWidth = 5; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.beginPath(); c.roundRect(300, 150, 1448, 620, 90); c.stroke(); c.beginPath(); c.roundRect(330, 180, 1388, 560, 70); c.lineWidth = 2; c.stroke();
+    c.font = '700 46px Geist'; ['4', '5', '6', '8', '9', '10'].forEach((n, i) => { const x = 520 + i * 202; c.strokeRect(x - 92, 215, 184, 130); c.font = '700 80px Geist'; c.fillText(n, x, 284); });
+    c.font = '700 74px Geist'; c.fillStyle = 'rgba(255,236,190,.34)'; c.fillText('C A S I N O   Z E R O', 1024, 640);
+    const v = c.createRadialGradient(1024, 480, 200, 1024, 520, 1050); v.addColorStop(0, 'rgba(255,255,255,.1)'); v.addColorStop(0.5, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.8)'); c.fillStyle = v; c.fillRect(0, 0, 2048, 1024);
+  });
+  const p = mesh(new T.PlaneGeometry(20, 10), mat('#fff', 0.96, 0, { map: tuch, envMapIntensity: 0.35 })); p.rotation.x = -Math.PI / 2; p.position.z = 1.9; g.add(p);
+  const wand = mesh(new T.BoxGeometry(20, 1.7, 0.3), mat('#0b0f16', 0.7)); wand.position.set(0, 0.85, -3.25); g.add(wand);
+  const n = 58 * 5, py = new T.InstancedMesh(new T.ConeGeometry(0.235, 0.24, 4), mat('#0f3a63', 0.55), n), m = new T.Matrix4(), q = new T.Quaternion().setFromEuler(new T.Euler(Math.PI / 2, 0, 0)).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.PI / 4)), eins = new T.Vector3(1, 1, 1);
+  for (let i = 0; i < n; i++) py.setMatrixAt(i, m.compose(new T.Vector3(-9.5 + (i % 58) * 0.3333, 0.17 + Math.floor(i / 58) * 0.3333, -2.98), q, eins));
+  py.castShadow = py.receiveShadow = true; g.add(py);
+  const reling = rundbox(20.4, 0.34, 1.15, 0.15, lack('#5a2a12', 0.22)); reling.position.set(0, 1.86, -3.45); g.add(reling);
+  const leiste = mesh(new T.CylinderGeometry(0.035, 0.035, 20, 10), gold(0.2)); leiste.rotation.z = Math.PI / 2; leiste.position.set(0, 1.76, -2.86); g.add(leiste);
+  const f = ['#c8102e', '#15151a', '#1d4ed8', '#0f8a4a', '#d99a1e'];
+  for (let i = 0; i < 9; i++) for (let k = 0, h = 2 + ((i * 7) % 5); k < h; k++) { const c = chip(f[(i * 3 + (k > 2)) % 5]); c.scale.setScalar(0.27); c.position.set(-4.6 + i * 1.12 + Math.sin(i * 5) * 0.2, 2.07 + k * 0.0675, -3.4 + Math.sin(i * 3 + k) * 0.03); c.rotation.y = i + k; g.add(c); }
+  return g;
+}
+/** Der Marker, der auf dem Punkt liegt. */
+export function puck() {
+  const t = leinwand(256, 256, (c) => { c.fillStyle = '#f6f3ea'; c.fillRect(0, 0, 256, 256); c.strokeStyle = '#111'; c.lineWidth = 10; c.beginPath(); c.arc(128, 128, 104, 0, TAU); c.stroke(); c.fillStyle = '#111'; c.font = '700 104px Geist'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('ON', 128, 136); });
+  const w = lack('#f6f3ea', 0.25), g = new T.Group(), z = mesh(new T.CylinderGeometry(1, 1, 0.3, 64), [w, lack('#fff', 0.25, { map: t }), w]); g.add(z, mesh(new T.TorusGeometry(1, 0.06, 12, 64).rotateX(Math.PI / 2), gold(0.2))); return g;
+}

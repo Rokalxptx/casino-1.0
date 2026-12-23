@@ -59,6 +59,7 @@ const EIGEN = {
   hilo: { v: ['Höher oder tiefer. Zwei Möglichkeiten. Und dann so was.', 'Meine Katze liegt öfter richtig, und die schläft auf den Karten.'], g: ['Richtig geraten. Raten ist ja auch dein Spezialgebiet.'] },
   baccarat: { v: ['James Bond hätte gewonnen. Nur so.', 'Du hattest drei Möglichkeiten. Drei.'], g: ['Geschüttelt, nicht gerührt, aber bezahlt.'] },
   bus: { v: ['Endstation. Alle aussteigen.', 'Den Bus verpasst. Und die Karte auch.'], g: ['Richtige Haltestelle. Schnell raus hier.'] },
+  craps: { v: ['Sieben raus. Der Tisch hasst dich jetzt offiziell.', 'Du hast gepustet. Es hat nichts gebracht. Es bringt nie was.', 'Der Würfler geht, dein Geld auch.', 'Zwei Würfel, 36 Möglichkeiten, und du nimmst die falsche.'], g: ['Der ganze Tisch jubelt. Genieß es, das passiert dir sonst nie.', 'Heiße Hand. Wasch sie trotzdem.', 'Punkt getroffen. Las Vegas ist kurz neidisch.'] },
   sicbo: { v: ['Drei Würfel, und keiner mag dich.', 'Sollen wir sie noch mal schütteln? Hilft nichts, aber beruhigt.'], g: ['Die Würfel sind gefallen. Diesmal auf deine Seite.'] },
   keno: { v: ['20 von 80 Kugeln, und du triffst die anderen 60.', 'Such dir nächstes Mal Zahlen aus, die es auch gibt.'], g: ['Getippt wie eine Oma am Samstagabend. Und gewonnen.'] },
   los: { v: ['Schön gerubbelt. Jetzt noch staubsaugen.', 'Das Los eignet sich noch als Lesezeichen.', 'Unter der Schicht war: noch mehr Enttäuschung.'], g: ['Da war tatsächlich was drunter.', 'Der Fingernagel ist hin, dafür ist Geld da.'] },
@@ -105,7 +106,7 @@ export function wahl(art, w = {}) {
   return s.replace(/\{(\w)\}/g, (_, k) => w[k] ?? '');
 }
 
-const SPIEL = { roulette: 'beim Roulette', slot: 'am Automaten', plinko: 'beim Plinko', baccarat: 'beim Baccarat', mines: 'im Minenfeld', crash: 'beim Crash', poker: 'beim Video Poker', blackjack: 'beim Blackjack', slot5: 'an Zero Deluxe', bus: 'im Bus', los: 'mit Rubbellosen', kiste: 'beim Kistenöffnen', rennen: 'beim Pferderennen', wuerfel: 'beim Würfeln', muenze: 'beim Münzwurf', holdem: 'beim Hold’em', sicbo: 'beim Sic Bo', keno: 'beim Keno', turm: 'am Turm', hilo: 'bei Hi-Lo', duell: 'im Duell', angeln: 'beim Angeln', darts: 'beim Darts', vulkan: 'am Vulkan', huhn: 'mit dem Huhn', elfer: 'vom Elfmeterpunkt', megarad: 'am Mega-Rad', battle: 'im Kisten-Battle', upgrade: 'im Upgrader' };
+const SPIEL = { roulette: 'beim Roulette', slot: 'am Automaten', plinko: 'beim Plinko', baccarat: 'beim Baccarat', mines: 'im Minenfeld', crash: 'beim Crash', poker: 'beim Video Poker', blackjack: 'beim Blackjack', slot5: 'an Zero Deluxe', bus: 'im Bus', los: 'mit Rubbellosen', kiste: 'beim Kistenöffnen', rennen: 'beim Pferderennen', wuerfel: 'beim Würfeln', muenze: 'beim Münzwurf', holdem: 'beim Hold’em', sicbo: 'beim Sic Bo', craps: 'beim Craps', keno: 'beim Keno', turm: 'am Turm', hilo: 'bei Hi-Lo', duell: 'im Duell', angeln: 'beim Angeln', darts: 'beim Darts', vulkan: 'am Vulkan', huhn: 'mit dem Huhn', elfer: 'vom Elfmeterpunkt', megarad: 'am Mega-Rad', battle: 'im Kisten-Battle', upgrade: 'im Upgrader' };
 /** Sticheleien für andere Spieler. Es wird nur die Nummer verschickt, deshalb neue immer hinten anfügen. */
 export const STICHEL = [
   'Ich zähle gerade mein Geld. Was machst du so?', 'Dein Kontostand hat mich zum Lachen gebracht.', 'Soll ich dir was leihen? Haha, nein.', 'Schau mal nach oben in der Rangliste. Da bin ich.',

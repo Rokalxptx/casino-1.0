@@ -1,8 +1,9 @@
-import { $, $$, bau, bild, html, roh, geld, plus, zahl, komma, datum, dauer, frage, ruhig, ton, merke } from './ui.js';
+import { avatar, $, $$, bau, bild, html, roh, geld, plus, zahl, komma, datum, dauer, frage, ruhig, ton, merke } from './ui.js';
 import { api as netz } from './api.js';
 import { SPINS_PER_DAY, KISTEN, KISTE_STUFE } from './odds.js';
 import { DINGE, KISTENFARBE, STUFENFARBE, STUFEN, zustand } from './dinge.js';
 import { ERFOLGE } from './erfolge.js';
+import { FREI } from './profilbild.js';
 import { FISCHE, FISCHFARBE, FISCHSTUFE, gewicht } from './fische.js';
 import { STICHEL, wahl, flurfunk, spielspruch } from './sprueche.js';
 import { ab, punkte, stufe, titel } from './level.js';
@@ -16,6 +17,7 @@ import { rueckenBild, setzeRuecken } from './karten.js';
 const api = globalThis.ZERO_API || netz;
 /** t Titel, k Kurztext, a Leuchtfarbe, g Gruppen, r Regeln in Kurzform, h Hausvorteil */
 const SPIELE = {
+  craps: { t: 'Craps', k: 'Zwei Würfel, 18 Wetten', a: '#ff3b52', g: 'tisch', h: '0 %', n: 1, r: ['Setz mit oder gegen den Würfler. Im ersten Wurf gewinnen für ihn 7 und 11, bei 2, 3 und 12 verliert er. Jede andere Zahl wird sein Punkt, und der muss vor der nächsten 7 noch einmal fallen.', 'Zahlen und Pasche bleiben liegen, bis sie kommen oder die 7 fällt. Du kannst sie jederzeit zurücknehmen.', 'Jede Wette zahlt genau den Kehrwert ihrer Chance, ob mit dem Würfler (2,03×) oder auf zwei Sechsen (36×).'] },
   darts: { t: 'Darts', k: 'Drei Pfeile, bis 352×', a: '#ff4a3c', g: 'sofort', h: '0 %', n: 1, r: ['Such dir ein Ziel und wirf drei Pfeile. Je mehr treffen, desto mehr gibt es.', 'Die einfache 20 triffst du jedes zweite Mal, die Triple 20 jedes fünfte, das Bullseye jedes zehnte.', 'Drei Mal ins Schwarze klappt in einer von 1.000 Runden und zahlt 352×. Alle Ausgänge zusammen ergeben genau deinen Einsatz.'] },
   angeln: { t: 'Nachtangeln', k: '20 Arten, eine heißt Nessie', a: '#2fb4e8', g: 'sofort', h: '0 %', n: 1, r: ['Köder wählen, auswerfen, hoffen. Was anbeißt, wird sofort nach Seltenheit bezahlt.', 'Der Wurm fängt oft etwas Kleines, Dynamit fast nur Schrott, dafür ab und zu ein Ungeheuer.', 'Jede Art landet mit deinem Rekordgewicht im Lexikon.', 'Bei jedem Köder ergeben alle Gewinne aus 1.000 Würfen genau 1.000 Einsätze.'] },
   duell: { t: 'Duell', k: 'Du gegen echte Spieler', a: '#ff5a3c', g: 'tisch', h: '0 %', n: 1, r: ['Leg einen Einsatz hin und fordere jemanden heraus oder warte, wer sich traut. Der Gegner legt gleich viel dazu.', 'Dem Forderer gehört die Krone, dem anderen die Null. Der Sieger bekommt beide Einsätze.', 'Kommt keiner, springt das Haus ein. Die Münze ist fair, die Chance immer genau 50 zu 50.'] },
@@ -226,7 +228,7 @@ function spielerKarte(id) {
   const p = tafelDaten?.jetzt.find((x) => x.id === id), w = tafelDaten?.woche.find((x) => x.id === id);
   if (!p || id === ich.id) return;
   const da = tafelDaten.da?.includes(id);
-  const d = bau(html`<dialog class="spielerkarte"><header><span class="avatar" aria-hidden="true">${p.name[0].toUpperCase()}</span><div><h2>${p.name}</h2><p>${titel(p.stufe)}, Level ${p.stufe}${da ? html`<em>online</em>` : ''}</p></div></header>
+  const d = bau(html`<dialog class="spielerkarte"><header>${avatar(voll(p))}<div><h2>${p.name}</h2><p>${titel(p.stufe)}, Level ${p.stufe}${da ? html`<em>online</em>` : ''}</p></div></header>
     <dl><div><dt>Vermögen</dt><dd>${geld(p.v)}</dd></div><div><dt>Diese Woche</dt><dd class="${w.v < 0 ? 'minus' : w.v ? 'plus' : ''}">${plus(w.v)}</dd></div></dl>
     <a class="knopf haupt" href="#duell">Zum Duell fordern</a><h3>Sticheln</h3><ul>${STICHEL.map((t, i) => html`<li><button data-i="${i}">${t}</button></li>`)}</ul><button class="leise" data-zu>Schließen</button></dialog>`);
   document.body.append(d); d.onclose = () => d.remove();
@@ -404,7 +406,9 @@ async function holeTafel() {
   if (ol) ol.innerHTML = zeilen(tafelDaten.jetzt.slice(0, 6));
   if (seite === 'rangliste' && $('.rangliste')) malTafel();
 }
-const zeilen = (l, plusZeichen, tun) => { const max = Math.max(1, ...l.map((p) => Math.abs(p.v))); return l.map((p, i) => html`<li class="${p.id === ich.id ? 'ich' : ''}" style="--w:${((Math.abs(p.v) / max) * 100).toFixed(1)}%"><span class="platz p${i + 1}">${i + 1}</span><span class="name"><span>${p.name}${tafelDaten?.da?.includes(p.id) ? html`<i class="da" title="Online"></i>` : ''}</span>${p.stufe ? html`<small>${titel(p.stufe)}, Level ${p.stufe}</small>` : ''}</span><b class="${plusZeichen ? (p.v < 0 ? 'minus' : p.v ? 'plus' : '') : ''}">${plusZeichen ? plus(p.v) : geld(p.v)}</b>${tun ? tun(p) : p.id !== ich.id && tafelDaten?.jetzt.some((x) => x.id === p.id) ? html`<button class="mehrvon" data-spieler="${p.id}" aria-label="${p.name} ansehen"></button>` : ''}</li>`).join(''); };
+/** Ergänzt Bild und Krone, die in alten Ranglisten nicht mitgespeichert sind. */
+const voll = (p) => ({ ...p, bild: tafelDaten?.jetzt.find((x) => x.id === p.id)?.bild, krone: tafelDaten?.koenig === p.id });
+const zeilen = (l, plusZeichen, tun) => { const max = Math.max(1, ...l.map((p) => Math.abs(p.v))); return l.map((p, i) => html`<li class="${p.id === ich.id ? 'ich' : ''}" style="--w:${((Math.abs(p.v) / max) * 100).toFixed(1)}%"><span class="platz p${i + 1}">${i + 1}</span>${avatar(voll(p))}<span class="name"><span>${p.name}${tafelDaten?.da?.includes(p.id) ? html`<i class="da" title="Online"></i>` : ''}</span>${p.stufe ? html`<small>${titel(p.stufe)}, Level ${p.stufe}</small>` : ''}</span><b class="${plusZeichen ? (p.v < 0 ? 'minus' : p.v ? 'plus' : '') : ''}">${plusZeichen ? plus(p.v) : geld(p.v)}</b>${tun ? tun(p) : p.id !== ich.id && tafelDaten?.jetzt.some((x) => x.id === p.id) ? html`<button class="mehrvon" data-spieler="${p.id}" aria-label="${p.name} ansehen"></button>` : ''}</li>`).join(''); };
 
 /* ---------- Lexikon ---------- */
 let lexKiste = 'hinterhof';
@@ -454,7 +458,7 @@ function malTafel() {
   if (s) s.onchange = () => { gewaehlt = +s.value; malTafel(); };
 }
 const tageBis = (ts) => { const h = Math.max(0, (ts - Date.now()) / 36e5); return h > 48 ? `${Math.floor(h / 24)} Tagen` : h >= 2 ? `${Math.floor(h)} Stunden` : 'weniger als 2 Stunden'; };
-const podest = (l) => (l.length < 2 ? '' : html`<div class="podest">${[1, 0, 2].map((i) => (l[i] ? html`<div class="p${i + 1}"><span class="avatar" aria-hidden="true">${l[i].name[0].toUpperCase()}</span><span>${l[i].name}</span><small class="${l[i].v < 0 ? 'minus' : 'plus'}">${plus(l[i].v)}</small><b>${i + 1}</b></div>` : html`<div></div>`))}</div>`);
+const podest = (l) => (l.length < 2 ? '' : html`<div class="podest">${[1, 0, 2].map((i) => (l[i] ? html`<div class="p${i + 1}">${avatar(voll(l[i]))}<span>${l[i].name}</span><small class="${l[i].v < 0 ? 'minus' : 'plus'}">${plus(l[i].v)}</small><b>${i + 1}</b></div>` : html`<div></div>`))}</div>`);
 
 /* ---------- Design ---------- */
 let sendeDesign;
@@ -488,6 +492,19 @@ function quoten() {
 }
 
 /* ---------- Profil ---------- */
+/** Profilbild aussuchen: freie Symbole und alles, was man selbst gezogen oder gefangen hat. */
+function bildWahl() {
+  const eigene = [...Object.keys(ich.skins).map((k) => 'ding/' + k), ...Object.keys(ich.fische).map((k) => 'fang/' + k)];
+  const knopf = (b) => html`<button role="radio" data-b="${b}" aria-checked="${(ich.bild || '') === b}" aria-label="${b ? 'Bild wählen' : 'Anfangsbuchstabe'}">${avatar({ name: ich.name, bild: b })}</button>`;
+  const d = bau(html`<dialog class="bildkarte"><h2>Dein Profilbild</h2><p>So sehen dich die anderen in der Rangliste und im Duell.</p><div role="radiogroup" aria-label="Profilbild"><h3>Für alle</h3>${['', ...FREI].map(knopf)}<h3>Deine Sammlung</h3>${eigene.length ? eigene.map(knopf) : html`<p>Noch leer. Zieh Skins aus Kisten oder geh angeln.</p>`}</div><button class="leise" data-zu>Schließen</button></dialog>`);
+  document.body.append(d); d.onclose = () => d.remove();
+  d.onclick = async (e) => {
+    if (e.target === d || e.target.closest('[data-zu]')) return d.close();
+    const b = e.target.closest('[data-b]'); if (!b) return;
+    try { ich.bild = (await api.ruf('spiel', { aktion: 'bild', daten: { b: b.dataset.b } })).ich.bild; ton.chip(); d.close(); $('#bildwahl').innerHTML = avatar({ ...ich, krone: ich.koenig }); } catch (x) { ctx.meldung(x.message); }
+  };
+  d.showModal();
+}
 /** Verlauf des Vermögens als Linie. */
 function kurve(l) {
   if (l.length < 2) return '';
@@ -499,7 +516,7 @@ function profil() {
   const s = Object.entries(ich.stats).sort((a, b) => b[1].n - a[1].n);
   const ges = s.reduce((a, [, x]) => ({ n: a.n + x.n, d: a.d + x.aus - x.ein }), { n: 0, d: 0 });
   const wert = (t, v, art = '') => html`<div><dt>${t}</dt><dd class="${art}">${v}</dd></div>`;
-  haupt.append(bau(html`<div class="profil"><header><span class="avatar" aria-hidden="true">${ich.name[0].toUpperCase()}</span><div><h1>${ich.name}</h1><p>Dabei seit ${datum(ich.seit, { day: 'numeric', month: 'long', year: 'numeric' })}${ich.chef && !api.probe ? ', Chef des Hauses' : ''}</p></div><div class="stand"><span><b>${titel(stufe(ich))}</b>Level ${stufe(ich)}</span><i><s style="width:${fortschritt().toFixed(1)}%"></s></i><small>Noch ${zahl(ab(stufe(ich) + 1) - punkte(ich))} Punkte bis Level ${stufe(ich) + 1}. Jede Runde gibt 1, ein neuer Skin 5, eine Tagesaufgabe 10, ein Erfolg 15.</small></div></header>
+  haupt.append(bau(html`<div class="profil"><header><button class="bildwahl" id="bildwahl" aria-label="Profilbild ändern">${avatar({ ...ich, krone: ich.koenig })}</button><div><h1>${ich.name}</h1><p>Dabei seit ${datum(ich.seit, { day: 'numeric', month: 'long', year: 'numeric' })}${ich.chef && !api.probe ? ', Chef des Hauses' : ''}</p></div><div class="stand"><span><b>${titel(stufe(ich))}</b>Level ${stufe(ich)}</span><i><s style="width:${fortschritt().toFixed(1)}%"></s></i><small>Noch ${zahl(ab(stufe(ich) + 1) - punkte(ich))} Punkte bis Level ${stufe(ich) + 1}. Jede Runde gibt 1, ein neuer Skin 5, eine Tagesaufgabe 10, ein Erfolg 15.</small></div></header>
     <dl class="werte">${wert('Runden', zahl(ges.n))}${wert('An den Tischen', plus(ges.d), ges.d < 0 ? 'minus' : ges.d ? 'plus' : '')}${wert('Vom Glücksrad', plus(ich.rad.summe), ich.rad.summe ? 'plus' : '')}${wert('Bester Gewinn', geld(ich.best))}</dl>
     ${kurve(ich.kurve)}
     ${s.length ? html`<div class="tabelle"><table><thead><tr><th>Spiel</th><th>Runden</th><th>Gesetzt</th><th>Ergebnis</th></tr></thead><tbody>${s.map(([k, x]) => html`<tr><td>${SPIELE[k] ? bild('spiel/' + k) : ''}${SPIELE[k]?.t || k}</td><td>${zahl(x.n)}</td><td>${zahl(x.ein / 100)} €</td><td class="${x.aus < x.ein ? 'minus' : 'plus'}">${plus(x.aus - x.ein)}</td></tr>`)}</tbody></table></div>` : html`<p>Noch keine Runde gespielt.</p>`}
@@ -508,6 +525,7 @@ function profil() {
     <section><h2>Als App installieren</h2><p><b>Windows:</b> In Chrome oder Edge oben rechts im Menü auf „Installieren“ klicken.</p><p><b>iPhone:</b> In Safari auf Teilen, dann „Zum Home-Bildschirm“.</p><p><b>Android:</b> In Chrome im Menü „App installieren“.</p></section></div>
     <label class="schalter"><input type="checkbox" id="ruhe" ${roh(ich.ruhe ? 'checked' : '')}><i></i><span><b>Ohren zuhalten</b>Andere können dir dann keine Sticheleien schicken.</span></label>
     <div class="abschied"><button class="leise" id="raus">Abmelden</button><button class="leise gefahr" id="weg">Konto löschen</button></div>`}</div>`));
+  $('#bildwahl').onclick = bildWahl;
   if (api.probe) return;
   $('#raus').onclick = async () => { try { await api.ruf('logout', {}); } finally { abgemeldet(); croupier(wahl('tschuess'), '', 'hinweis'); } };
   $('#weg').onclick = kontoLoeschen;

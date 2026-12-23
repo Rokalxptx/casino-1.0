@@ -355,3 +355,16 @@ export const UPGRADE_MAX = 0.9;
 
 /* ---------- Pfand sammeln: nur für Pleitegeier ---------- */
 export const PFAND_CENT = 25, PFAND_MAX = 20;
+
+/* ---------- Craps ---------- */
+/** zahlt: faire Quote als Bruch. einmal: gilt nur für den nächsten Wurf. wie(punkt, a, b): 1 gewonnen, 0 verloren, null bleibt liegen. */
+const EINS = (n, f) => ({ zahlt: [36, n], einmal: true, wie: (_, a, b) => (f(a + b) ? 1 : 0) });
+const linie = (punkt, s) => (punkt ? (s === punkt ? 1 : s === 7 ? 0 : null) : s === 7 || s === 11 ? 1 : s === 2 || s === 3 || s === 12 ? 0 : null);
+export const CRAPS = {
+  pass: { zahlt: [495, 244], wie: (p, a, b) => linie(p, a + b) },
+  gegen: { zahlt: [495, 251], wie: (p, a, b) => { const x = linie(p, a + b); return x == null ? null : 1 - x; } },
+  feld: EINS(16, (s) => s < 5 || s > 8), sieben: EINS(6, (s) => s === 7), elf: EINS(2, (s) => s === 11), zwei: EINS(1, (s) => s === 2), zwoelf: EINS(1, (s) => s === 12), craps: EINS(4, (s) => s < 4 || s === 12),
+};
+for (const [n, w] of [[4, 3], [5, 4], [6, 5], [8, 5], [9, 4], [10, 3]]) CRAPS['p' + n] = { zahlt: [w + 6, w], wie: (_, a, b) => (a + b === n ? 1 : a + b === 7 ? 0 : null) };
+for (const [n, w] of [[4, 9], [6, 11], [8, 11], [10, 9]]) CRAPS['h' + n] = { zahlt: [w, 1], wie: (_, a, b) => (a + b === n ? (a === b ? 1 : 0) : a + b === 7 ? 0 : null) };
+export const CRAPSPUNKT = [4, 5, 6, 8, 9, 10];

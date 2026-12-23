@@ -196,7 +196,7 @@ export class Casino {
       crash: p.crash && { bet: p.crash.bet, auto: p.crash.auto, seit: now - p.crash.t0 },
       bus: p.bus && { bet: p.bus.bet, k: p.bus.k, mult: p.bus.num / p.bus.den },
       muenze: p.muenze && { bet: p.muenze.bet, n: p.muenze.n },
-      sicbos: p.sicbos || [],
+      sicbos: p.sicbos || [], craps: p.craps || null, bild: p.bild || '', koenig: this.koenig() === p.id,
       holdem: p.holdem && { bet: p.holdem.bet, H: p.holdem.used.slice(0, 2), B: p.holdem.used.slice(2, 5) },
       turm: p.turm || null, huhn: p.huhn || null, elfer: p.elfer || null, megas: p.megas || [], pfand: p.pfand || 0, aufgaben: standVon(p, this.heute), aufgabenN: p.aufgabenN || 0, geschenk: festtag(this.heute) && p.geschenk !== this.heute, hilo: hiloSicht(p.hilo),
       poker: p.poker && { bet: p.poker.bet, karten: p.poker.used.slice(0, 5) },
@@ -204,6 +204,11 @@ export class Casino {
     };
   }
 
+  /** Wer die letzte Woche gewonnen hat, trägt eine Woche lang die Krone. */
+  koenig() {
+    const w = (this.store.get('wochen') || [])[0], s = w?.liste[0];
+    return s?.plus > 0 && w.montag === plusTage(montag(this.heute), -7) ? s.id : null;
+  }
   tafel(now) {
     this.wechsel(now);
     const alle = [...this.players.values()];
@@ -211,9 +216,9 @@ export class Casino {
       heute: this.heute, montag: montag(this.heute),
       naechsterTag: mitternacht(plusTage(this.heute, 1)),
       wochenende: mitternacht(plusTage(montag(this.heute), 7)),
-      jetzt: alle.map((p) => ({ id: p.id, name: p.name, v: vermoegen(p), chef: !!p.chef, stufe: stufe(p) })).sort((a, b) => b.v - a.v),
+      jetzt: alle.map((p) => ({ id: p.id, name: p.name, bild: p.bild, v: vermoegen(p), chef: !!p.chef, stufe: stufe(p) })).sort((a, b) => b.v - a.v),
       woche: alle.map((p) => ({ id: p.id, name: p.name, v: vermoegen(p) - p.wocheStart, stufe: stufe(p) })).sort((a, b) => b.v - a.v),
-      tage: this.store.get('tage') || [], wochen: this.store.get('wochen') || [], feed: this.feed,
+      tage: this.store.get('tage') || [], wochen: this.store.get('wochen') || [], feed: this.feed, koenig: this.koenig(),
     };
   }
 }
