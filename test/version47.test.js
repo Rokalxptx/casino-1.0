@@ -19,7 +19,7 @@ test('100 Millionen gehen in jedem Spiel, ein Cent mehr nicht', () => {
     c.spiele(a, k, { ...d, einsatz: M }, T); assert.ok(Number.isSafeInteger(a.bal), k); assert.ok(a.bal >= 1e12 - M, k);
   }
   for (const [k, w] of [['roulette', 'rot'], ['sicbo', Object.keys(O.SICBO)[0]], ['craps', 'pass'], ['megarad', String(O.MEGA_QUOTEN[0])]]) {
-    const [c, a] = neu(); a.bal = 1e12; assert.throws(() => c.spiele(a, k, { wetten: { [w]: M + 1 } }, T), undefined, k); c.spiele(a, k, { wetten: { [w]: M } }, T); assert.ok(a.bal >= 1e12 - M, k);
+    const [c, a] = neu(); a.bal = 1e12; assert.throws(() => c.spiele(a, k, { wetten: { [w]: (k === 'roulette' ? O.MAX_ROULETTE : M) + 1 } }, T), undefined, k); c.spiele(a, k, { wetten: { [w]: M } }, T); assert.ok(a.bal >= 1e12 - M, k);
   }
 });
 test('Mitgehen beim Höchsteinsatz', () => {

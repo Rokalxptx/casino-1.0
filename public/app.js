@@ -99,10 +99,17 @@ function zeigeGeld() {
   };
   requestAnimationFrame(schritt);
 }
+/** Nach einem Update passen neue Dateien nicht zu den schon geladenen. Dann lädt sich die Seite beim nächsten Seitenwechsel neu. */
+let version, veraltet = false;
+function neuLaden() {
+  const war = +sessionStorage.getItem('neugeladen') || 0; if (Date.now() - war < 15e3) return false;
+  sessionStorage.setItem('neugeladen', Date.now()); location.reload(); return true;
+}
 function neuerStand(neu, vonAussen) {
   // Während eigene Züge laufen, bringt ihre Antwort ohnehin den neuesten Stand.
   if (vonAussen && (offeneZuege || (ich && neu.nr < ich.nr))) return;
   ich = ctx.ich = neu;
+  if (neu.v !== (version ??= neu.v)) veraltet = true;
   if (vonAussen && seite !== 'design') nimmDesign(neu.design);
   if (!halt) { zeigeGeld(); if (vonAussen) { spiel?.neu?.(); malLeiste(); } }
   if (seite === '' && vonAussen && !rad?.dreht) { radInfo(); malTag(); }
@@ -157,6 +164,7 @@ const ctx = {
     }
     offeneZuege--; unterwegs -= abzug;
     if (!ich) return null;
+    if (a.ich.v !== version) veraltet = true;
     if (a.ich.nr > ich.nr) { geschafft(ich.aufgaben, a.ich.aufgaben); ich = ctx.ich = a.ich; }
     if (a.result.erfolge) neueErfolge.push(...a.result.erfolge);
     wach();
@@ -343,6 +351,7 @@ function kopfzeile() {
 }
 async function zeigeSeite() {
   if (!ich) return;
+  if (veraltet && neuLaden()) return;
   const nr = ++aufbau;
   auto = null; spiel?.ende?.(); spiel = null; rad?.ende(); rad = null; clearInterval(uhr); tauen(); tauen = () => {};
   verdeckt = 0;
@@ -357,6 +366,7 @@ async function zeigeSeite() {
   if (!s) return ({ arena: () => { spiel = arenaSeite(haupt, ctx, { SPIELE, tafel: () => tafelDaten }); }, rangliste, quoten, profil, lexikon, design: designSeite, ...(ich.admin ? { admin: () => { spiel = adminSeite(haupt, { api, ctx, uhrzeit, titel, SPIELE }); } } : {}), pfand: () => { spiel = pfandSeite(haupt, ctx, wahl); } }[seite] || saal)();
   const mod = await import(`./spiele/${{ kiste: 'kisten' }[seite] || seite}.js`).catch(() => null);
   if (nr !== aufbau) return;
+  if (!mod && neuLaden()) return;
   if (!mod) { haupt.append(bau(html`<div class="leerseite"><h1>Das Spiel lädt nicht</h1><p>Prüf dein Internet und lade die Seite neu.</p><a class="knopf haupt" href="#">Zu den Spielen</a></div>`)); return; }
   const el = bau(html`<div class="spielseite s-${seite}" style="--a:${s.a}"><header class="spielkopf"><a href="#" class="zurueck" aria-label="Zurück zu den Spielen">${svg('<path d="M14.5 5l-7 7 7 7"/>')}</a><h1>${s.t}</h1>${MESSBAR.includes(seite) && !ich.admin ? html`<a class="knopf leise herausfordern" href="#arena" data-kampf="${seite}" aria-label="Jemanden in diesem Spiel herausfordern">${svg(ICON.arena)}<span>Herausfordern</span></a>` : ''}</header><div class="leiste"></div><div class="tischplatz"></div>
     <div class="unterm"><section class="regeln"><h2>So geht’s</h2><ul>${s.r.map((x) => html`<li>${x}</li>`)}</ul><p class="vorteil"><span>Hausvorteil</span><b>${s.h}</b></p></section>
@@ -787,7 +797,7 @@ function live() {
     if (m.feed) { feed = m.feed; zeigeFunk(); if (seite === '' || seite === 'rangliste' || seite === 'arena') holeTafel(); if (seite === 'admin') spiel?.neu?.(); }
   }, holeStand);
 }
-function rein(a) { ich = ctx.ich = a; level = stufe(a); nimmDesign(a.design); halt = false; kopfzeile(); live(); zeigeSeite(); setTimeout(() => { if (ich) post(); }, 5200); }
+function rein(a) { ich = ctx.ich = a; version ??= a.v; level = stufe(a); nimmDesign(a.design); halt = false; kopfzeile(); live(); zeigeSeite(); setTimeout(() => { if (ich) post(); }, 5200); }
 
 addEventListener('hashchange', zeigeSeite);
 // Leertaste löst den großen Knopf aus, wenn gerade nichts anderes ausgewählt ist.

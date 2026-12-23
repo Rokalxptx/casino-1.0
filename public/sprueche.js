@@ -160,3 +160,6 @@ export function flurfunk(m, geld) {
   const l = F[m.art] || F.neu;
   return l[Math.floor(m.t / 1000) % l.length].replace('{n}', m.name).replace('{m}', m.gegen || '').replace('{g}', geld(m.cent || 0)).replace('{o}', SPIEL[m.spiel] || 'hier');
 }
+
+/** In diesen Spielen sitzen mehrere zusammen, dort darf man sich etwas zurufen. */
+export const LAUT = ['crash', 'roulette', 'battle', 'jackpot', 'duell', 'rennen', 'murmel', 'megarad', 'baccarat', 'sicbo', 'keno'];

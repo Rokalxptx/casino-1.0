@@ -141,30 +141,29 @@ function ziehe(used, decks) {
 }
 
 /* ---------- Baccarat (Punto Banco, 8 Decks) ---------- */
-function baccarat(p, d) {
-  muss(Object.hasOwn(O.BACCARAT, d.auf), 'Wähle Spieler, Bank oder Unentschieden.');
-  einsatz(p, d.einsatz);
-  const used = [];
-  const w = (k) => { const r = O.rang(k); return r === 12 ? 1 : r >= 8 ? 0 : r + 2; };
-  const s = (h) => h.reduce((a, k) => a + w(k), 0) % 10;
-  const S = [], B = [];
-  S.push(ziehe(used, 8)); B.push(ziehe(used, 8)); S.push(ziehe(used, 8)); B.push(ziehe(used, 8));
-  if (s(S) < 8 && s(B) < 8) {
-    let dritte = null;
-    if (s(S) <= 5) { S.push(ziehe(used, 8)); dritte = w(S[2]); }
-    const b = s(B);
-    const zieht = dritte === null ? b <= 5
-      : b <= 2 || (b === 3 && dritte !== 8) || (b === 4 && dritte >= 2 && dritte <= 7)
-        || (b === 5 && dritte >= 4 && dritte <= 7) || (b === 6 && (dritte === 6 || dritte === 7));
-    if (zieht) B.push(ziehe(used, 8));
-  }
-  const ps = s(S), bs = s(B);
-  const sieger = ps > bs ? 'spieler' : bs > ps ? 'bank' : 'gleich';
-  let zurueck = 0;
-  if (sieger === d.auf) zurueck = anteil(d.einsatz, ...O.BACCARAT[d.auf].pays);
-  else if (sieger === 'gleich') zurueck = d.einsatz;
-  return { S, B, ps, bs, sieger, ...ende(p, 'baccarat', d.einsatz, zurueck) };
-}
+const BACCARAT_SPIEL = {
+  wette(d) { muss(typeof d.auf === 'string' && Object.hasOwn(O.BACCARAT, d.auf), 'Wähle Spieler, Bank oder Unentschieden.'); return [d.einsatz, { auf: d.auf }]; },
+  zieh() {
+    const used = [];
+    const w = (k) => { const r = O.rang(k); return r === 12 ? 1 : r >= 8 ? 0 : r + 2; };
+    const s = (h) => h.reduce((a, k) => a + w(k), 0) % 10;
+    const S = [], B = [];
+    S.push(ziehe(used, 8)); B.push(ziehe(used, 8)); S.push(ziehe(used, 8)); B.push(ziehe(used, 8));
+    if (s(S) < 8 && s(B) < 8) {
+      let dritte = null;
+      if (s(S) <= 5) { S.push(ziehe(used, 8)); dritte = w(S[2]); }
+      const b = s(B);
+      const zieht = dritte === null ? b <= 5
+        : b <= 2 || (b === 3 && dritte !== 8) || (b === 4 && dritte >= 2 && dritte <= 7)
+          || (b === 5 && dritte >= 4 && dritte <= 7) || (b === 6 && (dritte === 6 || dritte === 7));
+      if (zieht) B.push(ziehe(used, 8));
+    }
+    const ps = s(S), bs = s(B);
+    return { S, B, ps, bs, sieger: ps > bs ? 'spieler' : bs > ps ? 'bank' : 'gleich' };
+  },
+  werte: (p, bet, { auf }, l) => ({ ...l, auf, ...ende(p, 'baccarat', bet, l.sieger === auf ? anteil(bet, ...O.BACCARAT[auf].pays) : l.sieger === 'gleich' ? bet : 0) }),
+  lauf: () => 9_000, kurz: (l) => l.sieger,
+};
 
 /* ---------- Mines ---------- */
 function minesStart(p, d) {
@@ -490,32 +489,44 @@ function holdemZug(p, d) {
 }
 
 /* ---------- Sic Bo ---------- */
-function sicbo(p, d) {
-  const wetten = Object.entries(d.wetten || {});
-  muss(wetten.length > 0 && wetten.length <= 60, 'Setz erst etwas auf den Tisch.');
-  let summe = 0;
-  for (const [k, c] of wetten) {
-    muss(Object.hasOwn(O.SICBO, k) && Number.isSafeInteger(c) && c >= O.MIN_BET && c <= O.MAX_BET, 'Ungültiger Einsatz.');
-    summe += c;
-  }
-  einsatz(p, summe);
-  const w = [1 + randInt(6), 1 + randInt(6), 1 + randInt(6)];
-  let zurueck = 0;
-  for (const [k, c] of wetten) { const [a, b] = O.sicboPays(k, w); if (a) zurueck += anteil(c, a, b); }
-  p.sicbos = [w, ...(p.sicbos || [])].slice(0, 10);
-  return { w, ...ende(p, 'sicbo', summe, zurueck) };
-}
+const SICBO_SPIEL = {
+  wette(d) {
+    const wetten = Object.entries(d.wetten || {}); let summe = 0;
+    muss(wetten.length > 0 && wetten.length <= 60, 'Setz erst etwas auf den Tisch.');
+    for (const [k, c] of wetten) {
+      muss(Object.hasOwn(O.SICBO, k) && Number.isSafeInteger(c) && c >= O.MIN_BET && c <= O.MAX_BET, 'Ungültiger Einsatz.');
+      summe += c;
+    }
+    return [summe, Object.fromEntries(wetten)];
+  },
+  zieh: () => ({ w: [1 + randInt(6), 1 + randInt(6), 1 + randInt(6)] }),
+  werte(p, bet, wetten, { w }) {
+    let zurueck = 0;
+    for (const [k, c] of Object.entries(wetten)) { const [a, b] = O.sicboPays(k, w); if (a) zurueck += anteil(c, a, b); }
+    p.sicbos = [w, ...(p.sicbos || [])].slice(0, 10);
+    return { w, ...ende(p, 'sicbo', bet, zurueck) };
+  },
+  lauf: () => 9_000, kurz: (l) => l.w,
+};
 
 /* ---------- Keno ---------- */
-function keno(p, d) {
-  const t = d.tipps;
-  muss(Array.isArray(t) && t.length >= 1 && t.length <= O.KENO_MAX && new Set(t).size === t.length && t.every((n) => Number.isInteger(n) && n >= 1 && n <= 80), 'Wähle 1 bis 10 Zahlen.');
-  einsatz(p, d.einsatz);
-  const zahlen = [], used = [];
-  while (zahlen.length < 20) { const n = 1 + randInt(80); if (!used.includes(n)) { used.push(n); zahlen.push(n); } }
-  const treffer = t.filter((n) => zahlen.includes(n)).length;
-  return { zahlen, treffer, mult: O.kenoMult(t.length, treffer), ...ende(p, 'keno', d.einsatz, anteil(d.einsatz, ...O.kenoPays(t.length, treffer))) };
-}
+const KENO_SPIEL = {
+  wette(d) {
+    const t = d.tipps;
+    muss(Array.isArray(t) && t.length >= 1 && t.length <= O.KENO_MAX && new Set(t).size === t.length && t.every((n) => Number.isInteger(n) && n >= 1 && n <= 80), 'Wähle 1 bis 10 Zahlen.');
+    return [d.einsatz, { tipps: [...t] }];
+  },
+  zieh() {
+    const zahlen = [];
+    while (zahlen.length < 20) { const n = 1 + randInt(80); if (!zahlen.includes(n)) zahlen.push(n); }
+    return { zahlen };
+  },
+  werte(p, bet, { tipps: t }, { zahlen }) {
+    const treffer = t.filter((n) => zahlen.includes(n)).length;
+    return { zahlen, treffer, mult: O.kenoMult(t.length, treffer), ...ende(p, 'keno', bet, anteil(bet, ...O.kenoPays(t.length, treffer))) };
+  },
+  lauf: () => 11_000, kurz: () => 0,
+};
 
 /* ---------- Turm ---------- */
 function turmStart(p, d) {
@@ -643,17 +654,24 @@ function elferCash(p) {
 }
 
 /* ---------- Mega-Rad ---------- */
-function megarad(p, d) {
-  const wetten = Object.entries(d.wetten || {});
-  muss(wetten.length > 0 && wetten.length <= O.MEGA_QUOTEN.length, 'Setz erst auf ein Feld.');
-  let summe = 0, mult = 1, f;
-  for (const [k, c] of wetten) { muss(O.MEGA_QUOTEN.some((m) => String(m) === k) && Number.isSafeInteger(c) && c >= O.MIN_BET && c <= O.MAX_BET, 'Ungültiger Einsatz.'); summe += c; }
-  einsatz(p, summe);
-  const felder = [];
-  do { felder.push(randInt(O.MEGARAD.length)); f = O.MEGARAD[felder.at(-1)]; if (typeof f === 'string') mult *= +f[1]; } while (typeof f === 'string');
-  p.megas = [f, ...(p.megas || [])].slice(0, 16);
-  return { felder, quote: f, mult, ...ende(p, 'megarad', summe, (d.wetten[f] || 0) * f * mult) };
-}
+const MEGARAD_SPIEL = {
+  wette(d) {
+    const wetten = Object.entries(d.wetten || {}); let summe = 0;
+    muss(wetten.length > 0 && wetten.length <= O.MEGA_QUOTEN.length, 'Setz erst auf ein Feld.');
+    for (const [k, c] of wetten) { muss(O.MEGA_QUOTEN.some((m) => String(m) === k) && Number.isSafeInteger(c) && c >= O.MIN_BET && c <= O.MAX_BET, 'Ungültiger Einsatz.'); summe += c; }
+    return [summe, Object.fromEntries(wetten)];
+  },
+  zieh() {
+    const felder = []; let mult = 1, f;
+    do { felder.push(randInt(O.MEGARAD.length)); f = O.MEGARAD[felder.at(-1)]; if (typeof f === 'string') mult *= +f[1]; } while (typeof f === 'string');
+    return { felder, quote: f, mult };
+  },
+  werte(p, bet, wetten, l) {
+    p.megas = [l.quote, ...(p.megas || [])].slice(0, 16);
+    return { ...l, ...ende(p, 'megarad', bet, (wetten[l.quote] || 0) * l.quote * l.mult) };
+  },
+  lauf: (l) => 4_000 + l.felder.length * 9_200, kurz: (l) => l.quote,
+};
 
 /* ---------- Kisten-Battle ---------- */
 /** Alle öffnen dieselben Kisten. Alle haben dieselbe Chance: Bei Gleichstand entscheidet das Los, damit das so bleibt. */
@@ -735,13 +753,18 @@ function greifer(p, d) {
   // Geht es schief, entscheidet art, ob die Kralle sofort abrutscht (0) oder erst auf dem Weg zum Schacht (1).
   return { was: d.was, ok, art: randInt(3) ? 1 : 0, weg: 0.2 + randInt(60) / 100, ...ende(p, 'greifer', d.einsatz, ok ? d.einsatz * q : 0) };
 }
-function murmel(p, d) {
-  muss(Number.isInteger(d.wer) && d.wer >= 0 && d.wer < 6 && typeof d.art === 'string' && Object.hasOwn(O.MURMELWETTE, d.art), 'Such dir eine Murmel aus.');
-  einsatz(p, d.einsatz);
-  const ord = [0, 1, 2, 3, 4, 5]; for (let i = 5; i; i--) { const j = randInt(i + 1); [ord[i], ord[j]] = [ord[j], ord[i]]; }
-  const [q, trifft] = O.MURMELWETTE[d.art];
-  return { wer: d.wer, art: d.art, ord, ...ende(p, 'murmel', d.einsatz, trifft(ord.indexOf(d.wer)) ? d.einsatz * q : 0) };
-}
+const MURMEL_SPIEL = {
+  wette(d) {
+    muss(Number.isInteger(d.wer) && d.wer >= 0 && d.wer < 6 && typeof d.art === 'string' && Object.hasOwn(O.MURMELWETTE, d.art), 'Such dir eine Murmel aus.');
+    return [d.einsatz, { wer: d.wer, art: d.art }];
+  },
+  zieh: () => ({ ord: mische([0, 1, 2, 3, 4, 5]) }),
+  werte(p, bet, { wer, art }, { ord }) {
+    const [q, trifft] = O.MURMELWETTE[art];
+    return { wer, art, ord, ...ende(p, 'murmel', bet, trifft(ord.indexOf(wer)) ? bet * q : 0) };
+  },
+  lauf: () => 21_000, kurz: (l) => l.ord[0],
+};
 function huetchen(p, d) {
   muss(O.HUETCHEN.includes(d.n) && Number.isInteger(d.wahl) && d.wahl >= 0 && d.wahl < d.n, 'Tipp auf einen Becher.');
   einsatz(p, d.einsatz);
@@ -835,8 +858,14 @@ function rad(p, d, now, heute) {
   return { feld, plus };
 }
 
+/**
+ * Spiele, bei denen ein Ergebnis für alle fallen kann. wette prüft die Eingabe und gibt [Einsatz, Wette] zurück,
+ * zieh bestimmt das Ergebnis, werte rechnet es für einen Spieler ab, lauf ist die Dauer der Animation, kurz steht in der Liste der letzten Runden.
+ */
+export const GEMEINSAM = { murmel: MURMEL_SPIEL, megarad: MEGARAD_SPIEL, baccarat: BACCARAT_SPIEL, sicbo: SICBO_SPIEL, keno: KENO_SPIEL };
+const solo = ({ wette, zieh, werte }) => (p, d) => { const [bet, w] = wette(d); einsatz(p, bet); return werte(p, bet, w, zieh()); };
 export const AKTIONEN = {
-  roulette, slot, plinko, baccarat,
+  roulette, slot, plinko, baccarat: solo(GEMEINSAM.baccarat),
   'mines.start': minesStart, 'mines.auf': minesAuf, 'mines.cash': minesCash,
   'crash.start': crashStart, 'crash.cash': crashCash,
   'poker.deal': pokerDeal, 'poker.draw': pokerDraw,
@@ -845,10 +874,10 @@ export const AKTIONEN = {
   'bus.start': busStart, 'bus.tipp': busTipp, 'bus.cash': busCash,
   'muenze.start': muenzeStart, 'muenze.wurf': muenzeWurf, 'muenze.cash': muenzeCash,
   'holdem.start': holdemStart, 'holdem.zug': holdemZug,
-  sicbo, keno,
+  sicbo: solo(GEMEINSAM.sicbo), keno: solo(GEMEINSAM.keno),
   'turm.start': turmStart, 'turm.auf': turmAuf, 'turm.cash': turmCash,
   'hilo.start': hiloStart, 'hilo.tipp': hiloTipp, 'hilo.cash': hiloCash,
-  korb, 'ballon.pump': ballonPump, 'ballon.cash': ballonCash, tresor, greifer, murmel, craps, 'craps.weg': crapsWeg, bild, zeig, vulkan, megarad, battle, upgrade, angeln, darts, huetchen, bowling, pfand,
+  korb, 'ballon.pump': ballonPump, 'ballon.cash': ballonCash, tresor, greifer, murmel: solo(GEMEINSAM.murmel), craps, 'craps.weg': crapsWeg, bild, zeig, vulkan, megarad: solo(GEMEINSAM.megarad), battle, upgrade, angeln, darts, huetchen, bowling, pfand,
   'huhn.start': huhnStart, 'huhn.lauf': huhnLauf, 'huhn.cash': huhnCash,
   'elfer.start': elferStart, 'elfer.schuss': elferSchuss, 'elfer.cash': elferCash,
   aufgabe, geschenk, rad,
@@ -856,4 +885,4 @@ export const AKTIONEN = {
 };
 /** Geld, das gerade auf einem Tisch liegt. */
 export const imSpiel = (p) =>
-  (p.einlage || 0) + (p.mines?.bet || 0) + (p.crash?.bet || 0) + (p.poker?.bet || 0) + (p.bus?.bet || 0) + (p.muenze?.bet || 0) + (p.holdem?.bet || 0) + (p.turm?.bet || 0) + (p.huhn?.bet || 0) + (p.elfer?.bet || 0) + (p.ballon?.bet || 0) + (p.duell?.bet || 0) + (p.topf?.bet || 0) + (p.tisch?.bet || 0) + (p.flug?.bet || 0) + (p.raum?.bet || 0) + (p.derby?.bet || 0) + (p.hilo?.bet || 0) + Object.values(p.craps?.w || {}).reduce((a, x) => a + x, 0) + (p.bj ? bjGesetzt(p.bj) : 0);
+  (p.einlage || 0) + (p.mines?.bet || 0) + (p.crash?.bet || 0) + (p.poker?.bet || 0) + (p.bus?.bet || 0) + (p.muenze?.bet || 0) + (p.holdem?.bet || 0) + (p.turm?.bet || 0) + (p.huhn?.bet || 0) + (p.elfer?.bet || 0) + (p.ballon?.bet || 0) + (p.duell?.bet || 0) + (p.topf?.bet || 0) + (p.tisch?.bet || 0) + (p.flug?.bet || 0) + (p.raum?.bet || 0) + (p.derby?.bet || 0) + Object.values(p.gem || {}).reduce((a, x) => a + x.bet, 0) + (p.hilo?.bet || 0) + Object.values(p.craps?.w || {}).reduce((a, x) => a + x, 0) + (p.bj ? bjGesetzt(p.bj) : 0);

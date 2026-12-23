@@ -56,6 +56,8 @@ export class CasinoServer extends DurableObject {
       get: (k) => { const r = sql.exec(`SELECT v FROM meta WHERE k = ?`, k).toArray()[0]; return r && JSON.parse(r.v); },
       set: (k, v) => sql.exec(`INSERT OR REPLACE INTO meta VALUES (?, ?)`, k, JSON.stringify(v)),
     });
+    // Nach einem Update merken offene Seiten daran, dass sie veraltet sind.
+    this.casino.version = env.VERSION?.id;
     this.versuche = new Map();
     // Einziger Weg zum Admin-Konto: ein Geheimnis namens ADMIN_PASSWORT bei Cloudflare. Im Code steht nie ein Passwort.
     if (env.ADMIN_PASSWORT) ctx.blockConcurrencyWhile(async () => { try { await this.adminGeheimnis(String(env.ADMIN_PASSWORT)); } catch (e) { console.error(e); } });
@@ -263,7 +265,7 @@ export class CasinoServer extends DurableObject {
     anstoss.clear();
   }
   /** Zeigt allen, was gerade auf dem gemeinsamen Roulettetisch liegt und wer in der Rakete sitzt. */
-  anTisch() { const now = Date.now(), tisch = this.casino.tischSicht(now), flug = this.casino.flug.sicht(now), derby = this.casino.derby.sicht(now); for (const ws of this.ctx.getWebSockets()) this.sende(ws, { tisch, flug, derby }); }
+  anTisch() { const now = Date.now(), tisch = this.casino.tischSicht(now), flug = this.casino.flug.sicht(now), derby = this.casino.derby.sicht(now), gem = this.casino.gem.sicht(now); for (const ws of this.ctx.getWebSockets()) this.sende(ws, { tisch, flug, derby, gem }); }
   stelleWecker() {
     const t = this.casino.naechste(); if (t === Infinity) return;
     // Solange die Rakete fliegt, zählt jede Zehntelsekunde: zusätzlich zum Wecker eine genaue Uhr im Speicher.
