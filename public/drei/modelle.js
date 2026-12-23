@@ -281,3 +281,95 @@ export function bus() {
   for (const x of [-1.7, 1.45]) for (const z of [-0.72, 0.72]) { const r = mesh(new T.CylinderGeometry(0.52, 0.52, 0.34, 48), mat('#0c0c0e', 0.7), x, -1.05, z), f = mesh(new T.CylinderGeometry(0.28, 0.28, 0.37, 32), chrom(), x, -1.05, z); r.rotation.x = f.rotation.x = Math.PI / 2; g.add(r, f); }
   for (const z of [-0.55, 0.55]) { const l = mesh(new T.SphereGeometry(0.13, 24, 16), new T.MeshBasicMaterial({ color: '#fff3d0' }), 2.68, -0.62, z); g.add(l); } return g;
 }
+
+/* ---------- Vulkan: geschliffene Steine, Maske, Vulkan ---------- */
+const UMRISS = {
+  oval: (n) => Array.from({ length: n }, (_, i) => [Math.sin((i / n) * TAU) * 1.5, Math.cos((i / n) * TAU) * 1.2]),
+  achteck: () => [[-0.75, 1.4], [0.75, 1.4], [1.25, 0.9], [1.25, -0.9], [0.75, -1.4], [-0.75, -1.4], [-1.25, -0.9], [-1.25, 0.9]],
+  sechseck: () => Array.from({ length: 6 }, (_, i) => [Math.sin((i / 6) * TAU) * 1.45, Math.cos((i / 6) * TAU) * 1.45]),
+  dreieck: () => Array.from({ length: 12 }, (_, i) => { const w = (i / 12) * TAU, r = 1.22 + 0.26 * Math.cos(3 * w); return [Math.sin(w) * r * 1.12, Math.cos(w) * r * 1.12 - 0.15]; }),
+  tropfen: () => Array.from({ length: 14 }, (_, i) => { const w = (i / 14) * TAU; return [Math.sin(w) * (1.15 - 0.3 * Math.cos(w)) * (i === 0 ? 0 : 1), Math.cos(w) * 1.15 + (i === 0 ? 0.6 : 0) - 0.15]; }),
+};
+export function stein(form, farbe) {
+  const u = UMRISS[form](14), n = u.length, p = [], c = [], F = new T.Color(farbe), W = new T.Color('#fff'); let z = 11;
+  const rand = () => (z = (z * 16807) % 2147483647) / 2147483647, ring = (s, h, v = 0) => u.map(([x, y], i) => { const [a, b] = u[(i + 1) % n]; return [(x + (a - x) * v) * s, (y + (b - y) * v) * s, h]; });
+  const tri = (...d) => { const h = rand(), k = F.clone().lerp(W, h > 0.86 ? 0.55 : h * 0.14).multiplyScalar(0.35 + h * 0.9); for (const q of d) { p.push(...q); c.push(k.r, k.g, k.b); } };
+  const tafel = ring(0.5, 0.52), krone = ring(0.8, 0.34, 0.5), rund = ring(1, 0.05), unten = ring(1, -0.06), spitze = [0, 0, -0.9];
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; tri([0, 0, 0.52], tafel[j], tafel[i]); tri(tafel[i], tafel[j], krone[i]); tri(tafel[j], krone[j], krone[i]); tri(krone[i], krone[j], rund[j]); tri(krone[i], rund[j], rund[i]); tri(rund[i], rund[j], unten[j]); tri(rund[i], unten[j], unten[i]); tri(unten[i], unten[j], spitze); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.computeVertexNormals();
+  const s = mesh(g, mat('#fff', 0.03, 0.2, { vertexColors: true, flatShading: true, side: T.DoubleSide, clearcoat: 1, envMapIntensity: 1.5, emissive: farbe, emissiveIntensity: 0.16 }));
+  const fassung = new T.Shape(u.map(([x, y]) => new T.Vector2(x * 1.14, y * 1.14))); fassung.holes.push(new T.Path(u.map(([x, y]) => new T.Vector2(x * 0.99, y * 0.99))));
+  const r = mesh(new T.ExtrudeGeometry(fassung, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.05, bevelSegments: 4 }), gold(0.2), 0, 0, -0.14); return gruppe(s, r);
+}
+Object.assign(SYMBOL, {
+  topas: () => stein('oval', '#ffb014'), smaragd: () => stein('achteck', '#12c46a'), saphir: () => stein('sechseck', '#1f7dff'), amethyst: () => stein('dreieck', '#a23bff'), rubin: () => stein('tropfen', '#ff1f44'),
+  maske() {
+    const G = gold(0.26), r = lack('#c01226', 0.2), t = lack('#0fae9a', 0.2), gl = new T.MeshStandardMaterial({ color: '#201000', emissive: '#ffb01e', emissiveIntensity: 1.1 }), g = new T.Group(), pl = (p, d, m, z, o) => { const q = platte(p, d, m, o); q.position.z = z; g.add(q); };
+    for (let i = -3; i <= 3; i++) { const w = i * 0.27, q = gruppe(platte([[-0.2, 0], [0.2, 0], [0.28, 0.75], [0, 1.15], [-0.28, 0.75]], 0.12, i % 2 ? r : t, { fase: 0.05 })); q.position.set(Math.sin(w) * 1.1, 0.35 + Math.cos(w) * 0.75, -0.2); q.rotation.z = -w; g.add(q); }
+    pl([[-1.15, 1.05], [1.15, 1.05], [1.3, 0.3], [1.05, -0.8], [0.5, -1.65], [-0.5, -1.65], [-1.05, -0.8], [-1.3, 0.3]], 0.3, G, 0, { fase: 0.16 }); pl([[-1.05, 0.9], [-0.1, 0.62], [0.1, 0.62], [1.05, 0.9], [0.95, 0.6], [0.2, 0.32], [-0.2, 0.32], [-0.95, 0.6]], 0.2, r, 0.28, { fase: 0.05 });
+    for (const s of [-1, 1]) { pl([[s * 0.25, 0.22], [s * 0.9, 0.42], [s * 0.85, 0.05], [s * 0.35, 0.0]], 0.08, gl, 0.32, { fase: 0.03 }); pl([[s * 0.95, -0.1], [s * 1.1, -0.15], [s * 0.7, -1.0], [s * 0.55, -0.9]], 0.12, t, 0.3, { fase: 0.03 }); const o = mesh(new T.TorusGeometry(0.2, 0.07, 14, 36), G, s * 1.42, -0.35, 0); g.add(o); }
+    pl([[-0.15, 0.35], [0.15, 0.35], [0.32, -0.5], [-0.32, -0.5]], 0.32, G, 0.36, { fase: 0.09 }); pl([[-0.55, -0.72], [0.55, -0.72], [0.4, -1.2], [-0.4, -1.2]], 0.1, lack('#1a0508'), 0.32, { fase: 0.03 }); for (let i = 0; i < 4; i++) pl([[-0.42 + i * 0.22, -0.76], [-0.24 + i * 0.22, -0.76], [-0.26 + i * 0.22, -1.0], [-0.4 + i * 0.22, -1.0]], 0.12, lack('#fff6e0', 0.2), 0.36, { fase: 0.02 }); return g;
+  },
+  vulkan() {
+    const g = new T.Group(), n = 40, m = 14, k = new T.CylinderGeometry(0.55, 1.75, 2.1, n, m, true), p = k.attributes.position, f = [], A = new T.Color('#2a1f24'), L = new T.Color('#ff5a10'), Y = new T.Color('#ffd24a');
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), w = Math.atan2(x, z), t = (y + 1.05) / 2.1, r = Math.hypot(x, z) * (1 + 0.09 * Math.sin(w * 7 + y * 2) + 0.05 * Math.sin(w * 13 - y * 5)) * (1 - 0.18 * Math.sin(t * Math.PI)); p.setXYZ(i, Math.sin(w) * r, y + 0.07 * Math.sin(w * 5), Math.cos(w) * r); const lava = Math.max(0, Math.sin(w * 3.5 + Math.sin(y * 4) * 0.5) - 0.72 + t * 0.25) * 4, q = A.clone().lerp(L, Math.min(1, lava)).lerp(Y, Math.max(0, lava - 1) * 0.8); f.push(q.r, q.g, q.b); }
+    k.setAttribute('color', new T.Float32BufferAttribute(f, 3)); k.computeVertexNormals(); const M = mat('#fff', 0.7, 0.05, { vertexColors: true }); M.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor.rgb * smoothstep(0.35, 0.9, vColor.r) * 0.8;'); }; g.add(mesh(k, M, 0, -0.55));
+    const gl = (c, i) => new T.MeshStandardMaterial({ color: '#200400', emissive: c, emissiveIntensity: i * 0.62, roughness: 0.6, envMapIntensity: 0.2 }); const see = mesh(new T.CylinderGeometry(0.55, 0.55, 0.06, 32), gl('#ffb02a', 2), 0, 0.46); g.add(see);
+    [[0, 1.15, 0.42], [-0.28, 1.0, 0.3], [0.3, 1.05, 0.32], [0.05, 1.62, 0.3], [-0.42, 1.55, 0.2], [0.5, 1.6, 0.21], [-0.75, 1.2, 0.13], [0.85, 1.25, 0.14], [0.2, 2.0, 0.17], [-0.2, 1.95, 0.12], [0.75, 1.9, 0.09], [-0.7, 1.8, 0.09]].forEach(([x, y, r], i) => { const o = mesh(new T.IcosahedronGeometry(r, 3), gl(['#ffe27a', '#ff9a1e', '#ff5a10'][i % 3], 1.6), x, y, 0.05); o.scale.y = 1.3; g.add(o); }); return g;
+  },
+});
+
+/* ---------- Hühnerstraße ---------- */
+export function huhn() {
+  const W = mat('#ffffff', 0.55, 0, { sheen: 1, sheenColor: '#fff4e0', sheenRoughness: 0.5 }), R = lack('#e8172f', 0.3), O = lack('#ff9a1a', 0.35), S = lack('#0a0a0c', 0.1), kugel = (r, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const q = mesh(new T.SphereGeometry(r, 40, 28), m, x, y, z); q.scale.set(sx, sy, sz); return q; };
+  const rumpf = gruppe(kugel(0.62, W, 0, 0.78, 0, 0.92, 0.88, 1.12), kugel(0.4, W, 0, 1.12, 0.36, 0.95, 1.1, 0.95)), kopf = gruppe(kugel(0.37, W, 0, 0.2, 0.05), kugel(0.055, S, -0.29, 0.28, 0.22, 0.6, 1.25, 1), kugel(0.055, S, 0.29, 0.28, 0.22, 0.6, 1.25, 1));
+  for (const s of [-1, 1]) kopf.add(kugel(0.018, mat('#fff', 0.2), s * 0.32, 0.31, 0.25));
+  const schnabel = mesh(new T.ConeGeometry(0.13, 0.32, 28), O, 0, 0.16, 0.5); schnabel.rotation.x = Math.PI / 2; schnabel.scale.x = 1.15; kopf.add(schnabel); for (const [y, z, r] of [[0.58, 0.18, 0.12], [0.62, 0, 0.14], [0.54, -0.17, 0.11]]) kopf.add(kugel(r, R, 0, y, z, 0.55, 1.15, 1)); for (const s of [-1, 1]) kopf.add(kugel(0.075, R, s * 0.06, -0.05, 0.42, 0.7, 1.5, 0.7)); kopf.position.set(0, 1.42, 0.42);
+  const fluegel = [-1, 1].map((s) => { const f = new T.Group(); for (const [z, y, r] of [[0, 0, 0.32], [-0.22, -0.1, 0.24], [-0.4, -0.18, 0.16]]) f.add(kugel(r, W, s * 0.03, y - 0.1, z, 0.3, 0.85, 1.05)); f.position.set(s * 0.56, 0.95, 0.06); return f; });
+  const schwanz = new T.Group(); for (let i = -2; i <= 2; i++) { const q = kugel(0.26, W, i * 0.09, 0.1, 0, 0.35, 1.3, 0.55); q.rotation.set(-0.7, 0, -i * 0.28); schwanz.add(q); } schwanz.position.set(0, 1.08, -0.66);
+  const beine = [-1, 1].map((s) => { const b = gruppe(mesh(new T.CylinderGeometry(0.05, 0.045, 0.34, 16), O, 0, -0.14, 0)); for (const w of [-0.5, 0, 0.5]) { const z = mesh(new T.CapsuleGeometry(0.04, 0.2, 6, 12), O, Math.sin(w) * 0.12, -0.31, 0.1); z.rotation.set(Math.PI / 2, 0, -w); b.add(z); } b.position.set(s * 0.2, 0.36, 0); return b; });
+  return Object.assign(gruppe(rumpf, kopf, ...fluegel, schwanz, ...beine), { kopf, fluegel, beine, schwanz });
+}
+/** Fahrzeuge, 1 Einheit = etwa ein Huhn. Front zeigt nach +x. */
+export function auto(art, farbe = '#2a6bff') {
+  const g = new T.Group(), L = lack(farbe, 0.2), S = mat('#17181c', 0.5, 0.3), F = glas('#0c1a26'), W = new T.MeshStandardMaterial({ color: '#fff', emissive: '#fff2c8', emissiveIntensity: 3 }), Ro = new T.MeshStandardMaterial({ color: '#f01', emissive: '#ff1a2a', emissiveIntensity: 2.4 }), lang = { laster: 5.2, bus: 5.6 }[art] || 3.3, B = 1.55;
+  const b = (w, h, d, r, m, x, y, z = 0) => { const q = rundbox(w, h, d, r, m, 4); q.position.set(x, y, z); g.add(q); return q; };
+  const raeder = (xs, r = 0.36) => { for (const x of xs) for (const z of [-B / 2 + 0.08, B / 2 - 0.08]) { const w = mesh(new T.CylinderGeometry(r, r, 0.26, 32), S, x, r, z); w.rotation.x = Math.PI / 2; const f = mesh(new T.CylinderGeometry(r * 0.58, r * 0.58, 0.28, 24), chrom(0.2), x, r, z); f.rotation.x = Math.PI / 2; g.add(w, f); } };
+  const licht = (x, y) => { for (const z of [-0.52, 0.52]) { const a = mesh(new T.SphereGeometry(0.12, 20, 14), W, x, y, z), c = mesh(new T.BoxGeometry(0.06, 0.12, 0.28), Ro, -x, y, z); a.scale.x = 0.5; a.castShadow = c.castShadow = false; g.add(a, c); } };
+  if (art === 'laster') { b(1.4, 1.75, B, 0.2, L, 1.85, 1.35); b(0.5, 0.62, B * 0.92, 0.1, F, 2.35, 1.72); b(3.6, 1.95, B * 1.04, 0.1, lack('#eef0f4', 0.3), -0.75, 1.55); const t = leinwand(1024, 512, (c) => { c.fillStyle = '#eef0f4'; c.fillRect(0, 0, 1024, 512); c.fillStyle = farbe; c.font = `900 170px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.letterSpacing = '-8px'; c.fillText('Grillhuhn', 512, 215); c.font = `600 62px ${FONT}`; c.letterSpacing = '0px'; c.fillText('ganz frisch von der Straße', 512, 360); }); for (const s of [-1, 1]) { const p = mesh(new T.PlaneGeometry(3.3, 1.6), lack('#fff', 0.35, { map: t }), -0.75, 1.55, s * (B * 0.52 + 0.012)); if (s < 0) p.rotation.y = Math.PI; g.add(p); } b(5, 0.22, B * 0.9, 0.05, S, 0, 0.5); raeder([-2, -1.2, 1.9], 0.42); licht(2.58, 0.85); }
+  else { const b1 = b(lang, 0.62, B, 0.2, L, 0, 0.62); void b1; b(lang * 0.56, 0.62, B * 0.86, 0.24, F, -0.12, 1.12); b(lang * 0.44, 0.1, B * 0.8, 0.05, L, -0.14, 1.42); for (const x of [-0.12]) b(0.12, 0.6, B * 0.875, 0.03, L, x, 1.12); b(lang * 0.98, 0.14, B * 1.02, 0.06, S, 0, 0.36); b(0.1, 0.2, 0.8, 0.03, S, lang / 2, 0.62); raeder([-lang * 0.31, lang * 0.31]); licht(lang / 2, 0.72);
+    if (art === 'taxi') { const t = mesh(new T.BoxGeometry(0.28, 0.2, 0.6), new T.MeshStandardMaterial({ color: '#ffe14d', emissive: '#ffcf2a', emissiveIntensity: 1.5 }), -0.14, 1.58, 0); g.add(t); }
+    if (art === 'polizei') { b(lang * 0.4, 0.3, B * 1.015, 0.05, lack('#f4f6fa'), -0.1, 0.72); const bl = [['#1a5aff', -0.3], ['#ff2030', 0.3]].map(([c, z]) => { const q = mesh(new T.BoxGeometry(0.24, 0.16, 0.42), new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 2 }), -0.14, 1.56, z); g.add(q); return q; }); g.blau = bl; }
+    if (art === 'sport') { b(0.12, 0.08, B * 0.98, 0.03, L, -lang * 0.45, 1.16); for (const z of [-0.5, 0.5]) b(0.08, 0.26, 0.06, 0.02, S, -lang * 0.45, 1.0, z); for (const z of [-0.18, 0.18]) b(lang * 0.98, 0.02, 0.16, 0.008, lack('#fff'), 0, 0.94, z); } }
+  return Object.assign(g, { lang });
+}
+
+/* ---------- Mega-Rad und Pfand ---------- */
+export const MEGAFARBE = { 2: ['#1f7dff', '#0b2f8a'], 4: ['#12c46a', '#065a30'], 6: ['#ff8a1e', '#9a3d00'], 12: ['#b04aff', '#48108a'], 24: ['#ff2f5a', '#7d0420'], 48: ['#ffd84a', '#c07a08'], x2: ['#ffffff', '#9aa0b0'], x3: ['#ffffff', '#c8a04a'] };
+export function megarad(felder) {
+  const n = felder.length, s = 2048;
+  const tex = leinwand(s, s, (c) => {
+    c.translate(s / 2, s / 2);
+    felder.forEach((v, i) => {
+      const a0 = ((i - 0.5) / n) * TAU - Math.PI / 2, a1 = a0 + TAU / n, [f1, f2] = MEGAFARBE[v], g = c.createRadialGradient(0, 0, 500, 0, 0, 1016), hell = v === 48 || typeof v === 'string';
+      g.addColorStop(0, f2); g.addColorStop(1, f1); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 1016, a0, a1); c.arc(0, 0, 560, a1, a0, true); c.fill();
+      c.save(); c.rotate((i / n) * TAU); c.fillStyle = hell ? '#171003' : '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `800 ${v > 9 ? 82 : 100}px ${FONT}`; c.letterSpacing = '-5px'; c.shadowColor = hell ? 'transparent' : 'rgba(0,0,0,.6)'; c.shadowBlur = 12; c.fillText(typeof v === 'string' ? '×' + v[1] : v, -2, -905); c.restore();
+      c.save(); c.rotate(((i + 0.5) / n) * TAU); c.fillStyle = 'rgba(255,220,150,.75)'; c.fillRect(-2.5, -1016, 5, 456); c.restore();
+    });
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, 560); g.addColorStop(0, '#3a1060'); g.addColorStop(0.6, '#160426'); g.addColorStop(1, '#05010a'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 560, 0, TAU); c.fill();
+    for (let i = 0; i < 24; i++) { c.save(); c.rotate((i / 24) * TAU); const v = c.createLinearGradient(0, -540, 0, -150); v.addColorStop(0, i % 2 ? '#ffcf5a' : '#8a4aff'); v.addColorStop(1, '#0000'); c.fillStyle = v; c.beginPath(); c.moveTo(0, -100); c.lineTo(-22, -545); c.lineTo(22, -545); c.fill(); c.restore(); }
+    c.strokeStyle = '#ffd98a'; c.lineWidth = 9; for (const r of [556, 1010]) { c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke(); }
+  });
+  const scheibe = new T.Group(), k = mesh(new T.CylinderGeometry(4.62, 4.62, 0.4, 160), lack('#0a0a0c')); k.rotation.x = Math.PI / 2;
+  scheibe.add(k, mesh(new T.CircleGeometry(4.6, 160), lack('#fff', 0.4, { map: tex, clearcoat: 0.4, envMapIntensity: 0.45 }), 0, 0, 0.21), mesh(new T.TorusGeometry(4.78, 0.24, 28, 200), gold(0.18), 0, 0, 0.1), mesh(new T.TorusGeometry(2.52, 0.07, 16, 160), gold(0.2), 0, 0, 0.24));
+  for (let i = 0; i < n; i++) { const a = ((i + 0.5) / n) * TAU, st = mesh(new T.CylinderGeometry(0.045, 0.045, 0.46, 14), chrom(0.1), Math.sin(a) * 4.7, Math.cos(a) * 4.7, 0.46); st.rotation.x = Math.PI / 2; scheibe.add(st); }
+  const nabe = lathe([[1.25, 0], [1.22, 0.14], [0.95, 0.24], [0.92, 0.3], [0.6, 0.5], [0.2, 0.6], [0, 0.61]], gold(0.18), 80); nabe.rotation.x = Math.PI / 2; nabe.position.z = 0.2; const e = SYMBOL.zero(); e.scale.setScalar(0.32); e.position.z = 0.9; scheibe.add(nabe, e);
+  const licht = Array.from({ length: 40 }, (_, i) => { const a = (i / 40) * TAU, l = mesh(new T.SphereGeometry(0.1, 16, 12), new T.MeshStandardMaterial({ color: '#fff', emissive: i % 2 ? '#ff5ad2' : '#ffcf5a', emissiveIntensity: 2 }), Math.sin(a) * 5.32, Math.cos(a) * 5.32, 0.2); l.castShadow = false; return l; });
+  const rahmen = gruppe(mesh(new T.TorusGeometry(5.32, 0.3, 24, 200), lack('#1a0630', 0.2), 0, 0, -0.08), ...licht);
+  const zunge = gruppe(platte([[-0.24, 0.3], [0.24, 0.3], [0.28, -0.1], [0.03, -1.15], [-0.03, -1.15], [-0.28, -0.1]], 0.12, gold(0.2), { fase: 0.04 })); zunge.position.set(0, 5.42, 0.62);
+  return Object.assign(gruppe(rahmen, scheibe, zunge), { scheibe, zunge, licht });
+}
+export function flasche(farbe = '#1d6b2c') {
+  const t = leinwand(1024, 512, (c) => { c.fillStyle = '#f4efe0'; c.fillRect(0, 0, 1024, 512); c.fillStyle = '#c8202f'; c.fillRect(0, 60, 1024, 90); c.fillRect(0, 380, 1024, 50); for (const x of [256, 768]) { c.fillStyle = '#16181c'; c.font = `900 190px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.letterSpacing = '-8px'; c.fillText('0,0', x, 270); } });
+  const g = lathe([[0, -2], [0.62, -2], [0.72, -1.9], [0.74, 0.3], [0.68, 0.7], [0.36, 1.25], [0.28, 1.6], [0.28, 2.1], [0.32, 2.14], [0.32, 2.26], [0.27, 2.3]], glas(farbe, { emissive: farbe, emissiveIntensity: 0.25 })), e = mesh(new T.CylinderGeometry(0.75, 0.75, 1.3, 64, 1, true), lack('#fff', 0.45, { map: t }), 0, -0.75), k = mesh(new T.CylinderGeometry(0.36, 0.38, 0.24, 28), gold(0.25), 0, 2.34); e.rotation.y = -Math.PI / 2; return gruppe(g, e, k);
+}
