@@ -2,7 +2,7 @@
 const S = {
   verlust: [
     'Das ging schneller als dein letztes Date.', 'Du spielst, als wäre es fremdes Geld. Ist es jetzt auch.', 'Ich würde ja sagen, übe weiter. Aber wozu?', 'Stark angefangen, schwach geendet. Und der Anfang war auch nicht stark.', 'Selbst der Zufall schüttelt den Kopf.', 'Das war so schlecht, das war fast Kunst.', 'Ein Euro weniger, eine Lektion mehr. Gelernt hast du trotzdem nichts.', 'Du hast einen Lauf. Nur in die falsche Richtung.', 'Ich hab weggeschaut. Aus Respekt.', 'Und weg. Wie dein Selbstvertrauen.', 'Drück ruhig noch mal. Diesmal klappt es bestimmt. Hihi.', 'Deine Strategie ist sehr mutig. Welche war das noch mal?', 'Taschentücher liegen links neben dem Eingang.', 'Wenn Verlieren weh täte, müsste ich jetzt einen Arzt rufen.', 'Der Tisch bedankt sich. Er hatte Hunger.', 'Fast! Also, nicht wirklich. Aber ich wollte nett sein.',
-    'Danke für die Spende.', 'Die Bank kennt deinen Namen jetzt auswendig.', 'Das war kein Pech. Das warst du.',
+    'Weg damit. Belastet dich nur.', 'Dein Geld wollte schon immer mal raus.', 'Das Haus nimmt nichts, sagst du? Stimmt. Das schaffst du allein.', 'Ich habe Leute verlieren sehen. Du machst es mit Hingabe.', 'Kein Mitleid. Das war angekündigt.', 'Noch so eine Runde und ich fühle mich schuldig. Kurz.', 'Zeig das bitte niemandem, der dich mal respektiert hat.', 'Danke für die Spende.', 'Die Bank kennt deinen Namen jetzt auswendig.', 'Das war kein Pech. Das warst du.',
     'Ich hätte anders gesetzt. Aber mich fragt ja keiner.', 'Schön, dass du da bist. Also dein Geld.',
     'Mutig. Falsch, aber mutig.', 'Erwartungswert null, und du schaffst es trotzdem.', 'Mathe war auch nicht dein Fach, oder?',
     'Kurz geblinzelt, schon weg.', 'Das Geld ist nicht weg. Es hat nur jemand anderes.',
@@ -28,17 +28,23 @@ const S = {
   ],
   gewinn: [
     'Gewonnen. Reiner Zufall, aber schön für dich.', 'Na also. Und jetzt schön übermütig werden.', 'Ich hab mich verguckt, oder? Nein? Na dann.', 'Freu dich leise, die anderen verlieren gerade.', 'Das war Können. Haha, nein.', 'Steck es ein und geh. Machst du nicht, ich weiß.', 'Sogar du. Unglaublich.', 'Der Tisch will das bald zurück.',
-    'Na gut. Der ging an dich.', 'Auch ein blindes Huhn trinkt mal einen Korn.', 'Genieß es, solange es da ist.',
+    'Plus. Merk dir das Gefühl, das wird selten.', 'Du hast gewonnen und der Mond ist aus Käse. Beides heute passiert.', 'Schau an, der Zufall kann dich doch leiden.', 'Bild dir nichts ein. Das hätte auch eine Zimmerpflanze geschafft.', 'Na gut. Der ging an dich.', 'Auch ein blindes Huhn trinkt mal einen Korn.', 'Genieß es, solange es da ist.',
     'Das behältst du sowieso nicht lange.', 'Glück gehabt. Können war das nicht.', 'Ich notiere: einmal richtig gelegen.',
     'Leg es wieder hin, dann sind wir quitt.',
   ],
   jackpot: [
     '{g}. Wer hat dir das erlaubt?', 'Moment. {g}? Ich zähle noch mal nach.', '{g}! Ich hasse es, wenn das passiert.', 'Herzlichen Glückwunsch. Sagt man das so? Ich übe noch.', '{g}. Kauf dir was Schönes. Zum Beispiel Zurückhaltung.',
-    '{g}?! Ich muss kurz telefonieren.', 'Security, bitte unauffällig zu diesem Tisch.',
+    '{g}. Der Croupier braucht jetzt einen Schnaps. Der Croupier bin ich.', 'Du hast gerade {g} gewonnen und guckst trotzdem so.', '{g}?! Ich muss kurz telefonieren.', 'Security, bitte unauffällig zu diesem Tisch.',
     '{g}. Ich sage nichts mehr. Heute nicht.', 'Jetzt wäre ein guter Moment, um aufzuhören. Machst du eh nicht.',
   ],
   patt: [
     'Nichts gewonnen, nichts verloren, nichts erlebt.', 'Eine Runde Leben verschwendet, dafür kostenlos.','Unentschieden. Wie aufregend.', 'Einsatz zurück. Wir tun so, als wäre nichts gewesen.', 'Viel Lärm um null.'],
+  // Sprüche für besondere Lagen, siehe lage()
+  nacht: ['Andere schlafen jetzt. Und haben morgen noch Geld.', 'Um die Uhrzeit trifft man nur noch schlechte Entscheidungen. Hallo.', 'Dein Wecker klingelt bald. Deine Kasse nicht.', 'Nachts verliert es sich doch am schönsten.', 'Die Putzkolonne fragt, ob du auch mit wegsoll.', 'Draußen wird es hell. Hier drin eher nicht.'],
+  geizig: ['{e} Einsatz. Soll ich Applaus einspielen?', 'Für {e} habe ich nicht mal hingeschaut.', '{e} verloren. Schaffst du das finanziell?', 'Bei dem Einsatz verdient sogar der Tisch lieber Pfand.', 'Vorsichtig, vorsichtig. Nachher passiert noch etwas.'],
+  jagd: ['Verloren, erhöht, verloren. Du bist berechenbarer als der Zufall.', 'Hinterherlaufen macht das Geld nur schneller.', 'Verdoppeln, bis es klappt. Hat noch nie jemand vor dir probiert.', 'Mehr Einsatz, gleiches Talent.', 'Dein Geld rennt weg und du wirfst ihm noch was nach.'],
+  endlich: ['Na endlich. Ich wollte schon den Pfarrer rufen.', 'Nach der Serie zählt das als Wunder.', 'Ein Gewinn! Rahm ihn ein, bevor der nächste Verlust kommt.', 'Ich hatte dich schon abgeschrieben. Mache ich gleich wieder.', 'Der Zufall hatte Mitleid. Einmal im Jahr hat er das.'],
+  allin: ['Alles gesetzt und gewonnen. Das bestärkt dich jetzt in den falschen Dingen.', 'All-in und durch. Nicht nachmachen, auch du nicht.', 'Du hättest jetzt pleite sein können. Bist du halt nächstes Mal.', 'Kein Plan, kein Netz, kein Verlust. Unfassbar.'],
   niete: ['Niete. Das Rad hat dich angeschaut und nein gesagt.', 'Null Euro. Immerhin ehrlich.'],
   radklein: ['Reicht für einen Kaffee und eine schlechte Entscheidung.', 'Nicht viel. Du machst eh kurzen Prozess damit.', 'Taschengeld ist da.'],
   radgross: ['Das Rad mag dich. Einer muss ja.', 'Frisches Geld. Wie lange hält das diesmal?'],
@@ -104,6 +110,14 @@ export function spielspruch(spiel, art, w) {
   const m = l.filter((x) => x !== letzter);
   return (letzter = m[Math.floor(Math.random() * m.length)] || l[0]);
 }
+/** Erkennt besondere Lagen: vor = letzte Runde { netto, gesetzt, serie }, hab = Guthaben vor der Runde. */
+export function lage({ netto, gesetzt }, vor, hab, stunde) {
+  if (netto > 0) return gesetzt >= hab * 0.95 && gesetzt >= 100_00 ? 'allin' : vor?.serie >= 5 ? 'endlich' : null;
+  if (netto === 0) return null;
+  if (vor?.netto < 0 && gesetzt >= vor.gesetzt * 2 && gesetzt >= 100_00) return 'jagd';
+  if (gesetzt <= 500 && hab >= 5_000_00) return 'geizig';
+  return stunde < 5 && Math.random() < 0.3 ? 'nacht' : null;
+}
 export function wahl(art, w = {}) {
   let s;
   do s = S[art][Math.floor(Math.random() * S[art].length)]; while (s === letzter && S[art].length > 1);
@@ -118,6 +132,7 @@ export const STICHEL = [
   'Spielst du noch oder spendest du schon?', 'Ich hab dich beim Verlieren beobachtet. Schön war das.', 'Trau dich mal ins Duell. Oder frag erst deine Mama.', 'Selbst das Huhn auf der Straße hat mehr Überblick als du.',
   'Dein Pech ist mein Lieblingsprogramm.', 'Komm, eine Runde noch. Du bist gleich ganz unten.', 'Ich hätte dich ja überholt, aber du fährst rückwärts.', 'Gute Besserung. Also deinem Konto.',
   'Respekt. Das meine ich ausnahmsweise ernst.', 'Revanche. Jetzt. Sofort.',
+  'Ich hab deine Vitrine gesehen. Mein Beileid.', 'Deine Skins sehen aus wie vom Flohmarkt. Nach Ladenschluss.', 'Wirf ruhig was in den Topf. Ich hol es dann ab.', 'Du bist der Grund, warum es Spielgeld gibt.',
 ];
 const F = {
   topf: ['{n} räumt den Topf mit {g} ab. Der Rest guckt in die Röhre.', '{g} im Topf, und {n} nimmt alles mit.', '{n} gewinnt {g}. Die anderen sagen, das sei nie passiert.'],

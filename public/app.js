@@ -5,7 +5,7 @@ import { DINGE, KISTENFARBE, STUFENFARBE, STUFEN, zustand } from './dinge.js';
 import { ERFOLGE } from './erfolge.js';
 import { FREI } from './profilbild.js';
 import { FISCHE, FISCHFARBE, FISCHSTUFE, gewicht } from './fische.js';
-import { STICHEL, wahl, flurfunk, spielspruch } from './sprueche.js';
+import { STICHEL, lage, wahl, flurfunk, spielspruch } from './sprueche.js';
 import { ab, punkte, stufe, titel } from './level.js';
 import { MUETZE, schnee } from './winter.js';
 import { aufgaben } from './aufgaben.js';
@@ -165,7 +165,8 @@ const ctx = {
       else art = -n >= Math.max(200_000, vorher * 0.25) ? 'gross' : 'verlust';
     } else if (n === 0) { art = 'patt'; ton_ = 'chip'; } else { art = n >= Math.max(200_000, vorher * 0.25) || r.zurueck >= r.gesetzt * 20 ? 'jackpot' : 'gewinn'; ton_ = art === 'jackpot' ? 'gross' : 'gewinn'; }
     ton[ton_]();
-    ctx.sage(art, html`${titel} <em>${plus(n)}</em>`, r);
+    const l = ['verlust', 'gewinn', 'jackpot'].includes(art) && Math.random() < 0.7 ? lage(r, vor, vorher, new Date().getHours()) : null; vor = { netto: n, gesetzt: r.gesetzt, serie: r.serie };
+    if (l) croupier(wahl(l, { e: geld(r.gesetzt) }), html`${titel} <em>${plus(n)}</em>`, n < 0 ? 'minus' : 'plus'); else ctx.sage(art, html`${titel} <em>${plus(n)}</em>`, r);
     ctx.blitz(n);
     if (art === 'jackpot') { regen(); auto = null; }
     ctx.ehre(); bilanz();
@@ -189,6 +190,7 @@ const neuGeschafft = [];
 function geschafft(alt, neu) { if (alt.tag !== neu.tag) return; aufgaben(neu.tag).forEach((a, i) => { if (alt.n[i] < a.ziel && neu.n[i] >= a.ziel) neuGeschafft.push(a.text); }); }
 
 /* ---------- Autospiel ---------- */
+let vor = null; // letzte Runde, damit der Croupier Muster erkennt
 const AUTO = new Set(['slot', 'slot5', 'vulkan', 'wuerfel', 'baccarat', 'kiste', 'upgrade', 'megarad', 'angeln', 'darts', 'bowling', 'greifer']);
 let auto = null, runde = 0;
 /** Drückt den großen Knopf immer wieder, bis jemand stoppt, das Geld nicht reicht oder etwas Großes fällt. */

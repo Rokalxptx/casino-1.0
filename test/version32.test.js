@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Casino } from '../src/casino.js';
+import { lage, wahl } from '../public/sprueche.js';
 import * as O from '../public/odds.js';
 
 const T = Date.parse('2026-12-23T12:00:00Z');
@@ -30,4 +31,11 @@ test('Mehrere Kisten auf einmal: Preis, Wert und Skins stimmen', () => {
   const [c, p] = neu(), { preis, wert } = O.KISTEN.hinterhof;
   for (const n of O.KISTEN_AUFEINMAL) { p.bal = 1e9; const { result: r } = c.spiele(p, 'kiste', { kiste: 'hinterhof', n }, T); assert.equal(r.gesetzt, preis * n); assert.equal(r.funde.length, n); assert.equal(r.zurueck, r.funde.reduce((a, [i]) => a + (preis / 100) * wert[i], 0)); assert.equal(p.bal, 1e9 - r.gesetzt + r.zurueck); assert.equal(r.ding, Math.max(...r.funde.map(([i]) => i))); }
   for (const n of [0, 4, 6, -1, 1.5, '2', null]) if (n !== null) assert.throws(() => c.spiele(p, 'kiste', { kiste: 'hinterhof', n }, T));
+});
+test('Croupier erkennt besondere Lagen', () => {
+  const r = (netto, gesetzt) => ({ netto, gesetzt });
+  assert.equal(lage(r(1000_00, 1000_00), null, 1000_00, 12), 'allin'); assert.equal(lage(r(10_00, 10_00), { netto: -1, gesetzt: 1, serie: 6 }, 5000_00, 12), 'endlich');
+  assert.equal(lage(r(-400_00, 400_00), { netto: -200_00, gesetzt: 200_00, serie: 1 }, 9000_00, 12), 'jagd'); assert.equal(lage(r(-1_00, 1_00), null, 9000_00, 12), 'geizig');
+  assert.equal(lage(r(-100_00, 100_00), null, 9000_00, 12), null); assert.equal(lage(r(0, 100_00), null, 9000_00, 2), null);
+  for (const l of ['nacht', 'geizig', 'jagd', 'endlich', 'allin']) assert.ok(wahl(l, { e: '1 €' }) && !/\{/.test(wahl(l, { e: '1 €' })));
 });
