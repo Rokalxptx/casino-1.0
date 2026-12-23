@@ -16,8 +16,8 @@ Casino mit Spielgeld für mehrere Spieler: echte Wahrscheinlichkeiten, Hausvorte
 
 1. Konto anlegen: https://dash.cloudflare.com/sign-up
 2. [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) öffnen, **Create application**, **GitHub** wählen und verbinden.
-3. Das Repository auswählen, als Projektname **casino-zero** eintragen (muss zu `name` in `wrangler.jsonc` passen), **Save and Deploy**.
-4. Die Adresse `casino-zero.….workers.dev` öffnen und **sofort das erste Konto anlegen**. Das erste Konto ist der Chef und kann Passwörter zurücksetzen und Spieler löschen.
+3. Das Repository auswählen, den vorgeschlagenen Projektnamen **casino-1-0** lassen (steht so auch als `name` in `wrangler.jsonc`), **Save and Deploy**.
+4. Die Adresse `casino-1-0.….workers.dev` öffnen und **sofort das erste Konto anlegen**. Das erste Konto ist der Chef und kann Passwörter zurücksetzen und Spieler löschen.
 
 Jeder Push auf `main` geht danach automatisch live. Konten und Geld bleiben dabei erhalten.
 
