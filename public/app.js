@@ -53,7 +53,7 @@ function zeigeGeld() {
   const el = $('#geld'), c = sichtbar();
   if (!el) return;
   const von = gezeigt; gezeigt = c;
-  el.classList.toggle('leer', c < 100);
+  el.classList.toggle('blank', c < 100);
   if (von === c) { el.textContent = geld(c); return; }
   el.classList.remove('hoch', 'runter'); void el.offsetWidth; el.classList.add(c > von ? 'hoch' : 'runter');
   if (ruhig()) { el.textContent = geld(c); return; }
@@ -194,7 +194,7 @@ function kopfzeile() {
     <nav>${NAV.map(([k, t]) => html`<a href="#${k}" data-nav="${k}">${svg(ICON[k])}<span>${t}</span></a>`)}</nav>
     <div class="konto"><a href="#design" class="malen" data-nav="design" aria-label="Design">${svg('<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.6 0 2-1 1.6-2.1-.5-1.4.3-2.6 1.900-2.600h2a3 3 0 0 0 3-3c0-5.200-3.800-9.300-8.500-9.300z"/><circle cx="8" cy="11" r=".9"/><circle cx="11" cy="7.500" r=".9"/><circle cx="15.500" cy="8.500" r=".9"/>')}</a><output id="geld" aria-label="Kontostand">${geld(ich.bal)}</output><button id="ton" aria-pressed="${ton.an}" aria-label="Ton">${svg('<path d="M4 9.500v5h3.500l4.5 4v-13l-4.5 4z"/><path class="welle" d="M15.5 9.500c1.5 1.5 1.5 3.5 0 5M18 7c3 3 3 7 0 10"/>')}</button></div>`;
   gezeigt = ich.bal;
-  $('#geld').classList.toggle('leer', ich.bal < 100);
+  $('#geld').classList.toggle('blank', ich.bal < 100);
   $('#ton').onclick = (e) => { ton.schalte(); e.currentTarget.setAttribute('aria-pressed', ton.an); ton.chip(); };
 }
 async function zeigeSeite() {
@@ -213,7 +213,7 @@ async function zeigeSeite() {
   if (!s) return ({ rangliste, quoten, profil, lexikon, design: designSeite }[seite] || saal)();
   const mod = await import(`./spiele/${{ kiste: 'kisten' }[seite] || seite}.js`).catch(() => null);
   if (nr !== aufbau) return;
-  if (!mod) { haupt.append(bau(html`<div class="leer"><h1>Das Spiel lädt nicht</h1><p>Prüf dein Internet und lade die Seite neu.</p><a class="knopf haupt" href="#">Zu den Spielen</a></div>`)); return; }
+  if (!mod) { haupt.append(bau(html`<div class="leerseite"><h1>Das Spiel lädt nicht</h1><p>Prüf dein Internet und lade die Seite neu.</p><a class="knopf haupt" href="#">Zu den Spielen</a></div>`)); return; }
   const el = bau(html`<div class="spielseite s-${seite}" style="--a:${s.a}"><header class="spielkopf"><a href="#" class="zurueck" aria-label="Zurück zu den Spielen">${svg('<path d="M14.5 5l-7 7 7 7"/>')}</a><h1>${s.t}</h1></header><div class="tischplatz"></div>
     <div class="unterm"><section class="regeln"><h2>So geht’s</h2><ul>${s.r.map((x) => html`<li>${x}</li>`)}</ul><p class="vorteil"><span>Hausvorteil</span><b>${s.h}</b></p></section>
     <section class="meine"><h2>Deine Bilanz</h2><div></div></section></div>
@@ -387,7 +387,7 @@ function profil() {
   const ges = s.reduce((a, [, x]) => ({ n: a.n + x.n, d: a.d + x.aus - x.ein }), { n: 0, d: 0 });
   const wert = (t, v, art = '') => html`<div><dt>${t}</dt><dd class="${art}">${v}</dd></div>`;
   haupt.append(bau(html`<div class="profil"><header><span class="avatar" aria-hidden="true">${ich.name[0].toUpperCase()}</span><div><h1>${ich.name}</h1><p>Dabei seit ${datum(ich.seit, { day: 'numeric', month: 'long', year: 'numeric' })}${ich.chef && !api.probe ? ', Chef des Hauses' : ''}</p></div></header>
-    <dl class="werte">${wert('Runden', zahl(ges.n))}${wert('An den Tischen', plus(ges.d), ges.d < 0 ? 'minus' : 'plus')}${wert('Vom Glücksrad', plus(ich.rad.summe), 'plus')}${wert('Bester Gewinn', geld(ich.best))}</dl>
+    <dl class="werte">${wert('Runden', zahl(ges.n))}${wert('An den Tischen', plus(ges.d), ges.d < 0 ? 'minus' : ges.d ? 'plus' : '')}${wert('Vom Glücksrad', plus(ich.rad.summe), ich.rad.summe ? 'plus' : '')}${wert('Bester Gewinn', geld(ich.best))}</dl>
     ${kurve(ich.kurve)}
     ${s.length ? html`<div class="tabelle"><table><thead><tr><th>Spiel</th><th>Runden</th><th>Gesetzt</th><th>Ergebnis</th></tr></thead><tbody>${s.map(([k, x]) => html`<tr><td>${SPIELE[k] ? bild('spiel/' + k) : ''}${SPIELE[k]?.t || k}</td><td>${zahl(x.n)}</td><td>${zahl(x.ein / 100)} €</td><td class="${x.aus < x.ein ? 'minus' : 'plus'}">${plus(x.aus - x.ein)}</td></tr>`)}</tbody></table></div>` : html`<p>Noch keine Runde gespielt.</p>`}
     ${ich.chef && !api.probe ? html`<section class="chef"><h2>Spieler verwalten</h2><p>Du bist der Chef, deshalb siehst nur du das hier.</p><ol class="liste"></ol></section>` : ''}
