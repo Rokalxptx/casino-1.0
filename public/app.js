@@ -372,6 +372,24 @@ function malLeiste() {
   if (el && !ich.admin) { const l = String(spielleiste(ich, seite).join('')); if (el.dataset.war !== l) { el.dataset.war = l; el.innerHTML = l; } }
   malArenaKarte();
 }
+/** Welche Einstellung einen direkt an den gemeinsamen Tisch setzt. */
+const MITALLEN = { crash: ['flugtisch', 'alle'], roulette: ['tisch', 'alle'], battle: ['battleart', 'echt'] };
+/** Startseite: Was läuft gerade mit anderen, und wo ist noch Platz? */
+function malGemeinsam() {
+  const el = $('.tischreihe'); if (!el) return;
+  const wir = (l) => l.some((p) => p.id === ich.id), viele = (n) => (n === 1 ? 'Einer wartet' : `${n} warten`), raeume = ich.raeume, duelle = ich.duelle.filter((d) => d.von !== ich.id);
+  const l = [
+    ['crash', 'Rakete für alle', ich.flug.e, ich.flug.seit != null ? 'Fliegt gerade' : ich.flug.e.length ? 'Luke ist offen' : 'Startplatz frei', ich.flug.e.length > 0 && ich.flug.seit == null],
+    ['roulette', 'Roulettetisch', ich.tisch.e, ich.tisch.e.length ? 'Einsätze laufen' : 'Tisch ist leer', ich.tisch.e.length > 0],
+    ['battle', 'Kisten-Battle', raeume.flatMap((r) => r.e), raeume.length ? `${raeume.length === 1 ? 'Ein Battle' : `${raeume.length} Battles`} offen` : 'Mach eins auf', raeume.length > 0],
+    ['jackpot', 'Gemeinsamer Topf', ich.topf.e, ich.topf.e.length ? `${geld(ich.topf.e.reduce((a, x) => a + x.cent, 0))} im Topf` : 'Topf ist leer', ich.topf.e.length > 0],
+    ['duell', 'Münzduell', duelle.map((d) => ({ id: d.von, name: d.name })), duelle.length ? viele(duelle.length) : 'Keiner traut sich', duelle.length > 0],
+  ];
+  const neu = String(l.map(([k, t, e, text, an]) => html`<a href="#${k}" data-t="${k}" class="${an ? 'offen_' : ''}" style="--a:${SPIELE[k].a}">${bild('spiel/' + k)}<span><b>${t}</b><small>${text}${wir(e) ? ', du bist dabei' : ''}</small></span><i class="koepfe">${e.slice(0, 4).map((p) => avatar(voll(p)))}${e.length > 4 ? html`<em>+${e.length - 4}</em>` : ''}</i></a>`).join(''));
+  if (el.dataset.war !== neu) { el.dataset.war = neu; el.innerHTML = neu; }
+  const da = (tafelDaten?.da || []).filter((id) => id !== ich.id).map((id) => tafelDaten.jetzt.find((p) => p.id === id)).filter(Boolean);
+  $('.anwesende').innerHTML = da.length ? html`<i class="koepfe">${da.slice(0, 5).map((p) => avatar(voll(p)))}</i>${da.length === 1 ? `${da[0].name} ist gerade online` : `${da.length} andere sind gerade online`}` : 'Gerade ist sonst keiner da. Schick den Link rum.';
+}
 function malArenaKarte() {
   const el = $('.arenakarte'); if (!el || ich.admin) return;
   const a = ich.arena, t = a.turnier, m = t.meine, s = rangStand(a.w), p = t.liste.findIndex((x) => x.id === ich.id) + 1, f = a.kaempfe.filter((k) => k.fuerMich), l = a.kaempfe.filter((k) => k.laeuft && k.ich.length < k.runden);
@@ -414,6 +432,7 @@ function saal() {
     <section class="held"><div class="heldtext"><h1>${pleite ? 'Pleite? Mitkommen.' : 'Dreh dir dein Tagesgeld'}</h1><p class="radinfo"></p><div class="drehs" aria-hidden="true">${Array.from({ length: SPINS_PER_DAY }, () => html`<i></i>`)}</div><div class="heldknoepfe"><button class="haupt gross" id="drehen">Rad drehen</button>${pleite ? html`<a class="knopf leise gross" href="#pfand">Pfand sammeln</a>` : ''}</div></div><div class="radplatz">${bild('spiel/rad', 'Glücksrad mit 16 gleich großen Feldern')}</div></section>
     <div class="laufband" hidden><ul></ul></div>
     ${ich.admin ? '' : html`<section class="arenakarte" aria-label="Wettkampf"></section>`}
+    <section class="gemeinsam" aria-label="Zusammen spielen"><header><h2>Zusammen spielen</h2><p class="anwesende"></p></header><div class="tischreihe"></div></section>
     <section class="heute"><h2>Heute zu tun</h2><ul class="tag"></ul></section>
     ${zuletzt.length > 1 ? html`<section class="zuletzt"><h2>Zuletzt gespielt</h2><div>${zuletzt.map((k) => html`<a href="#${k}" style="--a:${SPIELE[k].a}">${bild('spiel/' + k)}<b>${SPIELE[k].t}</b></a>`)}</div></section>` : ''}
     <div class="auswahl"><div class="filter" role="radiogroup" aria-label="Spiele filtern">${GRUPPEN.map(([k, t]) => html`<button role="radio" data-g="${k}">${t}</button>`)}</div><input type="search" class="suche" placeholder="Spiel suchen" aria-label="Spiel suchen" autocomplete="off"></div>
@@ -437,7 +456,7 @@ function saal() {
     try { await api.ruf('spiel', { aktion: 'lieb', daten: { l: ich.lieb } }); } catch (x) { ich.lieb = alt; filtere(); ctx.meldung(x.message); }
   };
   $('.filter').onclick = (e) => { const b = e.target.closest('button'); if (b) { gruppe = b.dataset.g; $('.suche').value = ''; filtere(); } };
-  filtere(); malTag(); malArenaKarte(); $('.tag').onclick = tagKlick; tauen = schnee($('.saal'));
+  filtere(); malTag(); malArenaKarte(); malGemeinsam(); $('.tischreihe').onclick = (e) => { const [k, w] = MITALLEN[e.target.closest('a')?.dataset.t] || []; if (k) merke(k, w); }; $('.tag').onclick = tagKlick; tauen = schnee($('.saal'));
   rad = gluecksrad($('.radplatz'));
   $('#drehen').onclick = radDrehen;
   radInfo(); uhr = setInterval(radInfo, 1000);
@@ -487,7 +506,7 @@ async function holeTafel() {
   feed = tafelDaten.feed; zeigeFunk();
   const ol = $('.kurzliste ol');
   if (ol) ol.innerHTML = zeilen(tafelDaten.jetzt.slice(0, 6));
-  if (seite === 'rangliste' && $('.rangliste')) malTafel(); if (seite === 'arena') spiel?.liga?.();
+  malGemeinsam(); if (seite === 'rangliste' && $('.rangliste')) malTafel(); if (seite === 'arena') spiel?.liga?.();
 }
 /** Ergänzt Bild und Krone, die in alten Ranglisten nicht mitgespeichert sind. */
 const voll = (p) => ({ ...p, bild: tafelDaten?.jetzt.find((x) => x.id === p.id)?.bild, krone: tafelDaten?.koenig === p.id });
@@ -768,6 +787,7 @@ function live() {
       const war = ich.flug.e.length; ich.flug = m.flug;
       if (seite === 'crash') { if (spiel?.alle || !halt) spiel?.neu?.(); } else if (!war && m.flug.seit == null && m.flug.e.length === 1 && m.flug.e[0].id !== ich.id) zettel('Rakete für alle', html`<b>${m.flug.e[0].name} steigt mit ${geld(m.flug.e[0].cent)} ein</b>Noch ist die Luke offen.`, '#crash', 'spiel/crash');
     }
+    if (seite === '' && ich && (m.flug || m.tisch || m.raeume || m.duelle || m.topf)) queueMicrotask(malGemeinsam);
     if (m.tisch && ich) {
       const war = ich.tisch.e.length; ich.tisch = m.tisch;
       if (seite === 'roulette') spiel?.neu?.(); else if (!war && m.tisch.e.length === 1 && m.tisch.e[0].id !== ich.id) zettel('Roulette für alle', html`<b>${m.tisch.e[0].name} setzt ${geld(m.tisch.e[0].cent)}</b>Noch ist Zeit zum Mitsetzen.`, '#roulette', 'spiel/roulette');
