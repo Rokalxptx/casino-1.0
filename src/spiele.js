@@ -629,17 +629,19 @@ function megarad(p, d) {
 }
 
 /* ---------- Kisten-Battle ---------- */
+/** Alle öffnen dieselben Kisten. Alle haben dieselbe Chance: Bei Gleichstand entscheidet das Los, damit das so bleibt. */
+export function kaempfe(k, n, verrueckt) {
+  const zuege = Array.from({ length: n }, () => k.map(() => [ziehKiste(), randInt(10_000) / 10_000]));
+  const summen = zuege.map((z) => z.reduce((a, [i], j) => a + O.kistenWert(k[j], i), 0)), ziel = verrueckt ? Math.min(...summen) : Math.max(...summen), vorn = summen.flatMap((s, i) => (s === ziel ? [i] : []));
+  return { zuege, summen, sieger: vorn[randInt(vorn.length)], topf: summen.reduce((a, b) => a + b, 0) };
+}
 function battle(p, d) {
   const k = d.kisten;
   muss(Array.isArray(k) && k.length >= 1 && k.length <= O.BATTLE_MAX && k.every((x) => typeof x === 'string' && Object.hasOwn(O.KISTEN, x)), 'Wähle 1 bis 6 Kisten.');
   muss(Number.isInteger(d.gegner) && d.gegner >= 1 && d.gegner <= O.BATTLE_GEGNER, 'Wähle 1 bis 3 Gegner.');
   const kosten = k.reduce((a, x) => a + O.KISTEN[x].preis, 0);
   einsatz(p, kosten);
-  const zuege = Array.from({ length: d.gegner + 1 }, () => k.map((x) => [ziehKiste(), randInt(10_000) / 10_000]));
-  const summen = zuege.map((z) => z.reduce((a, [i], j) => a + O.kistenWert(k[j], i), 0));
-  // Alle haben dieselbe Chance. Bei Gleichstand entscheidet das Los, damit das so bleibt.
-  const ziel = d.verrueckt ? Math.min(...summen) : Math.max(...summen), vorn = summen.flatMap((s, i) => (s === ziel ? [i] : []));
-  const sieger = vorn[randInt(vorn.length)], topf = summen.reduce((a, b) => a + b, 0), ich = sieger === 0;
+  const { zuege, summen, sieger, topf } = kaempfe(k, d.gegner + 1, d.verrueckt), ich = sieger === 0;
   return { kisten: k, zuege, summen, sieger, topf, verrueckt: !!d.verrueckt, skins: ich ? zuege.flatMap((z) => z.map(([i, z_], j) => [k[j], i, z_])) : [], ...ende(p, 'battle', kosten, ich ? topf : 0) };
 }
 
@@ -824,4 +826,4 @@ export const AKTIONEN = {
 };
 /** Geld, das gerade auf einem Tisch liegt. */
 export const imSpiel = (p) =>
-  (p.einlage || 0) + (p.mines?.bet || 0) + (p.crash?.bet || 0) + (p.poker?.bet || 0) + (p.bus?.bet || 0) + (p.muenze?.bet || 0) + (p.holdem?.bet || 0) + (p.turm?.bet || 0) + (p.huhn?.bet || 0) + (p.elfer?.bet || 0) + (p.ballon?.bet || 0) + (p.duell?.bet || 0) + (p.topf?.bet || 0) + (p.tisch?.bet || 0) + (p.hilo?.bet || 0) + Object.values(p.craps?.w || {}).reduce((a, x) => a + x, 0) + (p.bj ? bjGesetzt(p.bj) : 0);
+  (p.einlage || 0) + (p.mines?.bet || 0) + (p.crash?.bet || 0) + (p.poker?.bet || 0) + (p.bus?.bet || 0) + (p.muenze?.bet || 0) + (p.holdem?.bet || 0) + (p.turm?.bet || 0) + (p.huhn?.bet || 0) + (p.elfer?.bet || 0) + (p.ballon?.bet || 0) + (p.duell?.bet || 0) + (p.topf?.bet || 0) + (p.tisch?.bet || 0) + (p.flug?.bet || 0) + (p.raum?.bet || 0) + (p.hilo?.bet || 0) + Object.values(p.craps?.w || {}).reduce((a, x) => a + x, 0) + (p.bj ? bjGesetzt(p.bj) : 0);

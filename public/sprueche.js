@@ -88,6 +88,7 @@ const EIGEN = {
   elfer: { v: ['Ecke angeschaut, Ecke angesagt, Ecke gehalten.', 'Der Ball war gut. Der Schütze war das Problem.', 'Den hätte meine Oma gehalten. Mit dem Rollator.', 'Elfmeter verschießen ist auch eine Tradition.', 'Im Fernsehen würden sie jetzt in Zeitlupe lachen.'], g: ['Der Torwart fragt nach deiner Nummer.', 'Eiskalt verwandelt. Wie ein Tiefkühlhuhn.', 'Drin ist drin. Sagt sogar der Videobeweis.'] },
   megarad: { v: ['48 Mal am Feld vorbei. Und an der Vernunft.', 'Das Rad dreht sich weiter. Im Gegensatz zu deinem Glück.', 'Du hast auf alles gesetzt außer auf das Richtige.'], g: ['Der Zeiger war müde und ist bei dir liegen geblieben.', 'Rund läuft es ja selten bei dir. Heute schon.'] },
   battle: { v: ['Verloren gegen jemanden, den es gar nicht gibt.', 'Dein Gegner war ein Computer. Er hat trotzdem gegrinst.', 'Alles weg, und zugeschaut haben sie auch noch.'], g: ['Alles eingesackt. Die anderen weinen jetzt in ihre Tastaturen.', 'Kistenweise Beute. Räuber und Gendarm war gestern.'] },
+  raum: { v: ['Der sitzt jetzt zu Hause und streichelt deine Skins.', 'Verloren gegen einen echten Menschen. Der erzählt das morgen allen.', 'Du hast ihm gerade sein Inventar bezahlt.', 'Revanche? Oder reicht dir einmal Blamage am Tag?'], g: ['Alles deins. Schick ihm wenigstens ein Taschentuch.', 'Deren Skins, dein Inventar. So geht Freundschaft.', 'Der andere behauptet gerade, das Internet hätte geruckelt.'] },
   upgrade: { v: ['Aus wenig mach viel. Aus viel mach nichts.', 'Verpufft. Man riecht es noch.', 'Die Nadel hat dich angeschaut und gelacht.', 'Upgrade fehlgeschlagen. Versuch es mal bei dir selbst.'], g: ['Aus Schrott wird Gold. Alchemisten hassen diesen Trick.', 'Das hätte nie klappen dürfen. Behalt es für dich.'] },
 };
 // Sprüche für zwischendurch
@@ -140,6 +141,7 @@ export const STICHEL = [
 const F = {
   topf: ['{n} räumt den Topf mit {g} ab. Der Rest guckt in die Röhre.', '{g} im Topf, und {n} nimmt alles mit.', '{n} gewinnt {g}. Die anderen sagen, das sei nie passiert.'],
   duell: ['{n} nimmt {m} im Duell {g} ab.', '{m} fordert das Schicksal, {n} kassiert {g}.', '{g} wechseln den Besitzer. {n} grinst, {m} nicht.', '{n} gewinnt {g}. {m} sagt, die Münze war krumm.'],
+  battle: ['{n} zieht {m} im Kisten-Battle ab. {g} futsch.', '{m} hatte die Kisten, {n} hat jetzt alles.', '{n} räumt gegen {m} ab. Alle Skins, alle {g}.', '{m} hat {g} in Schrott investiert. {n} sagt danke.'],
   verlust: ['{n} hat {g} {o} liegen gelassen.', '{n} verschenkt {g} {o}.', '{g} weg {o}. {n} sagt, das war Absicht.', '{n} hat {o} gelernt, wie sich {g} Verlust anfühlt.', 'Schweigeminute: {n}, {g}, {o}.', '{n} finanziert {o} die neue Kaffeemaschine. {g}.'],
   gewinn: ['{n} räumt {g} {o} ab.', '{n} holt {g} {o}. Unverschämt.', '{g} für {n} {o}. Verdächtig.', '{n} grinst {o}. {g} Gründe dafür.', 'Jemand soll {n} aufhalten. {g} {o}.'],
   pleite: ['{n} ist pleite. Bitte nicht füttern.', '{n} hat alles {o} verspielt. Schweigeminute.', '{n} steht bei null. Applaus.'],

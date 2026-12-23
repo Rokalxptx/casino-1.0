@@ -10,6 +10,8 @@ import { MAX_BAL, MAX_BET, kistenWert } from '../public/odds.js';
 import { randGross, randInt } from './rng.js';
 import { AKTIONEN, Fehler, bjDarf, crashEnde, crashPruefen, einsatz, ende, hiloSicht, imSpiel, rouletteEnde, rouletteSumme } from './spiele.js';
 import { Arena } from './arena.js';
+import { Flug } from './flug.js';
+import { Raum } from './raum.js';
 import { START_WERTUNG } from '../public/liga.js';
 import { mitternacht, montag, plusTage, tag } from './zeit.js';
 
@@ -37,6 +39,8 @@ export class Casino {
     /** Roulettetisch für alle: laufende Nummer, Annahmeschluss, Ende des letzten Laufs, letzte Zahlen. */
     this.tisch = store.get('tisch') || { nr: 1, ende: null, frei: 0, kugeln: [] };
     this.arena = new Arena(this);
+    this.flug = new Flug(this);
+    this.raum = new Raum(this);
   }
 
   /** Alle, die in Ranglisten zählen. Das Admin-Konto steht daneben. */
@@ -100,10 +104,12 @@ export class Casino {
   entferne(id) {
     const name = this.players.get(id)?.name;
     this.arena.entferne(id);
+    if (name) this.raum.raeume(this.players.get(id));
     this.players.delete(id);
     this.store.remove(id);
     if (this.topfTeile().length < 2) this.setzeTopfEnde(null);
     if (!this.tischTeile().length) this.setzeTisch({ ende: null });
+    this.flug.entferne();
     this.feed = this.feed.filter((m) => m.name !== name && m.gegen !== name && m.wen !== name);
     this.store.set('feed', this.feed);
     this.store.set('tage', (this.store.get('tage') || []).map((t) => ({ ...t, stand: t.stand.filter((p) => p.id !== id) })));
@@ -153,7 +159,7 @@ export class Casino {
 
   /** Führt eine Aktion aus und gibt { result, laut } zurück; laut = Meldung für alle. */
   spiele(p, aktion, daten, now) {
-    const zuZweit = { 'duell.an': 'duellAn', stichel: 'stichle', 'topf.rein': 'topfRein', 'topf.raus': 'topfRaus', 'topf.haus': 'topfHaus', 'tisch.setz': 'tischSetz', 'tisch.bereit': 'tischBereit', 'turnier.rein': 'arenaZug', 'kampf.neu': 'arenaZug', 'kampf.an': 'arenaZug', 'kampf.weg': 'arenaZug', 'kampf.gelesen': 'arenaZug' }[aktion];
+    const zuZweit = { 'duell.an': 'duellAn', stichel: 'stichle', 'topf.rein': 'topfRein', 'topf.raus': 'topfRaus', 'topf.haus': 'topfHaus', 'tisch.setz': 'tischSetz', 'tisch.bereit': 'tischBereit', 'turnier.rein': 'arenaZug', 'kampf.neu': 'arenaZug', 'kampf.an': 'arenaZug', 'kampf.weg': 'arenaZug', 'kampf.gelesen': 'arenaZug', 'flug.rein': 'flugZug', 'flug.weg': 'flugZug', 'flug.bereit': 'flugZug', 'flug.raus': 'flugZug', 'raum.neu': 'raumZug', 'raum.rein': 'raumZug', 'raum.weg': 'raumZug', 'raum.bots': 'raumZug' }[aktion];
     if (!zuZweit && !Object.hasOwn(AKTIONEN, aktion)) throw new Fehler('Dieses Spiel gibt es nicht.');
     this.wechsel(now);
     this.pruefe(now);
@@ -170,6 +176,8 @@ export class Casino {
     return { result, laut: this.melden(p, result, now) || aktion.startsWith('duell.') };
   }
 
+  raumZug(p, d, now, aktion) { return this.raum[aktion.split('.')[1]](p, d, now); }
+  flugZug(p, d, now, aktion) { return this.flug[aktion.split('.')[1]](p, d, now); }
   /** Turnier und Herausforderungen. Das Admin-Konto bleibt außen vor. */
   arenaZug(p, d, now, aktion) {
     if (aktion === 'kampf.gelesen') { p.kpost = []; this.store.save(p); return { result: {}, laut: false }; }
@@ -302,10 +310,11 @@ export class Casino {
   pruefe(now) {
     this.topfPruefen(now);
     if (this.tisch.ende && now >= this.tisch.ende) this.tischZiehen(now);
+    this.flug.pruefe(now);
     this.arena.pruefe(now);
   }
   /** Wann der Wecker das nächste Mal klingeln muss, oder null. */
-  naechste() { return Math.min(this.topfEnde || Infinity, this.tisch.ende || Infinity, this.arena.naechste()); }
+  naechste() { return Math.min(this.topfEnde || Infinity, this.tisch.ende || Infinity, this.arena.naechste(), this.flug.naechste()); }
 
   /** Zieht den Topf, sobald die Zeit um ist. */
   topfPruefen(now) {
@@ -364,7 +373,7 @@ export class Casino {
       rad: { rest: SPINS_PER_DAY - (p.radTag === this.heute ? p.radN : 0), naechste: mitternacht(plusTage(this.heute, 1)), summe: p.radSumme || 0 },
       stats: p.stats, best: p.best, kurve: p.kurve || [], letzte: p.letzte || [],
       skins: p.skins || {}, fische: p.fische || {}, erfolge: p.erfolge || {}, top: p.top || [], design: gueltig(p.design), kugel: p.kugel || [], crashs: p.crashs || [],
-      duelle: this.duelle(p.id), topf: this.topfSicht(now), tisch: this.tischSicht(now), arena: this.arena.sicht(p.id), kpost: p.kpost || [], stiche: p.stiche || [], ruhe: !!p.ruhe, lieb: p.lieb || [],
+      duelle: this.duelle(p.id), raeume: this.raum.sicht(), topf: this.topfSicht(now), tisch: this.tischSicht(now), flug: this.flug.sicht(now), arena: this.arena.sicht(p.id), kpost: p.kpost || [], stiche: p.stiche || [], ruhe: !!p.ruhe, lieb: p.lieb || [],
       mines: p.mines && { bet: p.mines.bet, minen: p.mines.lage.length, offen: p.mines.offen },
       crash: p.crash && { bet: p.crash.bet, auto: p.crash.auto, seit: now - p.crash.t0 },
       bus: p.bus && { bet: p.bus.bet, k: p.bus.k, mult: p.bus.num / p.bus.den },

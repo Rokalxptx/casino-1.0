@@ -39,13 +39,13 @@ const SPIELE = {
   vulkan: { t: 'Vulkan', k: 'Lawinen, Freispiele, bis 20×', a: '#ff6a1e', g: 'automat', h: '0 %', r: ['Neun gleiche Steine irgendwo auf dem Feld gewinnen. Sie zerplatzen, neue fallen nach, und der Multiplikator steigt.', 'Vier Vulkane bringen acht Freispiele mit doppelten Stufen, bis zu 20×.', 'Alle Lawinen und Freispiele zusammen geben im Schnitt genau einen Einsatz zurück.'] },
   elfer: { t: 'Elfmeter', k: 'Fünf Ecken, ein Torwart', a: '#a6f02a', g: 'sofort', h: '0 %', r: ['Such dir eine Ecke aus und schieß. Geht der Ball rein, steigt die Quote, und du darfst noch mal.', 'In der Kreisliga hält der Torwart eine von fünf Ecken, in der Bundesliga zwei, im WM-Finale drei. Welche, wird bei jedem Schuss neu gelost.', 'Jedes Tor zahlt genau das, was es an Risiko kostet. Nach jedem Treffer kannst du aufhören.'] },
   huhn: { t: 'Hühnerstraße', k: '16 Spuren, ein Huhn', a: '#ffd23f', g: 'sofort', h: '0 %', r: ['Bring das Huhn Spur für Spur über die Straße und steig aus, bevor es ein Laster erwischt.', 'Leicht überlebt es jede Spur zu 91,7 %, irre nur zu 60 %.', 'Jede Spur zahlt genau das, was sie an Risiko kostet.'] },
-  battle: { t: 'Kisten-Battle', k: 'Du gegen bis zu drei', a: '#ff4a5e', g: 'sofort', h: '0 %', r: ['Alle öffnen dieselben Kisten. Wer am Ende am meisten hat, bekommt alles. Die Gegner steuert das Haus.', 'Im verrückten Modus gewinnt der mieseste Fund.', 'Jeder hat dieselbe Chance, bei Gleichstand entscheidet das Los.'] },
+  battle: { t: 'Kisten-Battle', k: 'Gegen Freunde oder Bots', a: '#ff4a5e', g: 'sofort', h: '0 %', r: ['Alle öffnen dieselben Kisten. Wer am Ende am meisten hat, bekommt alles. Spiel gegen Bots, oder mach ein Battle auf und lass die anderen einsteigen.', 'Im verrückten Modus gewinnt der mieseste Fund.', 'Jeder hat dieselbe Chance, bei Gleichstand entscheidet das Los.'] },
   megarad: { t: 'Mega-Rad', k: '53 Felder, bis 48× und mehr', a: '#b04aff', g: 'tisch', h: '0 %', r: ['Setz auf 2, 4, 6, 12, 24 oder 48. Bleibt das Rad dort stehen, bekommst du so viel mal deinen Einsatz.', 'Auf ×2 und ×3 wird mit doppelter oder dreifacher Quote weitergedreht.', 'Jede Zahl kommt genau so oft vor, wie ihre Quote verlangt: die 2 auf 24 Feldern, die 48 auf einem.'] },
   upgrade: { t: 'Upgrader', k: 'Aus wenig mach Messer', a: '#2fe08a', g: 'sofort', h: '0 %', r: ['Such dir einen Skin aus und setz einen Betrag. Bleibt die Nadel im leuchtenden Bogen stehen, gehört dir sein Wert.', 'Die Chance ist genau dein Einsatz geteilt durch den Wert. 100 € auf einen Skin für 1.000 € sind 10 %.'] },
   roulette: { t: 'Roulette', k: '37 Fächer, echter Kessel', a: '#ff3b52', g: 'tisch', h: '0 %', r: ['Klick auf den Tisch, um den gewählten Chip zu setzen. Du kannst beliebig viele Felder belegen.', 'Eine Zahl zahlt das 37-Fache, Dutzend und Kolonne 3,08×, Rot oder Schwarz 2,06×.', 'Unter „Mit allen“ setzen alle Spieler am selben Tisch. Nach dem ersten Chip bleiben 20 Sekunden, dann rollt eine Kugel für alle.', 'Ein echtes Casino zahlt auf eine Zahl nur das 36-Fache. Der Unterschied ist sein Gewinn.'] },
   blackjack: { t: 'Blackjack', k: 'Der Croupier steht auf 17', a: '#3d8bff', g: 'karten', h: 'rund 0,5 % bei guter Strategie', r: ['Komm näher an 21 als der Croupier, ohne darüber zu landen.', 'Blackjack zahlt 3 zu 2. Teilen geht bis zu vier Hände, Verdoppeln mit den ersten zwei Karten.', 'Sechs Decks, jede Runde frisch gemischt. Hier zählt Können.'] },
   holdem: { t: 'Texas Hold’em', k: 'Du gegen den Croupier', a: '#22d07a', g: 'karten', h: 'rund 0,2 % vom Ante bei perfektem Spiel', r: ['Du bekommst zwei Karten und siehst drei auf dem Tisch. Dann steigst du aus oder legst den doppelten Ante nach.', 'Der Croupier braucht mindestens ein Paar Vieren. Sonst bekommst du den Ante bezahlt und den Rest zurück.', 'Richtig ist Mitgehen in etwa 82 % der Fälle. Wer nur bei starken Händen mitgeht, verliert.'] },
-  crash: { t: 'Crash', k: 'Startet bei 0,5×', a: '#ff7a1f', g: 'sofort', h: '0 % ab 1,25×', r: ['Die Rakete startet bei 0,5×. Wer unter 1× aussteigt, macht Verlust.', 'Jede fünfte Rakete stürzt ab, bevor sie 1,25× erreicht. Dein Einsatz ist dann weg.', 'Ab 1,25× ist jeder Ausstieg genau fair: Die Chance auf x ist 1/x. 2× klappt jedes zweite Mal.'] },
+  crash: { t: 'Crash', k: 'Eine Rakete für alle', a: '#ff7a1f', g: 'sofort', h: '0 % ab 1,25×', r: ['Die Rakete startet bei 0,5×. Wer unter 1× aussteigt, macht Verlust.', 'Jede fünfte Rakete stürzt ab, bevor sie 1,25× erreicht. Dein Einsatz ist dann weg.', 'Ab 1,25× ist jeder Ausstieg genau fair: Die Chance auf x ist 1/x. 2× klappt jedes zweite Mal.', 'Unter „Mit allen“ sitzen alle in derselben Rakete. Nach dem Ersten bleiben 12 Sekunden zum Einsteigen, dann springt jeder ab, wann er will.'] },
   plinko: { t: 'Plinko', k: 'Bis zu 50 Bälle pro Klick', a: '#ff3d9a', g: 'sofort', h: '0 %', r: ['Halte den Knopf gedrückt, dann regnet es Bälle. Der Einsatz gilt pro Ball.', 'An jedem Stift geht es 50 zu 50 nach links oder rechts. Die Mitte trifft der Ball in 22,6 % der Fälle.', 'Einen der beiden Ränder trifft er in einem von 2.048 Fällen.'] },
   kiste: { t: 'Kisten öffnen', k: '132 Skins in 12 Kisten', a: '#ffb52e', g: 'sofort', h: '0 %', r: ['Fundraten wie bei CS:GO: 79,92 % blau, 15,98 % lila, 3,2 % pink, 0,64 % rot, 0,26 % gold.', 'Der Inhalt ist im Schnitt genau so viel wert, wie die Kiste kostet, und wird sofort ausgezahlt.', 'Jeder Skin landet in deinem Lexikon. Der Zustand ist nur Optik.'] },
   mines: { t: 'Mines', k: '25 Felder, du wählst die Minen', a: '#1fd99a', g: 'sofort', h: '0 %', r: ['Decke Edelsteine auf und steig aus, bevor du eine Mine triffst.', 'Jedes Feld zahlt genau das, was es an Risiko kostet, egal wie viele Minen du wählst.'] },
@@ -133,7 +133,7 @@ function naechsteEhre() {
 const ctx = {
   ich: null,
   meldung: (t) => croupier(t, '', 'hinweis'),
-  sage: (art, titel, r) => croupier(spielspruch(seite, art, { g: geld(Math.abs(r?.netto || 0)), s: r?.serie }), titel, r ? (r.netto < 0 ? 'minus' : r.netto > 0 ? 'plus' : '') : ''),
+  sage: (art, titel, r) => croupier(spielspruch(r?.unter || seite, art, { g: geld(Math.abs(r?.netto || 0)), s: r?.serie }), titel, r ? (r.netto < 0 ? 'minus' : r.netto > 0 ? 'plus' : '') : ''),
   zeigeGeld: () => zeigeGeld(),
   /** Hält einen Gewinn zurück, bis er auf dem Bildschirm angekommen ist. Mit Minus wieder freigeben. */
   verdecke(c) { verdeckt += c; },
@@ -243,6 +243,7 @@ function arenaPost() {
 function post() {
   const d = ich.duelle.find((x) => x.fuerMich && !gemeldet.has(x.von + x.t));
   if (d) { gemeldet.add(d.von + d.t); if (seite !== 'duell') zettel(`${d.name} fordert dich heraus`, html`<b>Duell um ${geld(d.bet)}</b>Annehmen oder kneifen?`, '#duell', 'spiel/duell'); }
+  for (const x of ich.raeume) if (!gemeldet.has('b' + x.von + x.t)) { gemeldet.add('b' + x.von + x.t); if (seite !== 'battle' && x.von !== ich.id && Date.now() - x.t < 6e5) zettel(`${x.e[0].name} sucht Gegner`, html`<b>Kisten-Battle um ${geld(x.bet)}</b>Noch ${x.plaetze - x.e.length} ${x.plaetze - x.e.length === 1 ? 'Platz' : 'Plätze'} frei. Traust du dich?`, '#battle', 'spiel/battle'); }
   for (const k of ich.arena.kaempfe) if (k.fuerMich && !gemeldet.has('k' + k.id)) { gemeldet.add('k' + k.id); if (seite !== 'arena') zettel(`${k.gegner.name} fordert dich heraus`, html`<b>${SPIELE[k.spiel].t}, ${k.runden} Runden um ${geld(k.bet)}</b>Annehmen oder kneifen?`, '#arena', 'spiel/' + k.spiel); }
   arenaPost();
   if (ich.stiche.length) {
@@ -719,6 +720,11 @@ function live() {
       if (seite === 'duell' && spiel?.frei) { halt = true; neuerStand(m.ich, true); return spiel.duell(m.duell); }
       const { netto, gegner } = m.duell; zettel(netto > 0 ? 'Duell gewonnen' : 'Duell verloren', html`<b class="${netto > 0 ? 'plus' : 'minus'}">${plus(netto)}</b>${netto > 0 ? `${gegner} hat angenommen und verloren.` : `${gegner} hat angenommen und gewonnen.`}`, '#duell', 'spiel/duell');
     }
+    if (m.raumZug?.mein && ich) {
+      const r = m.raumZug.mein; if (r.erfolge) neueErfolge.push(...r.erfolge);
+      if (seite === 'battle' && spiel?.frei) { halt = true; ich.raeume = m.ich.raeume; neuerStand(m.ich, true); return spiel.raum(r); }
+      zettel(r.netto > 0 ? 'Battle gewonnen' : 'Battle verloren', html`<b class="${r.netto > 0 ? 'plus' : 'minus'}">${plus(r.netto)}</b>${r.netto > 0 ? 'Alle Skins sind schon in deinem Lexikon.' : `${r.leute[r.sieger]?.name || 'Ein Bot'} hat alles mitgenommen.`}`, '#battle', 'spiel/battle');
+    }
     if (m.topfRunde && ich) {
       const r = m.topfRunde; if (r.mein?.erfolge) neueErfolge.push(...r.mein.erfolge);
       if (seite === 'jackpot' && spiel?.frei) { if (m.ich) { halt = true; neuerStand(m.ich, true); } return spiel.runde(r); }
@@ -730,6 +736,20 @@ function live() {
       if (seite === 'roulette' && spiel?.frei) { if (m.ich) { halt = true; neuerStand(m.ich, true); } return spiel.runde(r); }
       if (r.mein) zettel(`Roulette: ${r.zahl} ist gefallen`, html`<b class="${r.mein.netto > 0 ? 'plus' : 'minus'}">${plus(r.mein.netto)}</b>${r.mein.netto > 0 ? 'Und du hast nicht mal zugeschaut.' : 'Besser, dass du nicht hingeschaut hast.'}`, '#roulette', 'spiel/roulette');
     }
+    if (m.flugRaus && ich) {
+      const r = m.flugRaus; if (r.mein?.erfolge) neueErfolge.push(...r.mein.erfolge);
+      if (seite === 'crash' && spiel?.alle) { if (m.ich) { halt = true; neuerStand(m.ich, true); m.ich = null; } spiel.sprung(r); }
+      else if (r.mein) zettel(`Crash: raus bei ${komma(r.mult)}×`, html`<b class="${r.mein.netto > 0 ? 'plus' : 'minus'}">${plus(r.mein.netto)}</b>Dein Autopilot denkt wenigstens mit.`, '#crash', 'spiel/crash');
+    }
+    if (m.flugRunde && ich) {
+      const r = m.flugRunde; if (r.mein?.erfolge) neueErfolge.push(...r.mein.erfolge);
+      if (seite === 'crash' && spiel?.alle) { if (m.ich) { halt = true; neuerStand(m.ich, true); m.ich = null; } spiel.absturz(r); }
+      else if (r.mein) zettel(`Crash: abgestürzt bei ${komma(Math.floor(r.punkt * 100) / 100)}×`, html`<b class="minus">${plus(r.mein.netto)}</b>Du hättest halt da sein müssen.`, '#crash', 'spiel/crash');
+    }
+    if (m.flug && ich) {
+      const war = ich.flug.e.length; ich.flug = m.flug;
+      if (seite === 'crash') { if (spiel?.alle || !halt) spiel?.neu?.(); } else if (!war && m.flug.seit == null && m.flug.e.length === 1 && m.flug.e[0].id !== ich.id) zettel('Rakete für alle', html`<b>${m.flug.e[0].name} steigt mit ${geld(m.flug.e[0].cent)} ein</b>Noch ist die Luke offen.`, '#crash', 'spiel/crash');
+    }
     if (m.tisch && ich) {
       const war = ich.tisch.e.length; ich.tisch = m.tisch;
       if (seite === 'roulette') spiel?.neu?.(); else if (!war && m.tisch.e.length === 1 && m.tisch.e[0].id !== ich.id) zettel('Roulette für alle', html`<b>${m.tisch.e[0].name} setzt ${geld(m.tisch.e[0].cent)}</b>Noch ist Zeit zum Mitsetzen.`, '#roulette', 'spiel/roulette');
@@ -740,6 +760,7 @@ function live() {
     }
     if (m.ich) { neuerStand(m.ich, true); post(); }
     if (m.arena && ich) { ich.arena = m.arena; if (!halt) { malLeiste(); if (seite === 'arena') spiel?.neu?.(); post(); } }
+    if (m.raeume && ich) { ich.raeume = m.raeume; if (seite === 'battle') spiel?.neu?.(); }
     if (m.duelle && ich) { ich.duelle = m.duelle; post(); if (seite === 'duell') spiel?.neu?.(); }
     if (m.feed) { feed = m.feed; zeigeFunk(); if (seite === '' || seite === 'rangliste' || seite === 'arena') holeTafel(); if (seite === 'admin') spiel?.neu?.(); }
   }, holeStand);

@@ -257,7 +257,7 @@ export class CasinoServer extends DurableObject {
   raus(id) {
     this.sql.exec(`DELETE FROM sitzung WHERE spieler = ?`, id);
     this.trenne(id);
-    this.anTisch(); this.anAlle();
+    this.verschickeRunden(); this.anTisch(); this.anAlle();
   }
   async setzePw(p, pw) {
     const salt = zufall(16), hash = await pwHash(pw, salt);
@@ -276,7 +276,7 @@ export class CasinoServer extends DurableObject {
   online() { return [...new Set(this.ctx.getWebSockets().filter((ws) => ws.readyState === 1).map((ws) => this.ctx.getTags(ws)[0]))]; }
   sende(ws, msg) { try { ws.send(JSON.stringify(msg)); } catch { /* Verbindung ist schon zu */ } }
   anSpieler(id, ich) { for (const ws of this.ctx.getWebSockets(id)) this.sende(ws, { ich }); }
-  anAlle() { for (const ws of this.ctx.getWebSockets()) this.sende(ws, { feed: this.casino.feed, duelle: this.casino.duelle(this.ctx.getTags(ws)[0]), arena: this.casino.arena.sicht(this.ctx.getTags(ws)[0]), topf: this.casino.topfSicht(Date.now()) }); }
+  anAlle() { const raeume = this.casino.raum.sicht(); for (const ws of this.ctx.getWebSockets()) this.sende(ws, { feed: this.casino.feed, duelle: this.casino.duelle(this.ctx.getTags(ws)[0]), raeume, arena: this.casino.arena.sicht(this.ctx.getTags(ws)[0]), topf: this.casino.topfSicht(Date.now()) }); }
   /** Zeigt allen die gezogene Runde und jedem Mitspieler seinen neuen Stand. */
   verschickeRunden() {
     const l = this.casino.runden.splice(0), now = Date.now();
@@ -290,9 +290,14 @@ export class CasinoServer extends DurableObject {
     for (const [id, was] of anstoss) { const p = this.casino.players.get(id); if (p) for (const ws of this.ctx.getWebSockets(id)) this.sende(ws, was === 'ich' ? { ich: this.casino.sicht(p, now) } : { arena: this.casino.arena.sicht(id) }); }
     anstoss.clear();
   }
-  /** Zeigt allen, was gerade auf dem gemeinsamen Roulettetisch liegt. */
-  anTisch() { const tisch = this.casino.tischSicht(Date.now()); for (const ws of this.ctx.getWebSockets()) this.sende(ws, { tisch }); }
-  stelleWecker() { const t = this.casino.naechste(); if (t < Infinity) return this.ctx.storage.setAlarm(t + 20); }
+  /** Zeigt allen, was gerade auf dem gemeinsamen Roulettetisch liegt und wer in der Rakete sitzt. */
+  anTisch() { const now = Date.now(), tisch = this.casino.tischSicht(now), flug = this.casino.flug.sicht(now); for (const ws of this.ctx.getWebSockets()) this.sende(ws, { tisch, flug }); }
+  stelleWecker() {
+    const t = this.casino.naechste(); if (t === Infinity) return;
+    // Solange die Rakete fliegt, zählt jede Zehntelsekunde: zusätzlich zum Wecker eine genaue Uhr im Speicher.
+    clearTimeout(this.uhr); if (this.casino.flug.f.t0) this.uhr = setTimeout(() => this.alarm(), Math.max(0, t - Date.now()) + 5);
+    return this.ctx.storage.setAlarm(t + 20);
+  }
   async alarm() {
     this.casino.pruefe(Date.now()); this.verschickeRunden();
     await this.stelleWecker();
