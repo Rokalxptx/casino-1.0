@@ -371,6 +371,10 @@ export const CRAPSPUNKT = [4, 5, 6, 8, 9, 10];
 
 /* ---------- Hütchenspiel und Bowling ---------- */
 export const HUETCHEN = [3, 4, 5];
+/** Greifautomat: Quote je Preis, die Kralle hält in einem von so vielen Versuchen. */
+export const GREIFER = { ente: 2, teddy: 4, robo: 10, krone: 50 };
+/** Murmelrennen: [Quote, trifft der Platz (0 = Erste)]. */
+export const MURMELWETTE = { sieg: [6, (p) => p === 0], podest: [2, (p) => p < 3], letzte: [6, (p) => p === 5] };
 /** n: Anteile von 1.000 Runden, q: Quote in Zehnteln, für Strike, Spare, 9 Pins, 8 Pins und weniger. */
 export const BOWLING = {
   ruhig: { n: [200, 250, 250, 100, 200], q: [20, 14, 8, 5, 0] },

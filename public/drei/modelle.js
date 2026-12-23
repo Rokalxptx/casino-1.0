@@ -636,3 +636,80 @@ export function topf() {
   const z = leinwand(256, 256, (c) => { c.clearRect(0, 0, 256, 256); c.strokeStyle = '#ffcf5a'; c.lineWidth = 30; c.beginPath(); c.ellipse(128, 128, 62, 86, 0, 0, TAU); c.stroke(); }), s = new T.Mesh(new T.CylinderGeometry(1.6, 1.52, 0.9, 40, 1, true, -0.29, 0.58), mat('#fff', 0.25, 0.4, { map: z, transparent: true })); s.position.y = -0.22; g.add(s);
   return g;
 }
+
+/* ---------- Greifautomat ---------- */
+const kugel_ = (r, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const k = mesh(new T.SphereGeometry(r, 28, 20), m, x, y, z); k.scale.set(sx, sy, sz); return k; };
+let fell;
+const pluesch = (farbe) => {
+  fell ||= leinwand(256, 256, (c) => { c.fillStyle = '#777'; c.fillRect(0, 0, 256, 256); for (let i = 0; i < 9000; i++) { const h = 60 + Math.random() * 160; c.strokeStyle = `rgb(${h} ${h} ${h})`; const x = Math.random() * 256, y = Math.random() * 256; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.random() * 5 - 2.5, y + 5); c.stroke(); } });
+  return mat(farbe, 0.95, 0, { bumpMap: fell, bumpScale: 5, sheen: 1, sheenRoughness: 0.45, sheenColor: new T.Color(farbe).offsetHSL(0, 0, 0.25), envMapIntensity: 0.6 });
+};
+const knopfauge = (x, y, z, r = 0.05) => [kugel_(r, lack('#08080a', 0.05), x, y, z), kugel_(r * 0.34, new T.MeshBasicMaterial({ color: '#fff' }), x + r * 0.25, y + r * 0.45, z + r * 0.8)];
+/** Alle Preise sind rund einen Meter hoch, Ursprung in der Mitte. */
+export function ente() {
+  const g = lack('#ffcf1c', 0.22), o = lack('#ff7a14', 0.25), e = gruppe(kugel_(0.42, g, 0, -0.16, 0, 1, 0.78, 1.16), kugel_(0.29, g, 0, 0.3, 0.16), kugel_(0.15, o, 0, 0.25, 0.44, 1.05, 0.34, 0.95), kugel_(0.12, o, 0, 0.2, 0.42, 1, 0.26, 0.8));
+  for (const s of [-1, 1]) { const w = kugel_(0.24, g, s * 0.39, -0.12, -0.05, 0.3, 0.66, 1.1); w.rotation.set(-0.35, 0, s * 0.18); e.add(w, ...knopfauge(s * 0.13, 0.38, 0.39)); }
+  const s = mesh(new T.ConeGeometry(0.17, 0.4, 20), g, 0, 0.02, -0.47); s.rotation.x = -0.85; s.scale.x = 1.4; e.add(s); return e;
+}
+export function teddy(farbe = '#a0622d') {
+  const f = pluesch(farbe), h = pluesch('#e8c79a'), rot = lack('#e0183a', 0.3), g = gruppe(kugel_(0.34, f, 0, -0.2, 0, 1, 1.06, 0.88), kugel_(0.24, h, 0, -0.2, 0.13, 1, 1.1, 0.8), kugel_(0.3, f, 0, 0.29, 0.02, 1.06, 0.95, 0.95), kugel_(0.135, h, 0, 0.21, 0.26, 1.15, 0.85, 0.85), kugel_(0.05, lack('#1a0d08', 0.1), 0, 0.26, 0.375, 1.3, 0.85, 0.7));
+  for (const s of [-1, 1]) {
+    g.add(kugel_(0.115, f, s * 0.24, 0.53, 0, 1, 1, 0.6), kugel_(0.07, h, s * 0.24, 0.53, 0.05, 1, 1, 0.5), ...knopfauge(s * 0.115, 0.35, 0.275, 0.042));
+    const a = kugel_(0.13, f, s * 0.35, -0.08, 0.12, 0.9, 1.7, 0.9); a.rotation.set(-0.7, 0, s * 0.6); const b = kugel_(0.15, f, s * 0.21, -0.45, 0.22, 0.95, 0.9, 1.5); g.add(a, b, kugel_(0.1, h, s * 0.21, -0.45, 0.43, 0.9, 0.95, 0.35));
+    const sch = mesh(new T.ConeGeometry(0.09, 0.2, 18), rot, s * 0.11, 0.03, 0.31); sch.rotation.z = s * Math.PI / 2; sch.scale.z = 0.5; g.add(sch);
+  }
+  g.add(kugel_(0.045, rot, 0, 0.03, 0.33)); return g;
+}
+export function robo() {
+  const w = lack('#e9edf4', 0.18), d = mat('#23262e', 0.35, 0.7), cy = new T.MeshStandardMaterial({ color: '#19e0ff', emissive: '#19e0ff', emissiveIntensity: 1.6 }), g = new T.Group();
+  const box = (a, b, c, r, m, x, y, z) => { const k = rundbox(a, b, c, r, m, 3); k.position.set(x, y, z); g.add(k); return k; };
+  box(0.6, 0.5, 0.42, 0.1, w, 0, -0.17, 0); box(0.66, 0.44, 0.46, 0.13, w, 0, 0.36, 0); box(0.54, 0.29, 0.06, 0.05, lack('#07080c', 0.05), 0, 0.36, 0.225); box(0.3, 0.2, 0.04, 0.03, d, 0, -0.15, 0.21);
+  for (const s of [-1, 1]) { const a = mesh(new T.TorusGeometry(0.062, 0.02, 10, 28), cy, s * 0.13, 0.37, 0.262); g.add(a, mesh(new T.CylinderGeometry(0.09, 0.09, 0.07, 24).rotateZ(Math.PI / 2), cy, s * 0.355, 0.36, 0)); const arm = mesh(new T.CapsuleGeometry(0.065, 0.26, 6, 16), d, s * 0.4, -0.17, 0.05); arm.rotation.z = s * 0.25; g.add(arm, kugel_(0.09, w, s * 0.44, -0.36, 0.06)); box(0.2, 0.14, 0.32, 0.05, d, s * 0.16, -0.48, 0.04); }
+  g.add(mesh(new T.CylinderGeometry(0.016, 0.016, 0.16, 10), d, 0, 0.64, 0), kugel_(0.05, new T.MeshStandardMaterial({ color: '#ff3b6a', emissive: '#ff3b6a', emissiveIntensity: 1.5 }), 0, 0.74, 0), kugel_(0.045, cy, 0, -0.15, 0.235));
+  return g;
+}
+export function krone() {
+  const g = new T.Group(), m = mat('#ffc23a', 0.16, 1, { side: T.DoubleSide }), n = 7, R = 0.46;
+  const s = new T.CylinderGeometry(R * 1.16, R, 0.62, 140, 12, true), p = s.attributes.position;
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i), w = Math.atan2(p.getZ(i), p.getX(i)), k = (y + 0.31) / 0.62, z = 0.4 + 0.6 * Math.abs(((w / TAU) * n + n) % 1 * 2 - 1) ** 1.25; p.setY(i, -0.31 + k * 0.62 * z); }
+  s.computeVertexNormals(); g.add(mesh(s, m)); const rot = glas('#e00f35'), blau = glas('#1f6bff'), gr = glas('#0fbf62');
+  g.add(mesh(new T.TorusGeometry(R, 0.05, 14, 80).rotateX(Math.PI / 2), m, 0, -0.29, 0), mesh(new T.TorusGeometry(R * 1.02, 0.026, 12, 80).rotateX(Math.PI / 2), m, 0, -0.1, 0));
+  for (let i = 0; i < n; i++) { const w = (i / n) * TAU, x = Math.cos(w), z = Math.sin(w), w2 = w + TAU / n / 2; g.add(kugel_(0.062, m, x * R * 1.16, 0.34, z * R * 1.16), kugel_(0.062, [rot, blau, gr][i % 3], x * R * 1.03, -0.195, z * R * 1.03, 1, 1.2, 1), kugel_(0.03, lack('#fff', 0.1), Math.cos(w2) * R * 1.04, -0.195, Math.sin(w2) * R * 1.04)); }
+  const samt = kugel_(0.42, pluesch('#8c0f2c'), 0, -0.16, 0, 1, 0.75, 1); g.add(samt); return g;
+}
+/** Die Kralle; offen(0…1) spreizt die drei Finger. Ursprung am Drehpunkt. */
+export function kralle() {
+  const g = new T.Group(), c = chrom(0.12), finger = [];
+  g.add(mesh(new T.CylinderGeometry(0.2, 0.26, 0.24, 40), c, 0, 0.1, 0), mesh(new T.CylinderGeometry(0.265, 0.265, 0.06, 40), lack('#ff2f7a', 0.2), 0, -0.02, 0), mesh(new T.CylinderGeometry(0.1, 0.15, 0.26, 30), mat('#22242c', 0.3, 0.8), 0, 0.33, 0), kugel_(0.13, c, 0, -0.08, 0));
+  for (let i = 0; i < 3; i++) {
+    const h = new T.Group(), f = new T.Group(); h.rotation.y = (i / 3) * TAU + 0.52; f.position.set(0.19, -0.02, 0);
+    f.add(mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[0, 0, 0], [0.3, -0.12, 0], [0.42, -0.45, 0], [0.32, -0.78, 0], [0.12, -0.95, 0]].map((p) => new T.Vector3(...p))), 30, 0.04, 12), c), kugel_(0.062, c, 0, 0, 0), kugel_(0.055, lack('#ff2f7a', 0.3), 0.12, -0.95, 0)); h.add(f); g.add(h); finger.push(f);
+  }
+  g.offen = (k) => finger.forEach((f) => { f.rotation.z = -0.12 + k * 0.62; }); g.offen(1); return g;
+}
+/** Kabine mit Leuchtschild, Spiegelwand und Auswurfschacht vorn links. */
+export function kabine() {
+  const g = new T.Group(), neon = (f) => new T.MeshBasicMaterial({ color: f }), dunkel = lack('#15101e', 0.22);
+  const wand = leinwand(1024, 1024, (c) => { const v = c.createLinearGradient(0, 0, 0, 1024); v.addColorStop(0, '#5a1a8f'); v.addColorStop(0.5, '#b01f74'); v.addColorStop(1, '#2a0d4a'); c.fillStyle = v; c.fillRect(0, 0, 1024, 1024); c.translate(512, 560); for (let i = 0; i < 28; i++) { c.rotate(TAU / 28); c.fillStyle = i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.08)'; c.beginPath(); c.moveTo(0, 0); c.lineTo(-90, -900); c.lineTo(90, -900); c.fill(); } c.setTransform(1, 0, 0, 1, 0, 0); for (let i = 0; i < 120; i++) { c.fillStyle = `rgba(255,255,255,${Math.random() * 0.7})`; c.beginPath(); c.arc(Math.random() * 1024, Math.random() * 800, 1 + Math.random() * 3, 0, TAU); c.fill(); } });
+  g.add(mesh(new T.PlaneGeometry(6.4, 5.4), mat('#fff', 0.35, 0.1, { map: wand, emissive: '#fff', emissiveMap: wand, emissiveIntensity: 0.35 }), 0, 2.4, -2.1));
+  for (const s of [-1, 1]) { const w = mesh(new T.PlaneGeometry(4.2, 5.4), mat('#fff', 0.3, 0.1, { map: wand, emissive: '#fff', emissiveMap: wand, emissiveIntensity: 0.16 }), s * 3.2, 2.4, 0); w.rotation.y = -s * Math.PI / 2; g.add(w); for (const z of [2.1, -2.1]) { const p = rundbox(0.26, 5.6, 0.26, 0.07, dunkel, 3); p.position.set(s * 3.2, 2.4, z); g.add(p); } const n = new T.Mesh(new T.BoxGeometry(0.06, 5.1, 0.04), neon(s < 0 ? '#ff3aa0' : '#33c8ff')); n.position.set(s * 3.2, 2.4, 2.25); g.add(n); const l = new T.PointLight(s < 0 ? '#ff3aa0' : '#33c8ff', 16, 8, 1.6); l.position.set(s * 2.7, 3.2, 1.6); g.add(l); }
+  const boden = rundbox(6.6, 0.9, 4.5, 0.1, dunkel, 3); boden.position.y = -0.78; g.add(boden); const dach = rundbox(6.7, 0.26, 4.6, 0.08, dunkel, 3); dach.position.y = 5.2; g.add(dach);
+  const n = new T.Mesh(new T.BoxGeometry(6.4, 0.06, 0.04), neon('#ffd24a')); n.position.set(0, -0.42, 2.27); g.add(n);
+  const schild = leinwand(2048, 400, (c) => { const v = c.createLinearGradient(0, 0, 2048, 0); v.addColorStop(0, '#ff2f7a'); v.addColorStop(0.5, '#8a2be8'); v.addColorStop(1, '#1f9dff'); c.fillStyle = v; c.fillRect(0, 0, 2048, 400); for (const y of [34, 366]) for (let x = 32; x < 2048; x += 66) { c.shadowColor = '#ffe28a'; c.shadowBlur = 24; c.fillStyle = '#fff4cf'; c.beginPath(); c.arc(x, y, 12, 0, TAU); c.fill(); } c.shadowColor = 'rgba(20,0,40,.8)'; c.shadowBlur = 30; c.fillStyle = '#fff'; c.font = '800 230px Geist'; c.letterSpacing = '-8px'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Greif zu!', 1024, 210); });
+  const sch = new T.Mesh(new T.PlaneGeometry(6.5, 1.27), new T.MeshBasicMaterial({ map: schild })); sch.position.set(0, 5.75, 2.32); g.add(sch); const kasten = rundbox(6.7, 1.42, 0.6, 0.1, dunkel, 3); kasten.position.set(0, 5.75, 2); g.add(kasten);
+  const gl = mat('#bfe8ff', 0.04, 0, { transparent: true, opacity: 0.2, clearcoat: 1, side: T.DoubleSide }); const sa = new T.Mesh(new T.BoxGeometry(0.05, 1.5, 1.6), gl); sa.position.set(-1.65, 0.42, 1.3); const sb = new T.Mesh(new T.BoxGeometry(1.45, 1.5, 0.05), gl); sb.position.set(-2.38, 0.42, 0.52); g.add(sa, sb);
+  const loch = mesh(new T.PlaneGeometry(1.42, 1.5), mat('#020203', 1)); loch.rotation.x = -Math.PI / 2; loch.position.set(-2.38, -0.31, 1.3); g.add(loch); const rk = new T.Mesh(new T.BoxGeometry(1.5, 0.05, 0.05), neon('#ffd24a')); rk.position.set(-2.38, -0.28, 2.08); g.add(rk);
+  return g;
+}
+/* ---------- Murmelrennen ---------- */
+export const murmel = (farbe) => { const k = bowlingkugel(farbe, 0.2).children[0]; k.material.roughness = 0.03; k.castShadow = true; k.removeFromParent(); return k; };
+/** Rinne entlang einer Kurve: Profil als Halbrohr, dazu zwei Leuchtkanten. */
+export function rinne(kurve, breite = 0.72, n = 420) {
+  const g = new T.Group(), prof = [], po = [], ix = [], uv = [], ob = new T.Vector3(0, 1, 0), P = new T.Vector3(), t = new T.Vector3(), s = new T.Vector3(), L = [], R = [], k = 12;
+  for (let i = 0; i <= k; i++) { const x = (i / k) * 2 - 1; prof.push([x * breite, Math.abs(x) ** 3.2 * 0.34 - 0.02]); }
+  for (let i = 0; i <= n; i++) { kurve.getPointAt(i / n, P); kurve.getTangentAt(i / n, t); s.crossVectors(t, ob).normalize(); prof.forEach(([x, y], j) => { const a = P.x + s.x * x, b = P.y + y, c = P.z + s.z * x; po.push(a, b, c); uv.push(j / k, i / 14); if (j === 0) L.push(new T.Vector3(a, b, c)); if (j === k) R.push(new T.Vector3(a, b, c)); if (i < n && j < k) { const q = i * (k + 1) + j; ix.push(q, q + 1, q + k + 1, q + 1, q + k + 2, q + k + 1); } }); }
+  const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(po, 3)); q.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); q.setIndex(ix); q.computeVertexNormals();
+  const bild = leinwand(256, 256, (c) => { c.fillStyle = '#1a1c2c'; c.fillRect(0, 0, 256, 256); c.fillStyle = '#232741'; c.fillRect(0, 0, 256, 128); c.fillStyle = '#3d4b8f'; c.beginPath(); c.moveTo(128, 178); c.lineTo(156, 150); c.lineTo(166, 160); c.lineTo(128, 198); c.lineTo(90, 160); c.lineTo(100, 150); c.fill(); });
+  bild.wrapS = bild.wrapT = T.RepeatWrapping; g.add(mesh(q, lack('#fff', 0.14, { map: bild, side: T.DoubleSide, envMapIntensity: 1.1 })));
+  for (const [l, f] of [[L, '#ff3aa0'], [R, '#2fd0ff']]) g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(l.filter((_, i) => i % 3 === 0)), n, 0.035, 8), new T.MeshBasicMaterial({ color: f }))); return g;
+}

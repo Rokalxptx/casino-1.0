@@ -31,6 +31,8 @@ spiel('los', `const los = (a, b, t) => { const g = new T.Group(), tex = M.leinwa
 spiel('bus', 'stell(M.bus(), 0, 0, 0, 0, -0.55);', { von: [0, 0.25, 1] });
 spiel('rennen', `stell(M.hufeisen(), 0, 0, 0, -0.1, -0.35, 0.12, 1.3);`);
 spiel('wuerfel', `stell(M.wuerfel('#e01230', '#ffffff'), -1.3, 0, 0, 0.35, 0.6, 0.12); stell(M.wuerfel('#e01230', '#ffffff'), 1.7, 0.4, -0.6, -1.1, 0.4, 0.5);`, { von: [0, 0.55, 1] });
+spiel('greifer', `const k = M.kralle(); k.offen(0.35); stell(k, 0, 2.55, 0, 0, 0.3, 0.06, 1.75); stell(M.teddy('#a0622d'), 0.05, 0.85, 0.1, 0, 0, 0.08, 1.95); stell(M.ente(), -1.75, -0.75, 0.5, 0, 0.45, 0.05, 1.6); stell(M.robo(), 1.75, -0.6, 0.3, 0, -0.4, -0.06, 1.6); stell(M.krone(), 0, -1, 1.15, 0.2, 0.2, 0, 1.2);`, { von: [0, 0.18, 1] });
+spiel('murmel', `const k = new T.CatmullRomCurve3(Array.from({ length: 40 }, (_, i) => new T.Vector3(Math.cos(i * 0.21) * 2.1, 1.5 - i * 0.075, Math.sin(i * 0.21) * 2.1))); stell(M.rinne(k, 0.62, 260), 0, 0, 0, 0, 0, 0); [['#ff2f45', 0.985, 0], ['#2f7bff', 0.93, 0.1], ['#1fd06a', 0.86, -0.1], ['#ffc81f', 0.33, 0], ['#a64bff', 0.27, 0.05], ['#eef1f8', 0.72, 0]].forEach(([f, u, q], i) => { const p = k.getPointAt(u); stell(M.murmel(f), p.x, p.y + 0.36, p.z, i, i * 2, 0, 1.9); });`, { von: [0, 0.5, 1] });
 spiel('jackpot', `stell(M.topf(), 0, 0, 0, 0.12, 0, 0);`, { von: [0, 0.42, 1] });
 spiel('bowling', `stell(M.bowlingkugel('#7a1fe0', 1.15), -0.9, -0.75, 1.5, 0.75, 0.35, 0); for (const [x, y, z, r, w] of [[0.55, 0, 0, 0, 0], [1.75, 0, -0.5, -0.35, 0.1], [-0.6, 0.35, -0.9, 0.5, 0.1]]) stell(M.kegel(), x, y, z, 0, 0, r + w, 3.6);`, { von: [0, 0.3, 1] });
 spiel('huetchen', `stell(M.becher(), -1.75, 0, 0, 0, 0, 0); stell(M.becher(), 1.75, 0, 0, 0, 0, 0); stell(M.becher(), 0, 1.25, -0.2, -0.35, 0, 0.18); const k = new T.Mesh(new T.SphereGeometry(0.42, 40, 30), M.lack('#e8132e', 0.15)); stell(k, 0, 0.42, 0.3, 0, 0, 0);`, { von: [0, 0.3, 1] });
@@ -88,6 +90,7 @@ L['teil/mauer'] = [flach(512, 512, `c.fillStyle = '#14161f'; c.fillRect(0, 0, 51
 L['tisch/mines'] = ['(T, M) => M.stollen()', { w: 1500, h: 900, fov: 48, fest: { pos: [0, 0.2, 8.2], ziel: [0, 0.15, -6], hell: 0.05 }, q: 0.8 }];
 for (const i of [1, 2, 3]) L['teil/fels' + i] = [`(T, M) => M.brocken(${i * 2.3})`, { w: 260, h: 260, von: [0, 0.05, 1], rand: 0.99 }];
 for (const [n, f] of [['rot', '#ff2a4a'], ['blau', '#2f8cff'], ['lila', '#a04aff'], ['gelb', '#ffc21a']]) L['teil/gem-' + n] = [`(T, M) => { const g = M.diamant('${f}'); g.rotation.set(0.35, 0.2, 0); const h = new T.Group(); h.add(g); return h; }`, { ...S, w: 240, h: 240 }];
+for (const [n, w] of [['ente', -0.45], ['teddy', -0.2], ['robo', -0.35], ['krone', 0.2]]) L['teil/' + n] = [`(T, M) => { const g = M.${n}(); g.rotation.set(0.08, ${w}, 0); const h = new T.Group(); h.add(g); return h; }`, { ...S, w: 220, h: 220 }];
 L['teil/bombe'] = ['(T, M) => M.bombe()', { ...S, w: 240, h: 240 }];
 L['teil/gem'] = ["(T, M) => { const g = M.diamant('#1fd08a'); g.rotation.set(0.35, 0.2, 0); const h = new T.Group(); h.add(g); return h; }", { ...S, w: 240, h: 240 }];
 L['teil/rakete'] = ['(T, M) => { const g = M.rakete(); g.rotation.y = 0.35; const h = new T.Group(); h.add(g); return h; }', { w: 220, h: 360, von: [0, 0.05, 1] }];

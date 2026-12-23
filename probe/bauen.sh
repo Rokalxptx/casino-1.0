@@ -12,7 +12,7 @@ cat > dist/index.html <<'H'
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Casino Zero Testversion</title>
-<meta name="claude:search" content="Casino-Spiel mit Spielgeld auf Deutsch: 33 Spiele wie Roulette, Blackjack, Crash, Plinko, Vulkan-Slot, Hühnerstraße, Kisten-Battles mit Skins, Duelle und Automaten, dazu Glücksrad, Lexikon mit Erfolgen und 14 wählbare Designs. Schwarz, 3D-Grafiken, leuchtende Farben, freche Sprüche, ohne Hausvorteil. Testversion für einen Spieler.">
+<meta name="claude:search" content="Casino-Spiel mit Spielgeld auf Deutsch: 35 Spiele wie Roulette, Blackjack, Crash, Plinko, Vulkan-Slot, Hühnerstraße, Kisten-Battles mit Skins, Duelle und Automaten, dazu Glücksrad, Lexikon mit Erfolgen und 14 wählbare Designs. Schwarz, 3D-Grafiken, leuchtende Farben, freche Sprüche, ohne Hausvorteil. Testversion für einen Spieler.">
 <link rel="stylesheet" href="public/style.css">
 <style>.probe{background:#16161a;color:#c9c9d2;text-align:center;padding:7px 14px;font-size:15px}</style>
 </head>

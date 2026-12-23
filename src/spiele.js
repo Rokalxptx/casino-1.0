@@ -654,6 +654,20 @@ function angeln(p, d, now) {
 }
 
 /* ---------- Darts ---------- */
+function greifer(p, d) {
+  muss(typeof d.was === 'string' && Object.hasOwn(O.GREIFER, d.was), 'Such dir einen Preis aus.');
+  einsatz(p, d.einsatz);
+  const q = O.GREIFER[d.was], ok = randInt(q) === 0;
+  // Geht es schief, entscheidet art, ob die Kralle sofort abrutscht (0) oder erst auf dem Weg zum Schacht (1).
+  return { was: d.was, ok, art: randInt(3) ? 1 : 0, weg: 0.2 + randInt(60) / 100, ...ende(p, 'greifer', d.einsatz, ok ? d.einsatz * q : 0) };
+}
+function murmel(p, d) {
+  muss(Number.isInteger(d.wer) && d.wer >= 0 && d.wer < 6 && typeof d.art === 'string' && Object.hasOwn(O.MURMELWETTE, d.art), 'Such dir eine Murmel aus.');
+  einsatz(p, d.einsatz);
+  const ord = [0, 1, 2, 3, 4, 5]; for (let i = 5; i; i--) { const j = randInt(i + 1); [ord[i], ord[j]] = [ord[j], ord[i]]; }
+  const [q, trifft] = O.MURMELWETTE[d.art];
+  return { wer: d.wer, art: d.art, ord, ...ende(p, 'murmel', d.einsatz, trifft(ord.indexOf(d.wer)) ? d.einsatz * q : 0) };
+}
 function huetchen(p, d) {
   muss(O.HUETCHEN.includes(d.n) && Number.isInteger(d.wahl) && d.wahl >= 0 && d.wahl < d.n, 'Tipp auf einen Becher.');
   einsatz(p, d.einsatz);
@@ -760,7 +774,7 @@ export const AKTIONEN = {
   sicbo, keno,
   'turm.start': turmStart, 'turm.auf': turmAuf, 'turm.cash': turmCash,
   'hilo.start': hiloStart, 'hilo.tipp': hiloTipp, 'hilo.cash': hiloCash,
-  craps, 'craps.weg': crapsWeg, bild, vulkan, megarad, battle, upgrade, angeln, darts, huetchen, bowling, pfand,
+  greifer, murmel, craps, 'craps.weg': crapsWeg, bild, vulkan, megarad, battle, upgrade, angeln, darts, huetchen, bowling, pfand,
   'huhn.start': huhnStart, 'huhn.lauf': huhnLauf, 'huhn.cash': huhnCash,
   'elfer.start': elferStart, 'elfer.schuss': elferSchuss, 'elfer.cash': elferCash,
   aufgabe, geschenk, rad,

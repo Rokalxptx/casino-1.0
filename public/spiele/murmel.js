@@ -1,0 +1,81 @@
+import { $, $$, bau, bild, html, dauer, einsatzFeld, merke, ruhig, ton, warte } from '../ui.js';
+import { MURMELWETTE } from '../odds.js';
+import { aus, buehne3d, klemme } from '../drei/buehne.js';
+
+const MURMEL = [['Rote Rita', '#ff2f45'], ['Blauer Bernd', '#2f7bff'], ['Grüne Greta', '#1fd06a'], ['Gelber Günni', '#ffc81f'], ['Lila Lothar', '#a64bff'], ['Weiße Wanda', '#eef1f8']];
+const WETTE = { sieg: ['Sieg', 'als Erste ins Ziel kommt'], podest: ['Podest', 'unter die ersten drei kommt'], letzte: ['Letzte', 'als Letzte ins Ziel kullert'] };
+const RUF = ['Und sie rollen!', 'Hier wird gedrängelt!', 'Enge Kurve, viel Geschiebe!', 'Letzte Runde!', 'Zielgerade!'];
+export default function (el, ctx) {
+  let wer = Math.min(5, Math.max(0, +merke('murmel') || 0)), art = Object.hasOwn(WETTE, merke('murmelwette')) ? merke('murmelwette') : 'sieg', laeuft = false, weg = false, b = null, kugeln = [], kurve, lang;
+  el.append(bau(html`<div class="tisch"><div class="buehne"><div class="see rennbahn">${bild('spiel/murmel', 'Sechs Murmeln auf der Bahn')}<ol class="lauf-stand" aria-hidden="true"></ol><output class="ansage" hidden></output></div></div>
+    <div class="pult"><div class="murmeln" role="radiogroup" aria-label="Murmel">${MURMEL.map(([n, f], i) => html`<button role="radio" data-i="${i}" style="--f:${f}"><i></i><span>${n}</span></button>`)}</div><div class="wahl" role="radiogroup" aria-label="Wette">${Object.entries(WETTE).map(([k, [t]]) => html`<button role="radio" data-k="${k}">${t} <b>${MURMELWETTE[k][0]}×</b></button>`)}</div><p class="info"></p><button class="haupt"></button></div></div>`));
+  const e = einsatzFeld(ctx), knopf = $('.pult .haupt', el), platz = $('.see', el), ansage = $('.ansage', el), stand = $('.lauf-stand', el); $('.pult', el).prepend(e.el);
+  const sag = (t, a = '') => { ansage.textContent = t; ansage.className = `ansage ${a}`; ansage.hidden = !t; };
+  const tafel = (o) => { const t = o.join(); if (stand.dataset.o === t) return; stand.dataset.o = t; o.forEach((i, p) => { const l = stand.children[i]; l.style.setProperty('--p', p); $('b', l).textContent = p + 1; }); };
+  stand.innerHTML = MURMEL.map(([n, f], i) => html`<li style="--f:${f};--p:${i}"><b>${i + 1}</b><i></i><span>${n.split(' ')[1]}</span></li>`).join('');
+  function zeige() {
+    $$('.murmeln button', el).forEach((x) => { x.setAttribute('aria-checked', +x.dataset.i === wer); x.disabled = laeuft; }); $$('.wahl button', el).forEach((x) => { x.setAttribute('aria-checked', x.dataset.k === art); x.disabled = laeuft; }); [...stand.children].forEach((x, i) => x.classList.toggle('du', i === wer));
+    e.sperre(laeuft); knopf.disabled = laeuft; knopf.textContent = laeuft ? 'Sie rollen …' : 'Rennen starten'; $('.info', el).textContent = `Du bekommst ${MURMELWETTE[art][0]}×, wenn ${MURMEL[wer][0]} ${WETTE[art][1]}.`;
+  }
+  const RAD = 3.5, RUNDEN = 2.5, START = Math.PI * 0.5;
+  function lege(i, s, quer, dreh) {
+    const { T } = b, k = kugeln[i], u = klemme(s), p = kurve.getPointAt(u), t = kurve.getTangentAt(u), q = new T.Vector3().crossVectors(t, new T.Vector3(0, 1, 0)).normalize();
+    k.position.copy(p).addScaledVector(q, quer); k.position.y += 0.2 + (Math.abs(quer) / 0.72) ** 3.2 * 0.3;
+    if (dreh) k.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(q, -dreh / 0.2)); return k.position;
+  }
+  const reihe = (i) => [0.018 - Math.floor(i / 3) * 0.011, ((i % 3) - 1) * 0.42];
+  let blick = null;
+  /** Kamera außen neben dem Feld, schaut nach innen auf die Bahn. */
+  function schau(s, dt) {
+    const p = kurve.getPointAt(klemme(s)), ziel = s > 0.86, w = Math.atan2(p.z, p.x), soll = ziel ? [p.x + 1.5, p.y - 0.05, p.z, 6.6, 3.6, -4.2] : [p.x * 0.72, p.y - 0.15, p.z * 0.72, Math.cos(w + 0.32) * 7, 3.3, Math.sin(w + 0.32) * 7];
+    if (!blick || dt === undefined) blick = soll; else { const k = 1 - Math.exp(-dt * 4.5); blick = blick.map((v, i) => v + (soll[i] - v) * k); }
+    b.ziel.set(blick[0], blick[1], blick[2]); b.von.set(blick[3], blick[4], blick[5]);
+  }
+  function aufstellen() { kugeln.forEach((_, i) => lege(i, ...reihe(i))); blick = null; schau(0.02); b.zeichne(); }
+  buehne3d(platz, { fov: 34, von: [0, 3, 8], ziel: [0, 5, 0], weite: 6.2 }).then((x) => {
+    if (!x) return; if (weg) return x.ende(); b = x; const { T, M } = b; b.szene.environmentIntensity = 0.7; b.licht.intensity = 2.2; b.licht.position.set(4, 14, 6); Object.assign(b.licht.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9 });
+    const pt = []; for (let i = 0; i <= 60; i++) { const u = i / 60, w = START + u * RUNDEN * Math.PI * 2; pt.push(new T.Vector3(Math.cos(w) * RAD, 7.4 - u * 5.9, Math.sin(w) * RAD)); }
+    // Aus der letzten Runde geradeaus hinaus auf die Zielgerade.
+    const l = pt.at(-1), d = new T.Vector3().subVectors(l, pt.at(-2)).setY(0).normalize(); for (let i = 1; i <= 7; i++) pt.push(new T.Vector3(l.x + d.x * i * 1.15, l.y - 0.12 * i, l.z + d.z * i * 1.15));
+    kurve = new T.CatmullRomCurve3(pt); kurve.arcLengthDivisions = 900; lang = kurve.getLength(); b.szene.add(M.rinne(kurve));
+    const mast = new T.Mesh(new T.CylinderGeometry(0.5, 0.7, 9, 48), M.lack('#12131f', 0.2)); mast.position.y = 4; mast.receiveShadow = true; b.szene.add(mast);
+    for (let i = 0; i < 7; i++) { const r = new T.Mesh(new T.TorusGeometry(0.6 + (6 - i) * 0.018, 0.035, 10, 60).rotateX(Math.PI / 2), new T.MeshBasicMaterial({ color: ['#ff3aa0', '#2fd0ff', '#ffc81f'][i % 3] })); r.position.y = 1 + i * 1.12; b.szene.add(r); }
+    for (let i = 0; i < 20; i++) { const u = 0.02 + (i / 20) * 0.8, p = kurve.getPointAt(u), h = Math.hypot(p.x, p.z), a = new T.Mesh(new T.CylinderGeometry(0.045, 0.06, h - 1, 12), M.chrom(0.25)); a.position.set(p.x / 2, p.y - 0.12, p.z / 2); a.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(p.x, 0, p.z).normalize()); b.szene.add(a); }
+    // Zielbogen mit Karomuster
+    const karo = M.leinwand(512, 128, (c) => { for (let y = 0; y < 4; y++) for (let k = 0; k < 16; k++) { c.fillStyle = (k + y) % 2 ? '#f5f5f7' : '#0a0a0c'; c.fillRect(k * 32, y * 32, 32, 32); } }), zp = kurve.getPointAt(0.965), zt = kurve.getTangentAt(0.965), bogen = new T.Group(), km = new T.MeshBasicMaterial({ map: karo, side: T.DoubleSide });
+    const tafel_ = new T.Mesh(new T.BoxGeometry(2.1, 0.5, 0.08), km); tafel_.position.y = 1.75; bogen.add(tafel_); for (const s of [-1, 1]) { const p = new T.Mesh(new T.CylinderGeometry(0.06, 0.06, 2, 16), M.chrom(0.2)); p.position.set(s * 0.95, 0.9, 0); bogen.add(p); } const st = new T.Mesh(new T.PlaneGeometry(1.2, 0.3).rotateX(-Math.PI / 2), km); st.position.y = 0.012; bogen.add(st); bogen.position.copy(zp); bogen.rotation.y = Math.atan2(zt.x, zt.z); b.szene.add(bogen);
+    const boden = new T.Mesh(new T.CircleGeometry(16, 80).rotateX(-Math.PI / 2), M.mat('#0c0e1c', 0.85, 0, { envMapIntensity: 0.12 })); boden.position.y = -0.4; boden.receiveShadow = true; b.szene.add(boden);
+    for (const [f, X, Z] of [['#ff3aa0', -6, 3], ['#2f8bff', 6, -3], ['#8a3dff', 0, -7]]) { const q = new T.PointLight(f, 60, 16, 1.6); q.position.set(X, 3.4, Z); b.szene.add(q); }
+    kugeln = MURMEL.map(([, f]) => { const k = M.murmel(f); b.szene.add(k); return k; }); $('img', platz).hidden = true; aufstellen();
+  });
+  async function rennen(o) {
+    aufstellen(); const platzVon = o.reduce((a, i, p) => { a[i] = p; return a; }, []), T0 = dauer(11500) / 1000, ZIEL = 0.965;
+    // Jede Murmel hat ihre Zielzeit und unterwegs eigene Schwankungen; am Ziel klingen sie aus.
+    const l = MURMEL.map((_, i) => ({ T: T0 * (1 + platzVon[i] * 0.017 + Math.random() * 0.006), a: Math.random() * 6.3, c: Math.random() * 6.3, k: 0.018 + Math.random() * 0.016, s: reihe(i)[0], von: reihe(i)[0], q: reihe(i)[1], heim: 0 }));
+    for (const t of ['3', '2', '1']) { sag(t); ton.spiel([[520, 0, 0.1]], 'square', 0.04); await warte(dauer(480)); if (weg) return; } ton.spiel([[1040, 0, 0.3]], 'square', 0.05); sag(RUF[0]); let ruf = 0, klack = 0, fertig = 0;
+    let zuletzt = 0;
+    await b.spiele((t) => {
+      const dt = t - zuletzt; zuletzt = t; // echte Zeit, damit die Kamera auch auf langsamen Geräten dranbleibt
+      const alt = l.map((m) => m.s);
+      l.forEach((m) => { const u = t / m.T; if (u >= 1) { m.s = Math.min(0.996 - m.heim * 0.0072, ZIEL + (1 - Math.exp(-(t - m.T) * 1.6)) * 0.04); if (!m.zu) { m.zu = true; m.heim = fertig++; ton.spiel([[880, 0, 0.1], [1320, 0.07, 0.22]], 'sine', 0.09); } return; } const v = 0.86 * u + 0.14 * u * u, w = Math.sin(Math.PI * u) * m.k; m.s = Math.max(m.s, m.von + (ZIEL - m.von) * v + w * (Math.sin(u * 9 + m.a) + 0.6 * Math.sin(u * 21 + m.c))); });
+      // Seitlich ausweichen, damit sich keine zwei Murmeln durchdringen.
+      for (let n = 0; n < 5; n++) for (let i = 0; i < 6; i++) for (let j = i + 1; j < 6; j++) { const ds = (l[i].s - l[j].s) * lang, d = l[i].q - l[j].q, soll = Math.sqrt(Math.max(0, 0.41 ** 2 - ds * ds)); if (Math.abs(d) < soll) { const h = ((soll - Math.abs(d)) / 2) * (d < 0 ? -1 : 1) * 0.6; l[i].q += h; l[j].q -= h; if (n === 0 && t - klack > 0.12) { klack = t; ton.spiel([[1500 + Math.random() * 900, 0, 0.02]], 'sine', 0.03); } } }
+      l.forEach((m, i) => { m.q = Math.max(-0.52, Math.min(0.52, m.q * Math.exp(-dt * 0.5))); lege(i, m.s, m.q, (m.s - alt[i]) * lang); });
+      const ord = l.map((_, i) => i).sort((p, q) => (l[p].zu && l[q].zu ? l[p].heim - l[q].heim : l[q].s - l[p].s)); tafel(ord);
+      const vorn = l[ord[0]].s, mitte = (vorn * 2 + l[ord[2]].s + l[wer].s) / 4; schau(vorn > 0.86 ? 0.94 : mitte, dt); const z = vorn > 0.84 ? 4 : vorn > 0.62 ? 3 : vorn > 0.4 ? 2 : vorn > 0.18 ? 1 : 0; if (z > ruf) { ruf = z; sag(RUF[z]); }
+      return fertig < 6 || t < Math.max(...l.map((m) => m.T)) + 0.9;
+    });
+  }
+  knopf.onclick = async () => {
+    if (laeuft) return; const c = e.cent; if (c > ctx.ich.bal) return ctx.meldung('So viel Geld hast du nicht.');
+    laeuft = true; zeige(); sag(''); if (innerWidth < 1080) platz.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    const r = await ctx.zug('murmel', { einsatz: c, wer, art }, c); if (weg) return;
+    if (r) {
+      if (b && !ruhig()) await rennen(r.ord); else await warte(dauer(700)); if (weg) return; tafel(r.ord);
+      const p = r.ord.indexOf(wer) + 1; sag(`${MURMEL[r.ord[0]][0]} gewinnt!`, r.zurueck ? 'ja' : ''); if (r.zurueck) ton.jubel(); ctx.fertig(r, `${MURMEL[wer][0]} auf Platz ${p}`); await warte(dauer(900)); if (weg) return;
+    }
+    laeuft = false; zeige();
+  };
+  $('.pult', el).addEventListener('click', (ev) => { const x = ev.target.closest('.murmeln button, .wahl button'); if (!x || x.disabled) return; if (x.dataset.i) { wer = +x.dataset.i; merke('murmel', wer); } else { art = x.dataset.k; merke('murmelwette', art); } ton.chip(); zeige(); });
+  zeige(); return { neu() { if (!laeuft) zeige(); }, ende() { weg = true; b?.ende(); } };
+}
