@@ -5,7 +5,7 @@ const TEXT = { rot: 'Rot', schwarz: 'Schwarz', hoeher: 'Höher', tiefer: 'Tiefer
 const FRAGE = ['Rot oder Schwarz?', 'Höher oder tiefer als die erste Karte?', 'Zwischen den beiden Karten oder außerhalb?', 'Welche Farbe hat die letzte Karte?'];
 export default function (el, ctx) {
   let warten = false, liegt = [], ende = null;
-  el.append(bau(html`<div class="bus"><div class="buehne filz backstein"><p class="busfrage"></p><div class="vier"></div><p class="info"></p></div><div class="pult"></div></div>`));
+  el.append(bau(html`<div class="tisch"><div class="buehne"><p class="busfrage"></p><div class="vier"></div><p class="info"></p></div><div class="pult"></div></div>`));
   const e = einsatzFeld(ctx), start = bau(html`<button class="haupt">Einsteigen</button>`), tipps = bau(html`<div class="tipps"></div>`), raus = bau(html`<button class="leise raus"></button>`);
   $('.pult', el).append(e.el, start, tipps, raus);
   function zeige(neu = -1) {
@@ -32,7 +32,7 @@ export default function (el, ctx) {
     if (r) {
       if (aktion === 'bus.start') { ende = null; liegt = []; }
       ton.chip();
-      if (aktion === 'bus.tipp') { liegt = r.karten; if (r.fertig) ende = r; zeige(r.karten.length - 1); $$('button', $('.pult', el)).forEach((b) => (b.disabled = true)); await warte(dauer(500)); }
+      if (aktion === 'bus.tipp') { liegt = r.karten; if (r.fertig) ende = r; zeige(r.karten.length - 1); $$('button', $('.pult', el)).forEach((b) => (b.disabled = true)); await warte(dauer(780)); }
       if (r.fertig) schluss(r); else ctx.zeigeGeld();
     }
     warten = false; e.sperre(false); zeige();

@@ -55,11 +55,18 @@ function slot(p, d) {
 /* ---------- Plinko ---------- */
 function plinko(p, d) {
   muss(Object.hasOwn(O.PLINKO, d.risiko), 'Unbekannte Risikostufe.');
-  einsatz(p, d.einsatz);
-  const weg = Array.from({ length: 12 }, () => randInt(2));
-  const fach = weg.reduce((a, b) => a + b, 0);
-  const m = O.PLINKO[d.risiko][fach];
-  return { weg, fach, mult: m / 10, ...ende(p, 'plinko', d.einsatz, anteil(d.einsatz, m, 10)) };
+  const n = d.anzahl ?? 1;
+  muss(Number.isInteger(n) && n >= 1 && n <= O.PLINKO_MAX, `Höchstens ${O.PLINKO_MAX} Bälle auf einmal.`);
+  muss(Number.isSafeInteger(d.einsatz) && d.einsatz >= O.MIN_BET && d.einsatz <= O.MAX_BET, 'Zwischen 1 € und 1.000.000 € pro Ball.');
+  muss(d.einsatz * n <= p.bal, n > 1 ? 'Für so viele Bälle reicht dein Geld nicht.' : 'So viel Geld hast du nicht.');
+  p.bal -= d.einsatz * n;
+  const baelle = Array.from({ length: n }, () => {
+    const weg = Array.from({ length: 12 }, () => randInt(2)), fach = weg.reduce((a, b) => a + b, 0), m = O.PLINKO[d.risiko][fach];
+    return { weg, fach, mult: m / 10, zurueck: anteil(d.einsatz, m, 10) };
+  });
+  const r = ende(p, 'plinko', d.einsatz * n, baelle.reduce((a, b) => a + b.zurueck, 0));
+  p.stats.plinko.n += n - 1;
+  return { baelle, ...r };
 }
 
 /* ---------- Karten ---------- */
@@ -132,10 +139,10 @@ function crashStart(p, d, now) {
   let auto = null;
   if (d.auto != null) {
     auto = Number(d.auto);
-    muss(auto >= 1.01 && auto <= O.CRASH_MAX, 'Auto-Ausstieg zwischen 1,01x und 10.000x.');
+    muss(auto >= 0.51 && auto <= O.CRASH_MAX, 'Auto-Ausstieg zwischen 0,51x und 10.000x.');
   }
   einsatz(p, d.einsatz);
-  p.crash = { bet: d.einsatz, t0: now, punkt: 1 / randUnit(), auto };
+  p.crash = { bet: d.einsatz, t0: now, punkt: O.crashPunkt(randUnit()), auto };
   return {};
 }
 /** Wann endet die laufende Runde von selbst? */
@@ -157,7 +164,7 @@ function crashFertig(p, mult) {
 }
 function crashCash(p, d, now) {
   muss(p.crash, 'Zu spät, die Runde ist vorbei.');
-  return crashPruefen(p, now) || crashFertig(p, Math.max(1, O.crashMult(now - p.crash.t0)));
+  return crashPruefen(p, now) || crashFertig(p, Math.max(O.CRASH_START, O.crashMult(now - p.crash.t0)));
 }
 
 /* ---------- Video Poker ---------- */
@@ -322,7 +329,7 @@ function kiste(p, d) {
   einsatz(p, preis);
   let z = randInt(10_000), i = 0;
   while (z >= O.KISTE_CHANCE[i]) z -= O.KISTE_CHANCE[i++];
-  return { ding: i, ...ende(p, 'kiste', preis, (preis / 100) * wert[i]) };
+  return { kiste: d.kiste, ding: i, zustand: randInt(10_000) / 10_000, ...ende(p, 'kiste', preis, (preis / 100) * wert[i]) };
 }
 
 /* ---------- Pferderennen ---------- */
@@ -373,6 +380,113 @@ function muenzeCash(p) {
   return { mult: 2 ** r.n, ...ende(p, 'muenze', r.bet, r.bet * 2 ** r.n) };
 }
 
+/* ---------- Texas Hold'em gegen den Croupier ---------- */
+function holdemStart(p, d) {
+  muss(!p.holdem, 'Es läuft schon eine Hand.');
+  muss(Number.isSafeInteger(d.einsatz) && d.einsatz * 3 <= p.bal, 'Zum Mitgehen brauchst du noch einmal den doppelten Einsatz. Setz weniger.');
+  einsatz(p, d.einsatz);
+  const used = [];
+  for (let i = 0; i < 5; i++) ziehe(used, 1);
+  p.holdem = { bet: d.einsatz, used };
+  return {};
+}
+function holdemZug(p, d) {
+  const r = p.holdem;
+  muss(r, 'Lass dir erst Karten geben.');
+  muss(d.zug === 'mit' || d.zug === 'raus', 'Mitgehen oder aussteigen?');
+  const H = r.used.slice(0, 2);
+  p.holdem = null;
+  if (d.zug === 'raus') return { raus: true, H, B: r.used.slice(2, 5), ...ende(p, 'holdem', r.bet, 0) };
+  einsatz(p, r.bet * 2);
+  for (let i = 0; i < 4; i++) ziehe(r.used, 1);
+  const B = r.used.slice(2, 7), D = r.used.slice(7, 9);
+  const ich = O.besteHand([...H, ...B]), er = O.besteHand([...D, ...B]);
+  const v = O.vergleiche(ich.w, er.w), q = O.holdemQualifiziert(er.w), ante = r.bet * (1 + O.holdemAnte(ich.w));
+  const zurueck = !q ? ante + r.bet * 2 : v > 0 ? ante + r.bet * 4 : v === 0 ? r.bet * 3 : 0;
+  return { H, B, D, ich, er, qualifiziert: q, sieger: !q || v > 0 ? 'ich' : v === 0 ? 'keiner' : 'er', ...ende(p, 'holdem', r.bet * 3, zurueck) };
+}
+
+/* ---------- Sic Bo ---------- */
+function sicbo(p, d) {
+  const wetten = Object.entries(d.wetten || {});
+  muss(wetten.length > 0 && wetten.length <= 60, 'Setz erst etwas auf den Tisch.');
+  let summe = 0;
+  for (const [k, c] of wetten) {
+    muss(Object.hasOwn(O.SICBO, k) && Number.isSafeInteger(c) && c >= O.MIN_BET && c <= O.MAX_BET, 'Ungültiger Einsatz.');
+    summe += c;
+  }
+  einsatz(p, summe);
+  const w = [1 + randInt(6), 1 + randInt(6), 1 + randInt(6)];
+  let zurueck = 0;
+  for (const [k, c] of wetten) { const [a, b] = O.sicboPays(k, w); if (a) zurueck += anteil(c, a, b); }
+  p.sicbos = [w, ...(p.sicbos || [])].slice(0, 10);
+  return { w, ...ende(p, 'sicbo', summe, zurueck) };
+}
+
+/* ---------- Keno ---------- */
+function keno(p, d) {
+  const t = d.tipps;
+  muss(Array.isArray(t) && t.length >= 1 && t.length <= O.KENO_MAX && new Set(t).size === t.length && t.every((n) => Number.isInteger(n) && n >= 1 && n <= 80), 'Wähle 1 bis 10 Zahlen.');
+  einsatz(p, d.einsatz);
+  const zahlen = [], used = [];
+  while (zahlen.length < 20) { const n = 1 + randInt(80); if (!used.includes(n)) { used.push(n); zahlen.push(n); } }
+  const treffer = t.filter((n) => zahlen.includes(n)).length;
+  return { zahlen, treffer, mult: O.kenoMult(t.length, treffer), ...ende(p, 'keno', d.einsatz, anteil(d.einsatz, ...O.kenoPays(t.length, treffer))) };
+}
+
+/* ---------- Turm ---------- */
+function turmStart(p, d) {
+  muss(!p.turm, 'Es läuft schon ein Aufstieg.');
+  muss(Object.hasOwn(O.TURM, d.stufe), 'Unbekannte Schwierigkeit.');
+  einsatz(p, d.einsatz);
+  p.turm = { bet: d.einsatz, stufe: d.stufe, weg: [] };
+  return {};
+}
+function turmAuf(p, d) {
+  const r = p.turm;
+  muss(r, 'Starte erst einen Aufstieg.');
+  const [felder, fallen] = O.TURM[r.stufe];
+  muss(Number.isInteger(d.feld) && d.feld >= 0 && d.feld < felder, 'Dieses Feld gibt es nicht.');
+  const f = new Set();
+  while (f.size < fallen) f.add(randInt(felder));
+  r.weg.push({ feld: d.feld, fallen: [...f] });
+  if (f.has(d.feld)) { p.turm = null; return { weg: r.weg, stufe: r.stufe, boom: true, ...ende(p, 'turm', r.bet, 0) }; }
+  return r.weg.length === O.TURM_HOCH ? turmCash(p) : { sicher: true };
+}
+function turmCash(p) {
+  const r = p.turm;
+  muss(r && r.weg.length, 'Nimm erst eine Etage.');
+  p.turm = null;
+  return { weg: r.weg, stufe: r.stufe, ...ende(p, 'turm', r.bet, anteil(r.bet, ...O.turmPays(r.stufe, r.weg.length))) };
+}
+
+/* ---------- Hi-Lo ---------- */
+const hiloMult = (r) => { const [a, b] = O.hiloPays(r.s); return Number((a * 10_000n) / b) / 10_000; };
+function hiloStart(p, d) {
+  muss(!p.hilo, 'Es läuft schon eine Runde.');
+  einsatz(p, d.einsatz);
+  p.hilo = { bet: d.einsatz, k: [randInt(52)], s: [] };
+  return {};
+}
+function hiloTipp(p, d) {
+  const r = p.hilo;
+  muss(r, 'Starte erst eine Runde.');
+  muss(['hoeher', 'tiefer', 'gleich'].includes(d.tipp), 'Höher, tiefer oder gleich?');
+  const alt = r.k.at(-1), n = O.hiloChance(d.tipp, alt), k = randInt(52);
+  muss(n > 0, 'Das kann nicht passieren. Nimm einen anderen Tipp.');
+  r.k.push(k);
+  if (!O.hiloTrifft(d.tipp, alt, k)) { p.hilo = null; return { karten: r.k, falsch: true, ...ende(p, 'hilo', r.bet, 0) }; }
+  r.s.push(n);
+  return hiloMult(r) >= O.HILO_MAX ? hiloCash(p) : { karte: k };
+}
+function hiloCash(p) {
+  const r = p.hilo;
+  muss(r && r.s.length, 'Tippe erst einmal richtig.');
+  p.hilo = null;
+  return { karten: r.k, mult: hiloMult(r), ...ende(p, 'hilo', r.bet, anteil(r.bet, ...O.hiloPays(r.s))) };
+}
+export const hiloSicht = (r) => r && { bet: r.bet, k: r.k, n: r.s.length, mult: hiloMult(r) };
+
 /* ---------- Glücksrad ---------- */
 function rad(p, d, now, heute) {
   if (p.radTag !== heute) { p.radTag = heute; p.radN = 0; }
@@ -394,8 +508,12 @@ export const AKTIONEN = {
   slot5, los, kiste, rennen, wuerfel,
   'bus.start': busStart, 'bus.tipp': busTipp, 'bus.cash': busCash,
   'muenze.start': muenzeStart, 'muenze.wurf': muenzeWurf, 'muenze.cash': muenzeCash,
+  'holdem.start': holdemStart, 'holdem.zug': holdemZug,
+  sicbo, keno,
+  'turm.start': turmStart, 'turm.auf': turmAuf, 'turm.cash': turmCash,
+  'hilo.start': hiloStart, 'hilo.tipp': hiloTipp, 'hilo.cash': hiloCash,
   rad,
 };
 /** Geld, das gerade auf einem Tisch liegt. */
 export const imSpiel = (p) =>
-  (p.mines?.bet || 0) + (p.crash?.bet || 0) + (p.poker?.bet || 0) + (p.bus?.bet || 0) + (p.muenze?.bet || 0) + (p.bj ? bjGesetzt(p.bj) : 0);
+  (p.mines?.bet || 0) + (p.crash?.bet || 0) + (p.poker?.bet || 0) + (p.bus?.bet || 0) + (p.muenze?.bet || 0) + (p.holdem?.bet || 0) + (p.turm?.bet || 0) + (p.hilo?.bet || 0) + (p.bj ? bjGesetzt(p.bj) : 0);

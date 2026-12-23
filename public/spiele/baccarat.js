@@ -3,13 +3,13 @@ import { $, $$, bau, html, dauer, einsatzFeld, karte, ton, warte } from '../ui.j
 const WETTEN = [['spieler', 'Spieler', '2,03×'], ['gleich', 'Unentschieden', '10,51×'], ['bank', 'Bank', '1,97×']];
 export default function (el, ctx) {
   let auf = 'spieler', laeuft = false;
-  el.append(bau(html`<div class="baccarat">
-    <div class="buehne filz blau"><div class="zweiseiten">
+  el.append(bau(html`<div class="tisch">
+    <div class="buehne"><div class="zweiseiten">
       <section class="S"><h2>Spieler <output></output></h2><div class="hand"></div></section>
       <section class="B"><h2>Bank <output></output></h2><div class="hand"></div></section></div></div>
     <div class="pult"><div class="wahl" role="radiogroup" aria-label="Worauf setzt du?">${WETTEN.map(([k, t, q]) => html`<button role="radio" data-a="${k}">${t}<small>${q}</small></button>`)}</div></div></div>`));
   const e = einsatzFeld(ctx), knopf = bau(html`<button class="haupt">Karten geben</button>`);
-  $('.pult', el).append(e.el, knopf);
+  $('.pult', el).prepend(e.el); $('.pult', el).append(knopf);
   const zeige = () => $$('.wahl button', el).forEach((b) => { b.setAttribute('aria-checked', b.dataset.a === auf); b.disabled = laeuft; });
   $('.wahl', el).onclick = (ev) => { const b = ev.target.closest('button'); if (b) { auf = b.dataset.a; zeige(); ton.chip(); } };
   const leer = () => $$('.hand', el).forEach((h) => (h.innerHTML = String(karte(null)) + karte(null)));
@@ -25,7 +25,7 @@ export default function (el, ctx) {
         if (i === 2) await warte(dauer(450));
         $(`.${s} .hand`, el).append(bau(karte(r[s][i], { neu: true })));
         $(`.${s} output`, el).textContent = wert(r[s].slice(0, i + 1));
-        ton.chip(); await warte(dauer(380));
+        ton.chip(); await warte(dauer(560));
       }
       if (r.sieger !== 'gleich') $(r.sieger === 'spieler' ? '.S' : '.B', el).classList.add('sieg');
       ctx.fertig(r, { spieler: 'Spieler gewinnt', bank: 'Bank gewinnt', gleich: 'Unentschieden' }[r.sieger]);

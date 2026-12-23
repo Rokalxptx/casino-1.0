@@ -1,68 +1,79 @@
-import { $, $$, bau, html, roh, geld, plus, zahl, datum, dauer, drehe, frage, radSvg, ton, merke } from './ui.js';
+import { $, $$, bau, bild, html, roh, geld, plus, zahl, komma, datum, dauer, frage, ruhig, ton, merke } from './ui.js';
 import { api as netz } from './api.js';
-import { WHEEL, SPINS_PER_DAY } from './odds.js';
-import { bild } from './kunst.js';
+import { SPINS_PER_DAY, KISTEN, KISTE_STUFE } from './odds.js';
+import { DINGE, KISTENFARBE, STUFENFARBE, STUFEN, zustand } from './dinge.js';
+import { ERFOLGE } from './erfolge.js';
 import { wahl, flurfunk } from './sprueche.js';
-import roulette from './spiele/roulette.js';
-import blackjack from './spiele/blackjack.js';
-import slot from './spiele/slot.js';
-import poker from './spiele/poker.js';
-import baccarat from './spiele/baccarat.js';
-import plinko from './spiele/plinko.js';
-import crash from './spiele/crash.js';
-import mines from './spiele/mines.js';
-import bus from './spiele/bus.js';
-import lose from './spiele/los.js';
-import kisten from './spiele/kisten.js';
-import slot5 from './spiele/slot5.js';
-import rennen from './spiele/rennen.js';
-import wuerfel from './spiele/wuerfel.js';
-import muenze from './spiele/muenze.js';
+import { gluecksrad } from './rad.js';
+import { ECKEN, KONTRAST, LEUCHTEN, RUECKEN, SCHRIFT, STANDARD, THEMEN, gueltig, wende } from './design.js';
+import { rueckenBild, setzeRuecken } from './karten.js';
 
 const api = globalThis.ZERO_API || netz;
+/** t Titel, k Kurztext, a Leuchtfarbe, g Gruppen, r Regeln in Kurzform, h Hausvorteil */
 const SPIELE = {
-  roulette: { t: 'Roulette', k: 'Echter Kessel mit 37 Fächern', f: 'gruen', bau: roulette },
-  blackjack: { t: 'Blackjack', k: 'Der Croupier steht auf 17', f: 'petrol', bau: blackjack },
-  slot: { t: 'Einarmiger Bandit', k: 'Drei Siebenen zahlen 500×', f: 'rot', bau: slot },
-  crash: { t: 'Crash', k: 'Aussteigen, bevor es knallt', f: 'orange', bau: crash },
-  poker: { t: 'Video Poker', k: 'Royal Flush zahlt 976×', f: 'blau', bau: poker },
-  mines: { t: 'Mines', k: '25 Felder, du wählst die Minen', f: 'ocker', bau: mines },
-  plinko: { t: 'Plinko', k: 'Bis zu 170× am Rand', f: 'pflaume', bau: plinko },
-  baccarat: { t: 'Baccarat', k: 'Spieler, Bank oder unentschieden', f: 'blau', bau: baccarat },
-  kiste: { t: 'Kisten öffnen', k: 'Vom Kaugummi bis zum Karambit', f: 'nacht', bau: kisten },
-  los: { t: 'Rubbellose', k: 'Lose für 5 € bis 5.000 €', f: 'tuerkis', bau: lose },
-  bus: { t: 'Ride the Bus', k: 'Vier Karten, vier Fragen', f: 'backstein', bau: bus },
-  slot5: { t: 'Zero Deluxe', k: 'Fünf Walzen, zehn Linien', f: 'pink', bau: slot5 },
-  rennen: { t: 'Pferderennen', k: 'Setz auf Rüdiger. Oder lieber nicht.', f: 'wiese', bau: rennen },
-  wuerfel: { t: 'Würfel', k: 'Du bestimmst das Risiko', f: 'stahl', bau: wuerfel },
-  muenze: { t: 'Münzwurf', k: 'Doppelt oder nichts', f: 'ocker', bau: muenze },
+  roulette: { t: 'Roulette', k: '37 Fächer, echter Kessel', a: '#ff3b52', g: 'tisch', h: '0 %', r: ['Klick auf den Tisch, um den gewählten Chip zu setzen. Du kannst beliebig viele Felder belegen.', 'Eine Zahl zahlt das 37-Fache, Dutzend und Kolonne 3,08×, Rot oder Schwarz 2,06×.', 'Ein echtes Casino zahlt auf eine Zahl nur das 36-Fache. Der Unterschied ist sein Gewinn.'] },
+  blackjack: { t: 'Blackjack', k: 'Der Croupier steht auf 17', a: '#3d8bff', g: 'karten', h: 'rund 0,5 % bei guter Strategie', r: ['Komm näher an 21 als der Croupier, ohne darüber zu landen.', 'Blackjack zahlt 3 zu 2. Teilen geht bis zu vier Hände, Verdoppeln mit den ersten zwei Karten.', 'Sechs Decks, jede Runde frisch gemischt. Hier zählt Können.'] },
+  holdem: { t: 'Texas Hold’em', k: 'Du gegen den Croupier', a: '#22d07a', g: 'karten', h: 'rund 0,2 % vom Ante bei perfektem Spiel', r: ['Du bekommst zwei Karten und siehst drei auf dem Tisch. Dann steigst du aus oder legst den doppelten Ante nach.', 'Der Croupier braucht mindestens ein Paar Vieren. Sonst bekommst du den Ante bezahlt und den Rest zurück.', 'Richtig ist Mitgehen in etwa 82 % der Fälle. Wer nur bei starken Händen mitgeht, verliert.'] },
+  crash: { t: 'Crash', k: 'Startet bei 0,5×', a: '#ff7a1f', g: 'sofort', h: '0 % ab 1,25×', r: ['Die Rakete startet bei 0,5×. Wer unter 1× aussteigt, macht Verlust.', 'Jede fünfte Rakete stürzt ab, bevor sie 1,25× erreicht. Dein Einsatz ist dann weg.', 'Ab 1,25× ist jeder Ausstieg genau fair: Die Chance auf x ist 1/x. 2× klappt jedes zweite Mal.'] },
+  plinko: { t: 'Plinko', k: 'Bis zu 50 Bälle pro Klick', a: '#ff3d9a', g: 'sofort', h: '0 %', r: ['Halte den Knopf gedrückt, dann regnet es Bälle. Der Einsatz gilt pro Ball.', 'An jedem Stift geht es 50 zu 50 nach links oder rechts. Die Mitte trifft der Ball in 22,6 % der Fälle.', 'Einen der beiden Ränder trifft er in einem von 2.048 Fällen.'] },
+  kiste: { t: 'Kisten öffnen', k: '88 Skins in 8 Kisten', a: '#ffb52e', g: 'sofort', h: '0 %', r: ['Fundraten wie bei CS:GO: 79,92 % blau, 15,98 % lila, 3,2 % pink, 0,64 % rot, 0,26 % gold.', 'Der Inhalt ist im Schnitt genau so viel wert, wie die Kiste kostet, und wird sofort ausgezahlt.', 'Jeder Skin landet in deinem Lexikon. Der Zustand ist nur Optik.'] },
+  mines: { t: 'Mines', k: '25 Felder, du wählst die Minen', a: '#1fd99a', g: 'sofort', h: '0 %', r: ['Decke Edelsteine auf und steig aus, bevor du eine Mine triffst.', 'Jedes Feld zahlt genau das, was es an Risiko kostet, egal wie viele Minen du wählst.'] },
+  turm: { t: 'Turm', k: 'Acht Etagen bis 6.561×', a: '#4d7dff', g: 'sofort', h: '0 %', r: ['Wähle auf jeder Etage ein Feld. Triffst du eine Falle, stürzt du ab.', 'Leicht zahlt pro Etage 1,33×, mittel 1,5×, schwer 2×, irre 3×.', 'Du kannst nach jeder Etage aussteigen.'] },
+  slot: { t: 'Einarmiger Bandit', k: 'Drei Siebenen zahlen 500×', a: '#ff3348', g: 'automat', h: '0 %', r: ['Drei gleiche Symbole in der Mitte gewinnen, zwei Kirschen verdoppeln.', 'Drei Walzen mit je 20 Stopps, 8.000 Stellungen. Alle Gewinne zusammen ergeben genau 8.000 Einsätze.'] },
+  slot5: { t: 'Zero Deluxe', k: 'Fünf Walzen, zehn Linien', a: '#23d57c', g: 'automat', h: '0 %', r: ['Drei oder mehr gleiche Symbole von links auf einer der zehn Linien gewinnen.', 'Die grüne Null ersetzt jedes Symbol.', '3,2 Millionen Stellungen, und jede Linie zahlt über alle genau ihren Einsatz zurück.'] },
+  poker: { t: 'Video Poker', k: 'Royal Flush zahlt 976×', a: '#6a7bff', g: 'karten', h: '0 % bei perfektem Spiel', r: ['Fünf Karten, behalte die guten, tausche einmal den Rest.', 'Ab einem Paar Buben gibt es Geld. Jeder Fehler kostet dich auf Dauer etwas.'] },
+  hilo: { t: 'Hi-Lo', k: 'Höher, tiefer oder gleich', a: '#19c8ff', g: 'karten', h: '0 %', r: ['Rate, ob die nächste Karte höher, tiefer oder gleich ist. Zwei ist die niedrigste, Ass die höchste.', 'Jede Karte kommt aus einem frischen Deck. Jeder Tipp zahlt 13 geteilt durch die Zahl der passenden Ränge.'] },
+  baccarat: { t: 'Baccarat', k: 'Spieler, Bank oder Gleichstand', a: '#a35bff', g: 'karten', h: '0 %', r: ['Wer näher an 9 kommt, gewinnt. Bilder und Zehnen zählen null.', 'Acht Decks, echte Ziehregeln. Spieler gewinnt 44,6 %, Bank 45,9 %, Gleichstand 9,5 %.'] },
+  bus: { t: 'Ride the Bus', k: 'Vier Karten, vier Fragen', a: '#ff4438', g: 'karten', h: '0 %', r: ['Farbe, höher oder tiefer, dazwischen oder außerhalb, Kartenfarbe. Nach jeder richtigen Antwort darfst du aussteigen.', 'Ein Deck, gezogene Karten kommen nicht zurück. Gleicher Kartenwert zählt immer als falsch.'] },
+  sicbo: { t: 'Sic Bo', k: 'Drei Würfel, 45 Wetten', a: '#ffd23f', g: 'tisch', h: '0 %', r: ['Setz auf Summen, Paare, Drillinge oder einzelne Zahlen.', 'Jede Wette zahlt 216 geteilt durch die Zahl der passenden Würfe.', 'Eine einzelne Zahl zahlt 2×, 3× oder 21×, je nachdem wie oft sie fällt.'] },
+  keno: { t: 'Keno', k: '20 aus 80 Kugeln', a: '#ff5fb0', g: 'sofort', h: '0 %', r: ['Wähle 1 bis 10 Zahlen, dann werden 20 von 80 Kugeln gezogen.', 'Staatliches Keno behält etwa die Hälfte. Hier kommt im Schnitt alles zurück.'] },
+  los: { t: 'Rubbellose', k: 'Lose für 5 € bis 5.000 €', a: '#34d1bf', g: 'sofort', h: '0 %', r: ['Rubbel mit Finger oder Maus. Dreimal der gleiche Betrag gewinnt.', 'Von einer Million Losen jeder Sorte steht fest, wie viele was gewinnen. Zusammen zahlen sie genau ihren Preis aus.'] },
+  rennen: { t: 'Pferderennen', k: 'Setz auf Rüdiger', a: '#8bdc3f', g: 'tisch', h: '0 %', r: ['Die Siegchance steht an jedem Pferd, die Quote ist 100 geteilt durch die Chance.'] },
+  wuerfel: { t: 'Würfel', k: 'Du bestimmst das Risiko', a: '#ff4a6a', g: 'sofort', h: '0 %', r: ['Stell deine Gewinnchance zwischen 1 und 95 % ein. Ausgezahlt wird 100 geteilt durch die Chance.'] },
+  muenze: { t: 'Münzwurf', k: 'Doppelt oder nichts', a: '#f5b83d', g: 'tisch', h: '0 %', r: ['Die Münze ist fair. Jeder richtige Tipp verdoppelt, ein falscher kostet alles.', 'Nach jedem Treffer kannst du mitnehmen, was da liegt.'] },
 };
+const GRUPPEN = [['', 'Alle'], ['tisch', 'Tische'], ['karten', 'Karten'], ['automat', 'Automaten'], ['sofort', 'Schnelle Spiele']];
 const haupt = $('#haupt'), kopf = $('#kopf'), rufer = $('#croupier');
-let ich = null, feed = [], halt = false, spiel = null, liveAus = null, seite = '', tafelDaten = null, uhr;
+let ich = null, feed = [], halt = false, spiel = null, liveAus = null, seite = '', tafelDaten = null, uhr, rad = null, aufbau = 0;
+
+/* ---------- Eigenes Design ---------- */
+let design = STANDARD;
+function nimmDesign(d) {
+  if (JSON.stringify(d) === JSON.stringify(design) && document.documentElement.dataset.thema) return;
+  design = d; wende(d); setzeRuecken(RUECKEN[d.ruecken][1]); merke('design', JSON.stringify(d));
+}
+try { nimmDesign(gueltig(JSON.parse(merke('design')))); } catch { nimmDesign(STANDARD); }
 
 /* ---------- Geldanzeige ---------- */
-let gezeigt = 0;
-function zeigeGeld(c = ich.bal) {
+// verdeckt: schon gutgeschrieben, aber noch nicht gezeigt (Bälle in der Luft). unterwegs: Einsätze, deren Antwort noch fehlt.
+let gezeigt = 0, verdeckt = 0, unterwegs = 0, offeneZuege = 0;
+const sichtbar = () => ich.bal - verdeckt - unterwegs;
+function zeigeGeld() {
   halt = false;
-  const el = $('#geld');
+  const el = $('#geld'), c = sichtbar();
   if (!el) return;
   const von = gezeigt; gezeigt = c;
   el.classList.toggle('leer', c < 100);
-  if (von === c || dauer(1000) < 1000) { el.textContent = geld(c); return; }
-  const t0 = performance.now(), lauf = `${t0}`;
-  el.dataset.lauf = lauf;
+  if (von === c) { el.textContent = geld(c); return; }
+  el.classList.remove('hoch', 'runter'); void el.offsetWidth; el.classList.add(c > von ? 'hoch' : 'runter');
+  if (ruhig()) { el.textContent = geld(c); return; }
+  const t0 = performance.now(), nr = `${t0}`;
+  el.dataset.lauf = nr;
   const schritt = (t) => {
-    if (el.dataset.lauf !== lauf) return;
-    const x = Math.min(1, (t - t0) / 600), e = 1 - (1 - x) ** 3;
+    if (el.dataset.lauf !== nr) return;
+    const x = Math.min(1, Math.max(0, (t - t0) / 550)), e = 1 - (1 - x) ** 3;
     el.textContent = x < 1 ? zahl((von + (c - von) * e) / 100) + ' €' : geld(c);
     if (x < 1) requestAnimationFrame(schritt);
   };
   requestAnimationFrame(schritt);
 }
 function neuerStand(neu, vonAussen) {
+  // Während eigene Züge laufen, bringt ihre Antwort ohnehin den neuesten Stand.
+  if (vonAussen && (offeneZuege || (ich && neu.nr < ich.nr))) return;
   ich = ctx.ich = neu;
+  if (vonAussen && seite !== 'design') nimmDesign(neu.design);
   if (!halt) { zeigeGeld(); if (vonAussen) spiel?.neu?.(); }
-  if (seite === '' && vonAussen && !$('.radbuehne.dreht')) radInfo();
+  if (seite === '' && vonAussen && !rad?.dreht) radInfo();
 }
 
 /* ---------- Croupier ---------- */
@@ -74,35 +85,57 @@ function croupier(text, titel, art = '') {
 }
 rufer.onclick = () => { rufer.innerHTML = ''; };
 
+/* ---------- Neue Erfolge ---------- */
+const wartend = [];
+let ehrt = false;
+function ehre(l) { wartend.push(...l); if (!ehrt) naechsteEhre(); }
+function naechsteEhre() {
+  const k = wartend.shift();
+  ehrt = !!k;
+  if (!k) return;
+  const e = ERFOLGE[k], el = bau(html`<a class="ehrung" href="#lexikon">${bild(e.bild)}<span><small>Neuer Erfolg</small><b>${e.name}</b>${e.text}</span></a>`);
+  document.body.append(el);
+  setTimeout(() => { el.classList.add('weg'); setTimeout(() => { el.remove(); naechsteEhre(); }, 400); }, wartend.length > 2 ? 1500 : 3200);
+}
+
 /* ---------- Was ein Spieltisch benutzen darf ---------- */
 const ctx = {
   ich: null,
   meldung: (t) => croupier(t, '', 'hinweis'),
+  sage: (art, titel, r) => croupier(wahl(art, { g: geld(Math.abs(r?.netto || 0)), s: r?.serie }), titel, r ? (r.netto < 0 ? 'minus' : r.netto > 0 ? 'plus' : '') : ''),
   zeigeGeld: () => zeigeGeld(),
-  /** Schickt einen Zug an den Server. Bis fertig() bleibt der neue Kontostand verdeckt. */
+  /** Hält einen Gewinn zurück, bis er auf dem Bildschirm angekommen ist. Mit Minus wieder freigeben. */
+  verdecke(c) { verdeckt += c; },
+  frei: () => sichtbar(),
+  /** Schickt einen Zug an den Server. Bis fertig() oder zeigeGeld() bleibt der neue Kontostand verdeckt. */
   async zug(aktion, daten, abzug = 0) {
     if (Number.isNaN(abzug)) { ctx.meldung('Gib einen Einsatz in Euro ein, zum Beispiel 50.'); return null; }
-    const vorher = ich.bal;
-    halt = true;
-    if (abzug && abzug <= vorher) { $('#geld').dataset.lauf = ''; $('#geld').textContent = geld(gezeigt = vorher - abzug); }
+    if (abzug > sichtbar()) abzug = 0;
+    halt = true; offeneZuege++; unterwegs += abzug;
+    if (abzug) { const el = $('#geld'); el.dataset.lauf = ''; el.textContent = geld(gezeigt = sichtbar()); }
+    let a;
     try {
-      const a = await api.ruf('spiel', { aktion, daten });
-      ich = ctx.ich = a.ich;
-      return a.result;
+      a = await api.ruf('spiel', { aktion, daten });
     } catch (e) {
+      offeneZuege--; unterwegs -= abzug;
       if (e.status === 401) { abgemeldet(); return null; }
       zeigeGeld(); ctx.meldung(e.message);
       if (e.status === 0 || e.status === 500) holeStand();
       return null;
     }
+    offeneZuege--; unterwegs -= abzug;
+    if (!ich) return null;
+    if (a.ich.nr > ich.nr) ich = ctx.ich = a.ich;
+    if (a.result.erfolge) neueErfolge.push(...a.result.erfolge);
+    return a.result;
   },
   async crashEnde(signal) {
-    try { const a = await api.ruf('crash', {}, signal); if (!a.ich.crash) ich = ctx.ich = a.ich; return a; } catch { return null; }
+    try { const a = await api.ruf('crash', {}, signal); if (!a.ich.crash && ich) { ich = ctx.ich = a.ich; if (a.result?.erfolge) neueErfolge.push(...a.result.erfolge); } return a; } catch { return null; }
   },
+  ehre() { if (neueErfolge.length) ehre(neueErfolge.splice(0)); },
   fertig(r, titel) {
     zeigeGeld();
-    const n = r.netto, w = { g: geld(Math.abs(n)), s: r.serie };
-    const vorher = ich.bal - n;
+    const n = r.netto, vorher = ich.bal - n;
     let art, ton_ = 'verlust';
     if (n < 0) {
       if (ich.bal + ich.imSpiel < 100) art = 'pleite';
@@ -110,17 +143,30 @@ const ctx = {
       else art = -n >= Math.max(200_000, vorher * 0.25) ? 'gross' : 'verlust';
     } else if (n === 0) { art = 'patt'; ton_ = 'chip'; } else { art = n >= Math.max(200_000, vorher * 0.25) || r.zurueck >= r.gesetzt * 20 ? 'jackpot' : 'gewinn'; ton_ = art === 'jackpot' ? 'gross' : 'gewinn'; }
     ton[ton_]();
-    croupier(wahl(art, w), html`${titel} <em>${plus(n)}</em>`, n < 0 ? 'minus' : n > 0 ? 'plus' : '');
+    ctx.sage(art, html`${titel} <em>${plus(n)}</em>`, r);
+    ctx.blitz(n);
     if (art === 'jackpot') regen();
+    ctx.ehre(); bilanz();
   },
+  /** Lässt den Betrag über der Bühne aufleuchten. */
+  blitz(n) {
+    const b = $('.buehne');
+    if (!b || !n) return;
+    $('.betrag', b)?.remove();
+    b.classList.remove('gewonnen', 'verloren'); void b.offsetWidth; b.classList.add(n > 0 ? 'gewonnen' : 'verloren');
+    if (n > 0) { const el = bau(html`<output class="betrag">${plus(n)}</output>`); b.append(el); setTimeout(() => el.remove(), 2200); }
+  },
+  bilanz: () => bilanz(),
+  regen: () => regen(),
 };
+const neueErfolge = [];
 
 /** Münzregen bei großen Gewinnen. */
 function regen() {
-  if (dauer(1000) < 1000) return;
-  const el = bau(html`<div class="regen" aria-hidden="true">${Array.from({ length: 36 }, () => html`<i style="left:${(Math.random() * 100).toFixed(1)}%;animation-delay:${(Math.random() * 0.9).toFixed(2)}s;--x:${(Math.random() * 120 - 60).toFixed(0)}px"></i>`)}</div>`);
+  if (ruhig()) return;
+  const el = bau(html`<div class="regen" aria-hidden="true">${Array.from({ length: 34 }, () => { const s = 18 + Math.random() * 30; return html`<i style="left:${(Math.random() * 100).toFixed(1)}%;width:${s.toFixed(0)}px;height:${s.toFixed(0)}px;animation-delay:${(Math.random() * 1.1).toFixed(2)}s;animation-duration:${(1.7 + Math.random() * 1.3).toFixed(2)}s;--x:${(Math.random() * 160 - 80).toFixed(0)}px;--r:${(2 + Math.random() * 5).toFixed(1)}turn"></i>`; })}</div>`);
   document.body.append(el);
-  setTimeout(() => el.remove(), 3600);
+  setTimeout(() => el.remove(), 4400);
 }
 
 async function holeStand() {
@@ -132,25 +178,30 @@ async function holeStand() {
 }
 
 /* ---------- Seiten ---------- */
-const NAV = [['', 'Spieltische'], ['rangliste', 'Rangliste'], ['quoten', 'Quoten'], ['profil', 'Profil']];
+const NAV = [['', 'Spiele'], ['lexikon', 'Lexikon'], ['rangliste', 'Rangliste'], ['quoten', 'Quoten'], ['profil', 'Profil']];
 const ICON = {
-  '': '<path d="M12 3l3 5 6 1-4 4 1 6-6-3-6 3 1-6-4-4 6-1z"/>',
-  rangliste: '<path d="M4 20v-7h4v7M10 20V5h4v15M16 20v-10h4v10"/>',
-  quoten: '<path d="M6 18L18 6"/><circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/>',
-  profil: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/>',
+  '': '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',
+  lexikon: '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"/>',
+  rangliste: '<path d="M4 20v-7h4.500v7M9.750 20V5h4.500v15M15.5 20v-10H20v10"/>',
+  quoten: '<path d="M6 18L18 6"/><circle cx="7.5" cy="7.5" r="2.7"/><circle cx="16.5" cy="16.5" r="2.7"/>',
+  profil: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.500c.8-4.3 3.6-6.2 7.5-6.200s6.7 1.9 7.5 6.2"/>',
 };
+const svg = (d, art = '') => html`<svg viewBox="0 0 24 24" class="${art}" aria-hidden="true">${roh(d)}</svg>`;
+const LOGO = roh('<svg viewBox="0 0 40 40" class="zeichen" aria-hidden="true"><ellipse cx="20" cy="20" rx="10" ry="14.5"/></svg>');
 function kopfzeile() {
   kopf.hidden = false;
-  kopf.innerHTML = html`<a class="logo" href="#" aria-label="Casino Zero, zu den Spieltischen">Casino <b>Zero</b></a>
-    <nav>${NAV.map(([k, t]) => html`<a href="#${k}" data-nav="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${roh(ICON[k])}</svg>${t}</a>`)}</nav>
-    <div class="konto"><button id="ton" aria-pressed="${ton.an}" aria-label="Ton"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="welle" d="M16 9c2 2 2 4 0 6M18.5 6.5c4 4 4 7 0 11"/></svg></button><output id="geld" aria-label="Kontostand">${geld(ich.bal)}</output></div>`;
+  kopf.innerHTML = html`<a class="logo" href="#" aria-label="Casino Zero, zu den Spielen">${LOGO}<span>Casino Zero</span></a>
+    <nav>${NAV.map(([k, t]) => html`<a href="#${k}" data-nav="${k}">${svg(ICON[k])}<span>${t}</span></a>`)}</nav>
+    <div class="konto"><a href="#design" class="malen" data-nav="design" aria-label="Design">${svg('<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.6 0 2-1 1.6-2.1-.5-1.4.3-2.6 1.900-2.600h2a3 3 0 0 0 3-3c0-5.200-3.800-9.300-8.500-9.300z"/><circle cx="8" cy="11" r=".9"/><circle cx="11" cy="7.500" r=".9"/><circle cx="15.500" cy="8.500" r=".9"/>')}</a><output id="geld" aria-label="Kontostand">${geld(ich.bal)}</output><button id="ton" aria-pressed="${ton.an}" aria-label="Ton">${svg('<path d="M4 9.500v5h3.500l4.5 4v-13l-4.5 4z"/><path class="welle" d="M15.5 9.500c1.5 1.5 1.5 3.5 0 5M18 7c3 3 3 7 0 10"/>')}</button></div>`;
   gezeigt = ich.bal;
   $('#geld').classList.toggle('leer', ich.bal < 100);
   $('#ton').onclick = (e) => { ton.schalte(); e.currentTarget.setAttribute('aria-pressed', ton.an); ton.chip(); };
 }
-function zeigeSeite() {
+async function zeigeSeite() {
   if (!ich) return;
-  spiel?.ende?.(); spiel = null; clearInterval(uhr);
+  const nr = ++aufbau;
+  spiel?.ende?.(); spiel = null; rad?.ende(); rad = null; clearInterval(uhr);
+  verdeckt = 0;
   if (halt) zeigeGeld();
   seite = location.hash.slice(1);
   haupt.innerHTML = ''; haupt.onclick = null; rufer.innerHTML = '';
@@ -158,33 +209,42 @@ function zeigeSeite() {
   scrollTo(0, 0);
   const s = SPIELE[seite];
   document.title = s ? `${s.t} · Casino Zero` : 'Casino Zero';
-  if (s) {
-    haupt.append(bau(html`<header class="tischkopf"><h1>${s.t}</h1><a href="#">Zurück zum Saal</a></header>`));
-    const el = document.createElement('div');
-    haupt.append(el);
-    spiel = s.bau(el, ctx) || {};
-  } else ({ rangliste, quoten, profil }[seite] || saal)();
+  document.body.classList.toggle('imspiel', !!s);
+  if (!s) return ({ rangliste, quoten, profil, lexikon, design: designSeite }[seite] || saal)();
+  const mod = await import(`./spiele/${{ kiste: 'kisten' }[seite] || seite}.js`).catch(() => null);
+  if (nr !== aufbau) return;
+  if (!mod) { haupt.append(bau(html`<div class="leer"><h1>Das Spiel lädt nicht</h1><p>Prüf dein Internet und lade die Seite neu.</p><a class="knopf haupt" href="#">Zu den Spielen</a></div>`)); return; }
+  const el = bau(html`<div class="spielseite s-${seite}" style="--a:${s.a}"><header class="spielkopf"><a href="#" class="zurueck" aria-label="Zurück zu den Spielen">${svg('<path d="M14.5 5l-7 7 7 7"/>')}</a><h1>${s.t}</h1></header><div class="tischplatz"></div>
+    <div class="unterm"><section class="regeln"><h2>So geht’s</h2><ul>${s.r.map((x) => html`<li>${x}</li>`)}</ul><p class="vorteil"><span>Hausvorteil</span><b>${s.h}</b></p></section>
+    <section class="meine"><h2>Deine Bilanz</h2><div></div></section></div>
+    <section class="mehr"><h2>Weiter spielen</h2><div class="streifen">${Object.keys(SPIELE).filter((k) => k !== seite).slice(0, 8).map((k) => kachel(k))}</div></section></div>`);
+  haupt.append(el); bilanz();
+  spiel = mod.default($('.tischplatz', el), ctx) || {};
 }
+/** Eigene Zahlen zum offenen Spiel. */
+function bilanz() {
+  const el = $('.meine div'), s = ich?.stats[seite];
+  if (!el) return;
+  const letzte = ich.letzte.filter((x) => x.s === seite);
+  el.innerHTML = s ? html`<dl><div><dt>Runden</dt><dd>${zahl(s.n)}</dd></div><div><dt>Gesetzt</dt><dd>${geld(Math.round(s.ein / 100) * 100)}</dd></div><div><dt>Ergebnis</dt><dd class="${s.aus < s.ein ? 'minus' : 'plus'}">${plus(s.aus - s.ein)}</dd></div></dl>${letzte.length ? html`<ol class="letzte">${letzte.slice(0, 8).map((x) => html`<li class="${x.n < 0 ? 'minus' : x.n ? 'plus' : ''}">${plus(x.n)}</li>`)}</ol>` : ''}` : html`<p>Noch keine Runde gespielt.</p>`;
+}
+const kachel = (k) => html`<a href="#${k}" class="kachel" data-g="${SPIELE[k].g}" style="--a:${SPIELE[k].a}">${bild('spiel/' + k)}<span><b>${SPIELE[k].t}</b><small>${SPIELE[k].k}</small></span></a>`;
 
-const radFelder = WHEEL.map((v, i) => ({
-  text: v ? zahl(v) : 'Niete', quer: true, tinte: v === 10000 ? '#4a1024' : '#f8eed9',
-  farbe: v === 10000 ? '#ffd34d' : v === 0 ? '#17131c' : ['#c8202f', '#0e5f55', '#e0702a', '#54306b'][i % 4],
-}));
+/* ---------- Startseite ---------- */
+let gruppe = '';
 function saal() {
   const pleite = ich.bal + ich.imSpiel < 100;
   haupt.append(bau(html`<div class="saal">
-    <section class="radbuehne">
-      <div class="radtext"><h1>${pleite ? 'Pleite? Das Rad hilft.' : 'Dreh dir dein Tagesgeld'}</h1><p class="radinfo"></p><button class="haupt" id="drehen">Rad drehen</button></div>
-      <div class="radplatz"><svg viewBox="-215 -215 430 430" role="img" aria-label="Glücksrad mit 16 gleich großen Feldern">
-        <circle r="212" fill="#e8b44a"/><circle r="201" fill="#7a4a10"/>
-        <g class="gluecksrad">${radSvg(radFelder, { r: 194, schrift: 21, text: 0.7 })}</g>
-        ${Array.from({ length: 32 }, (_, i) => html`<circle class="birne" cx="${(Math.sin((i * Math.PI) / 16) * 206).toFixed(1)}" cy="${(-Math.cos((i * Math.PI) / 16) * 206).toFixed(1)}" r="3.6"/>`)}
-        <circle r="36" fill="#e8b44a"/><circle r="29" fill="#138a4e"/><text font-size="38" text-anchor="middle" dominant-baseline="central" class="null0" fill="#f8eed9">0</text>
-        <path d="M-15-215h30L0-176z" fill="#fbf3e2" stroke="#4a1024" stroke-width="3"/></svg></div>
-    </section>
-    <section class="tische" aria-label="Spieltische">${Object.entries(SPIELE).map(([k, s]) => html`<a href="#${k}" class="tisch ${s.f} t-${k}">${bild[k]}<span><b>${s.t}</b>${s.k}</span></a>`)}</section>
-    <div class="unten"><section class="kurzliste"><h2>Wer hat am meisten?</h2><ol></ol><a href="#rangliste">Ganze Rangliste</a></section>
+    <section class="held"><div class="heldtext"><h1>${pleite ? 'Pleite? Das Rad hilft.' : 'Dreh dir dein Tagesgeld'}</h1><p class="radinfo"></p><div class="drehs" aria-hidden="true">${Array.from({ length: SPINS_PER_DAY }, () => html`<i></i>`)}</div><button class="haupt gross" id="drehen">Rad drehen</button></div><div class="radplatz">${bild('spiel/rad', 'Glücksrad mit 16 gleich großen Feldern')}</div></section>
+    <div class="laufband" hidden><ul></ul></div>
+    <div class="filter" role="radiogroup" aria-label="Spiele filtern">${GRUPPEN.map(([k, t]) => html`<button role="radio" data-g="${k}">${t}</button>`)}</div>
+    <section class="galerie" aria-label="Spiele">${Object.keys(SPIELE).map(kachel)}</section>
+    <div class="unten"><section class="kurzliste"><h2>Wer hat am meisten?</h2><ol class="liste"></ol><a href="#rangliste" class="knopf leise">Ganze Rangliste</a></section>
     <section class="funk"><h2>Flurfunk</h2><ul></ul></section></div></div>`));
+  const filtere = () => { $$('.filter button').forEach((b) => b.setAttribute('aria-checked', b.dataset.g === gruppe)); $$('.galerie .kachel').forEach((a) => { a.hidden = !!gruppe && a.dataset.g !== gruppe; }); };
+  $('.filter').onclick = (e) => { const b = e.target.closest('button'); if (b) { gruppe = b.dataset.g; filtere(); } };
+  filtere();
+  rad = gluecksrad($('.radplatz'));
   $('#drehen').onclick = radDrehen;
   radInfo(); uhr = setInterval(radInfo, 1000);
   zeigeFunk(); holeTafel();
@@ -192,41 +252,69 @@ function saal() {
 const restzeit = (ts) => { const s = Math.max(0, Math.round((ts - Date.now()) / 1000)); return `${Math.floor(s / 3600)} Std. ${String(Math.floor((s % 3600) / 60)).padStart(2, '0')} Min.`; };
 function radInfo() {
   const p = $('.radinfo'), b = $('#drehen');
-  if (!p || $('.radbuehne.dreht')) return;
+  if (!p || rad?.dreht) return;
   if (ich.rad.naechste <= Date.now()) { ich.rad.naechste = Date.now() + 15e3; holeStand(); }
   const n = ich.rad.rest;
-  const t = n ? `Heute noch ${n} von ${SPINS_PER_DAY} Drehungen. Bis zu 10.000 € pro Dreh.` : `Für heute ist Schluss. Neue Drehungen um 0 Uhr, in ${restzeit(ich.rad.naechste)}`;
+  const t = n ? `Heute noch ${n} von ${SPINS_PER_DAY} Drehungen, bis zu 100.000 € pro Dreh.` : `Für heute ist Schluss. Neue Drehungen um 0 Uhr, in ${restzeit(ich.rad.naechste)}`;
   if (p.textContent !== t) p.textContent = t;
+  $$('.drehs i').forEach((x, i) => x.classList.toggle('an', i < n));
   b.disabled = !n;
 }
 async function radDrehen() {
-  const buehne = $('.radbuehne'), rad = $('.gluecksrad'), b = $('#drehen');
-  buehne.classList.add('dreht'); b.disabled = true;
+  const b = $('#drehen'), dieses = rad;
+  b.disabled = true; dieses.dreht = true;
   const r = await ctx.zug('rad', {});
   if (r) {
-    const w = 360 / WHEEL.length, tick = setInterval(() => ton.tick(), 130);
-    setTimeout(() => clearInterval(tick), 3000);
-    await drehe(rad, -r.feld * w + (Math.random() - 0.5) * w * 0.8, 6, 5000);
-    clearInterval(tick);
+    if (innerWidth < 900) $('.radplatz').scrollIntoView({ block: 'center', behavior: 'smooth' });
+    await dieses.drehe(r.feld);
+    if (rad !== dieses) return;
     zeigeGeld();
-    ton[r.plus >= 200_000 ? 'gross' : r.plus ? 'gewinn' : 'verlust']();
-    croupier(wahl(!r.plus ? 'niete' : r.plus >= 200_000 ? 'radgross' : 'radklein'), html`Glücksrad <em>${plus(r.plus)}</em>`, r.plus ? 'plus' : 'minus');
-    if (r.plus >= 500_000) regen();
+    ton[r.plus >= 2_000_000 ? 'gross' : r.plus ? 'gewinn' : 'verlust']();
+    croupier(wahl(!r.plus ? 'niete' : r.plus >= 2_000_000 ? 'radgross' : 'radklein'), html`Glücksrad <em>${plus(r.plus)}</em>`, r.plus ? 'plus' : 'minus');
+    if (r.plus >= 2_500_000) regen();
+    ctx.ehre();
   }
-  buehne.classList.remove('dreht'); radInfo();
+  dieses.dreht = false; radInfo();
 }
+const uhrzeit = (t) => new Date(t).toLocaleString('de-DE', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 function zeigeFunk() {
-  const ul = $('.funk ul');
-  if (ul) ul.innerHTML = feed.length ? feed.slice(0, 6).map((m) => html`<li class="${m.art}">${flurfunk(m, geld)}<time>${new Date(m.t).toLocaleString('de-DE', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</time></li>`).join('') : '<li>Noch nichts passiert. Fang du an.</li>';
+  const ul = $('.funk ul'), band = $('.laufband');
+  if (ul) ul.innerHTML = feed.length ? feed.slice(0, 7).map((m) => html`<li class="${m.art}"><span>${flurfunk(m, geld)}</span><time>${uhrzeit(m.t)}</time></li>`).join('') : '<li>Noch nichts passiert. Fang du an.</li>';
+  const g = feed.filter((m) => m.cent && m.spiel).slice(0, 12);
+  if (band) {
+    band.hidden = g.length < 4;
+    const eins = g.map((m) => html`<li class="${m.art === 'gewinn' ? 'plus' : 'minus'}">${bild('spiel/' + m.spiel)}<b>${m.name}</b><span>${m.art === 'gewinn' ? '+' : '−'}${geld(m.cent)}</span></li>`).join('');
+    $('ul', band).innerHTML = eins + eins.replaceAll('<li', '<li aria-hidden="true"');
+    $('ul', band).style.animationDuration = `${g.length * 5}s`;
+  }
 }
 async function holeTafel() {
   try { tafelDaten = await api.ruf('tafel'); } catch (e) { if (e.status === 401) abgemeldet(); return; }
   feed = tafelDaten.feed; zeigeFunk();
   const ol = $('.kurzliste ol');
-  if (ol) ol.innerHTML = zeilen(tafelDaten.jetzt.slice(0, 5));
+  if (ol) ol.innerHTML = zeilen(tafelDaten.jetzt.slice(0, 6));
   if (seite === 'rangliste' && $('.rangliste')) malTafel();
 }
-const zeilen = (l, plusZeichen, tun) => l.map((p, i) => html`<li class="${p.id === ich.id ? 'ich' : ''}"><span class="platz">${i + 1}</span><span class="name">${p.name}</span><b class="${plusZeichen && p.v < 0 ? 'minus' : ''}">${plusZeichen ? plus(p.v) : geld(p.v)}</b>${tun ? tun(p) : ''}</li>`).join('');
+const zeilen = (l, plusZeichen, tun) => { const max = Math.max(1, ...l.map((p) => Math.abs(p.v))); return l.map((p, i) => html`<li class="${p.id === ich.id ? 'ich' : ''}" style="--w:${((Math.abs(p.v) / max) * 100).toFixed(1)}%"><span class="platz p${i + 1}">${i + 1}</span><span class="name">${p.name}</span><b class="${plusZeichen ? (p.v < 0 ? 'minus' : p.v ? 'plus' : '') : ''}">${plusZeichen ? plus(p.v) : geld(p.v)}</b>${tun ? tun(p) : ''}</li>`).join(''); };
+
+/* ---------- Lexikon ---------- */
+let lexKiste = 'hinterhof';
+const wertVon = (k, i) => (KISTEN[k].preis / 100) * KISTEN[k].wert[i];
+function lexikon() {
+  const sk = ich.skins, da = Object.keys(sk).length, alle = Object.keys(DINGE).length * 11, erf = Object.keys(ERFOLGE), hab = erf.filter((k) => ich.erfolge[k]).length;
+  const wert = Object.keys(sk).reduce((a, k) => { const [x, i] = k.split('-'); return a + wertVon(x, +i); }, 0);
+  const ring = (x, n, t) => html`<div class="ring" style="--p:${((x / n) * 100).toFixed(1)}"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle cx="60" cy="60" r="52" class="voll" pathLength="100"/></svg><div><b>${x}</b><span>von ${n}</span></div><p>${t}</p></div>`;
+  haupt.append(bau(html`<div class="lexikon"><header class="lexkopf"><div><h1>Lexikon</h1><p class="gross">Alles, was du je gezogen, geschafft und abgeräumt hast.</p>${da ? html`<p>Deine verschiedenen Skins sind zusammen ${geld(wert)} wert.</p>` : ''}</div>${ring(da, alle, 'Skins')}${ring(hab, erf.length, 'Erfolge')}</header>
+    <section><h2>Skins</h2><div class="kistenwahl" role="radiogroup" aria-label="Kiste">${Object.entries(KISTEN).map(([k, c]) => { const n = DINGE[k].filter((_, i) => sk[`${k}-${i}`]).length; return html`<button role="radio" data-k="${k}" style="--a:${KISTENFARBE[k][1]}">${bild('kiste/' + k)}<b>${c.name}</b><small>${n} von 11</small><i style="--p:${n / 0.11}%"></i></button>`; })}</div><ul class="skins"></ul></section>
+    <section><h2>Erfolge</h2><ul class="erfolge">${[...erf].sort((a, b) => (ich.erfolge[b] || 0) - (ich.erfolge[a] || 0)).map((k) => { const e = ERFOLGE[k], t = ich.erfolge[k]; return html`<li class="${t ? 'da' : ''}">${bild(e.bild)}<span><b>${e.name}</b>${e.text}${t ? html`<time>${new Date(t).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })}</time>` : ''}</span></li>`; })}</ul></section>
+    <section><h2>Größte Gewinne</h2>${ich.top.length ? html`<ol class="top">${ich.top.map((x, i) => html`<li style="--a:${SPIELE[x.s]?.a || '#fff'}"><span class="platz p${i + 1}">${i + 1}</span>${bild('spiel/' + x.s)}<span class="name"><b>${SPIELE[x.s]?.t || x.s}</b><small>${uhrzeit(x.t)}${x.m ? html`, ${komma(x.m)}×` : ''}</small></span><b class="plus">${plus(x.n)}</b></li>`)}</ol>` : html`<p>Noch kein Gewinn. Das wird schon. Vielleicht.</p>`}</section></div>`));
+  const zeige = () => {
+    $$('.kistenwahl button').forEach((b) => b.setAttribute('aria-checked', b.dataset.k === lexKiste));
+    $('.skins').innerHTML = DINGE[lexKiste].map(([name], i) => { const s = sk[`${lexKiste}-${i}`], st = KISTE_STUFE[i], [waffe, titel] = name.split(' | '); return html`<li class="${s ? 'da' : ''} ${st === 4 ? 'gold' : ''}" style="--f:${STUFENFARBE[st]}">${bild(`ding/${lexKiste}-${i}`, s ? name : '')}<span><small>${s ? waffe : STUFEN[st]}</small><b>${s ? titel : 'Noch nicht gezogen'}</b><em>${geld(wertVon(lexKiste, i))}</em>${s ? html`<small>${zustand(s.z)} (${komma(s.z)}), ${s.n}× gezogen</small>` : ''}</span></li>`; }).reverse().join('');
+  };
+  $('.kistenwahl').onclick = (e) => { const b = e.target.closest('button'); if (b) { lexKiste = b.dataset.k; ton.chip(); zeige(); } };
+  zeige();
+}
 
 /* ---------- Rangliste ---------- */
 let reiter = 'woche', gewaehlt = 0;
@@ -256,82 +344,105 @@ function malTafel() {
   if (s) s.onchange = () => { gewaehlt = +s.value; malTafel(); };
 }
 const tageBis = (ts) => { const h = Math.max(0, (ts - Date.now()) / 36e5); return h > 48 ? `${Math.floor(h / 24)} Tagen` : h >= 2 ? `${Math.floor(h)} Stunden` : 'weniger als 2 Stunden'; };
-const podest = (l) => (l.length < 2 ? '' : html`<div class="podest">${[1, 0, 2].map((i) => (l[i] ? html`<div class="p${i + 1}"><span>${l[i].name}</span><b>${i + 1}</b></div>` : html`<div></div>`))}</div>`);
+const podest = (l) => (l.length < 2 ? '' : html`<div class="podest">${[1, 0, 2].map((i) => (l[i] ? html`<div class="p${i + 1}"><span class="avatar" aria-hidden="true">${l[i].name[0].toUpperCase()}</span><span>${l[i].name}</span><small class="${l[i].v < 0 ? 'minus' : 'plus'}">${plus(l[i].v)}</small><b>${i + 1}</b></div>` : html`<div></div>`))}</div>`);
+
+/* ---------- Design ---------- */
+let sendeDesign;
+function designSeite() {
+  const wahl_ = (k, l) => html`<div><h3>${{ kontrast: 'Kontrast', leuchten: 'Leuchten', ecken: 'Ecken', schrift: 'Schriftgröße' }[k]}</h3><div class="wahl" role="radiogroup" data-k="${k}">${Object.entries(l).map(([w, [n]]) => html`<button role="radio" data-w="${w}">${n}</button>`)}</div></div>`;
+  haupt.append(bau(html`<div class="design"><header><h1>Dein Casino</h1><p class="gross">Stell es dir ein, wie du willst. Gilt nur für dich, auf allen deinen Geräten.</p></header>
+    <section><h2>Farben</h2><div class="themen" role="radiogroup" aria-label="Farben" data-k="thema">${Object.entries(THEMEN).map(([w, [n, bg, ton, text, akzent, b]]) => html`<button role="radio" data-w="${w}" style="--v:${akzent || '#ff3b52'}"><span class="vorschau" style="--v0:${bg};--v1:${w === 'tag' ? '#fff' : `color-mix(in srgb, ${ton} 16%, ${bg})`};--v2:${text};--v3:${b}"><i></i><i></i></span><span>${n}</span></button>`)}</div></section>
+    <section><h2>Feinheiten</h2><div class="regler4">${wahl_('kontrast', KONTRAST)}${wahl_('leuchten', LEUCHTEN)}${wahl_('ecken', ECKEN)}${wahl_('schrift', SCHRIFT)}</div></section>
+    <section><h2>Kartenrücken</h2><div class="rueckenwahl" role="radiogroup" aria-label="Kartenrücken" data-k="ruecken">${Object.entries(RUECKEN).map(([w, [n, f]]) => html`<button role="radio" data-w="${w}" aria-label="${n}"><img src="${rueckenBild(f)}" alt=""></button>`)}</div></section>
+    <div><button class="leise" id="standard">Alles zurücksetzen</button></div></div>`));
+  const zeige = () => $$('.design [data-w]').forEach((b) => b.setAttribute('aria-checked', design[b.closest('[data-k]').dataset.k] === b.dataset.w));
+  const setze = (d) => {
+    nimmDesign(d); ich.design = d; ton.chip(); zeige(); clearTimeout(sendeDesign);
+    sendeDesign = setTimeout(() => api.ruf('design', d).catch((e) => ctx.meldung(e.message)), 400);
+  };
+  $('.design').onclick = (e) => { const b = e.target.closest('[data-w]'); if (b) setze({ ...design, [b.closest('[data-k]').dataset.k]: b.dataset.w }); };
+  $('#standard').onclick = () => setze({ ...STANDARD });
+  zeige();
+}
 
 /* ---------- Quoten ---------- */
 function quoten() {
-  const Q = [
-    ['Roulette', '37 Fächer wie in jedem europäischen Casino. Ein echtes Casino zahlt auf eine Zahl das 36-Fache, hier ist es das 37-Fache. Rot, Schwarz und Co. zahlen 37/18, also 2,06×.', '0 %'],
-    ['Einarmiger Bandit', 'Drei Walzen mit je 20 Stopps, 8.000 Stellungen. Alle Gewinne zusammen ergeben genau 8.000 Einsätze. Etwa jeder fünfte Zug gewinnt.', '0 %'],
-    ['Zero Deluxe', 'Fünf Walzen mit je 20 Stopps, 3,2 Millionen Stellungen. Jede der zehn Linien zahlt über alle Stellungen genau ihren Einsatz zurück.', '0 %'],
-    ['Rubbellose', 'Von einer Million Losen jeder Sorte steht fest, wie viele was gewinnen. Zusammen zahlen sie genau ihren Preis aus. Echte Lose geben oft nur etwa die Hälfte zurück.', '0 %'],
-    ['Kisten', 'Fundraten wie bei CS:GO: 79,92 % blau, 15,98 % lila, 3,2 % pink, 0,64 % rot, 0,26 % gold. Der Inhalt ist im Schnitt genau so viel wert wie die Kiste kostet und wird sofort ausgezahlt.', '0 %'],
-    ['Ride the Bus', 'Ein Deck, gezogene Karten kommen nicht zurück. Jeder Tipp zahlt nach den Karten, die wirklich noch im Stapel sind.', '0 %'],
-    ['Pferderennen', 'Die Siegchancen stehen an jedem Pferd, die Quote ist 100 geteilt durch die Chance.', '0 %'],
-    ['Würfel und Münzwurf', 'Würfel zahlen 100 geteilt durch deine Chance. Die Münze ist fair und verdoppelt.', '0 %'],
-    ['Baccarat', 'Acht Decks, echte Ziehregeln. Spieler gewinnt 44,6 %, Bank 45,9 %, unentschieden 9,5 %. Die Quoten sind genau daran angepasst.', '0 %'],
-    ['Plinko', '12 Reihen, an jedem Stift 50 zu 50. Die Mitte trifft der Ball in 22,6 % der Fälle, einen Rand in einem von 2.048.', '0 %'],
-    ['Crash', 'Die Chance, dass die Rakete x erreicht, ist genau 1/x. 2× klappt also jedes zweite Mal.', '0 %'],
-    ['Mines', 'Jedes Feld zahlt genau das, was es an Risiko kostet, egal wie viele Minen du wählst.', '0 %'],
-    ['Video Poker', 'Ein Deck mit 52 Karten. Wer jede Hand perfekt spielt, liegt bei null. Jeder Fehler kostet dich Geld.', '0 % bei perfektem Spiel'],
-    ['Blackjack', 'Sechs Decks, der Croupier steht auf 17, Blackjack zahlt 3 zu 2, Teilen bis zu vier Hände. Mit guter Strategie verlierst du auf Dauer rund einen halben Cent pro Euro, ohne deutlich mehr.', 'rund 0,5 % bei guter Strategie'],
-  ];
   haupt.append(bau(html`<div class="quoten"><h1>Das Haus verdient hier nichts</h1>
     <p class="gross">In echten Casinos bleibt von jedem Euro ein Teil beim Haus. Hier sind die Wahrscheinlichkeiten echt, aber die Quoten so berechnet, dass im Schnitt jeder Euro zurückkommt. Wer verliert, hatte Pech. Oder spielt schlecht Blackjack.</p>
-    <dl>${Q.map(([t, x, h]) => html`<div><dt>${t}</dt><dd>${x}</dd><dd class="vorteil">Hausvorteil ${h}</dd></div>`)}</dl>
+    <dl>${Object.entries(SPIELE).map(([k, s]) => html`<div style="--a:${s.a}"><dt><a href="#${k}">${bild('spiel/' + k)}${s.t}</a></dt><dd>${s.r.slice(-1)[0]}</dd><dd class="vorteil"><span>Hausvorteil</span><b>${s.h}</b></dd></div>`)}</dl>
     <p>Der Server würfelt mit einem kryptografischen Zufallsgenerator. Bruchteile eines Cents werden fair ausgelost, statt sie abzuschneiden.</p>
     <p>Alles hier ist Spielgeld. Wenn dich echtes Glücksspiel belastet: Das Bundesinstitut für Öffentliche Gesundheit berät kostenlos und anonym unter <a href="tel:08001372700">0800 1 37 27 00</a>.</p></div>`));
 }
 
 /* ---------- Profil ---------- */
+/** Verlauf des Vermögens als Linie. */
+function kurve(l) {
+  if (l.length < 2) return '';
+  const lo = Math.min(...l), hi = Math.max(...l), y = (v) => 150 - ((v - lo) / (hi - lo || 1)) * 130, x = (i) => (i / (l.length - 1)) * 600;
+  const d = l.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('');
+  return html`<figure class="kurve ${l.at(-1) < l[0] ? 'minus' : 'plus'}"><figcaption>Dein Vermögen in den letzten ${l.length} Runden<span>Hoch ${geld(hi)}, tief ${geld(lo)}</span></figcaption><svg viewBox="0 0 600 170" preserveAspectRatio="none" role="img" aria-label="Von ${geld(l[0])} auf ${geld(l.at(-1))}"><path class="fl" d="${d}L600 170L0 170Z"/><path class="li" d="${d}"/></svg></figure>`;
+}
 function profil() {
-  const s = Object.entries(ich.stats);
+  const s = Object.entries(ich.stats).sort((a, b) => b[1].n - a[1].n);
   const ges = s.reduce((a, [, x]) => ({ n: a.n + x.n, d: a.d + x.aus - x.ein }), { n: 0, d: 0 });
-  haupt.append(bau(html`<div class="profil"><h1>${ich.name}</h1>
-    <p class="gross">Dabei seit ${datum(ich.seit, { day: 'numeric', month: 'long', year: 'numeric' })}. ${zahl(ges.n)} ${ges.n === 1 ? 'Runde' : 'Runden'} gespielt, an den Tischen ${plus(ges.d)}, vom Glücksrad ${plus(ich.rad.summe)}. Bester Gewinn in einer Runde: ${geld(ich.best)}.</p>
-    ${s.length ? html`<table><thead><tr><th>Spiel</th><th>Runden</th><th>Gesetzt</th><th>Ergebnis</th></tr></thead><tbody>${s.map(([k, x]) => html`<tr><td>${SPIELE[k]?.t || k}</td><td>${zahl(x.n)}</td><td>${zahl(x.ein / 100)} €</td><td class="${x.aus < x.ein ? 'minus' : ''}">${plus(x.aus - x.ein)}</td></tr>`)}</tbody></table>` : html`<p>Noch keine Runde gespielt.</p>`}
-    ${api.probe ? '' : html`<section><h2>Als App installieren</h2><p><b>Windows:</b> In Chrome oder Edge oben rechts im Menü auf „Installieren“ klicken. <b>iPhone:</b> In Safari auf Teilen, dann „Zum Home-Bildschirm“. <b>Android:</b> In Chrome im Menü „App installieren“.</p></section>
-    <form id="pw"><h2>Passwort ändern</h2><label>Altes Passwort<input type="password" name="alt" autocomplete="current-password" required></label><label>Neues Passwort<input type="password" name="neu" autocomplete="new-password" minlength="6" required></label><button class="leise">Passwort ändern</button></form>
-    <button class="leise" id="raus">Abmelden</button>`}
-    ${ich.chef && !api.probe ? html`<section class="chef"><h2>Spieler verwalten</h2><p>Du hast das erste Konto angelegt, deshalb kannst nur du das hier sehen.</p><ol class="liste"></ol></section>` : ''}</div>`));
+  const wert = (t, v, art = '') => html`<div><dt>${t}</dt><dd class="${art}">${v}</dd></div>`;
+  haupt.append(bau(html`<div class="profil"><header><span class="avatar" aria-hidden="true">${ich.name[0].toUpperCase()}</span><div><h1>${ich.name}</h1><p>Dabei seit ${datum(ich.seit, { day: 'numeric', month: 'long', year: 'numeric' })}${ich.chef && !api.probe ? ', Chef des Hauses' : ''}</p></div></header>
+    <dl class="werte">${wert('Runden', zahl(ges.n))}${wert('An den Tischen', plus(ges.d), ges.d < 0 ? 'minus' : 'plus')}${wert('Vom Glücksrad', plus(ich.rad.summe), 'plus')}${wert('Bester Gewinn', geld(ich.best))}</dl>
+    ${kurve(ich.kurve)}
+    ${s.length ? html`<div class="tabelle"><table><thead><tr><th>Spiel</th><th>Runden</th><th>Gesetzt</th><th>Ergebnis</th></tr></thead><tbody>${s.map(([k, x]) => html`<tr><td>${SPIELE[k] ? bild('spiel/' + k) : ''}${SPIELE[k]?.t || k}</td><td>${zahl(x.n)}</td><td>${zahl(x.ein / 100)} €</td><td class="${x.aus < x.ein ? 'minus' : 'plus'}">${plus(x.aus - x.ein)}</td></tr>`)}</tbody></table></div>` : html`<p>Noch keine Runde gespielt.</p>`}
+    ${ich.chef && !api.probe ? html`<section class="chef"><h2>Spieler verwalten</h2><p>Du bist der Chef, deshalb siehst nur du das hier.</p><ol class="liste"></ol></section>` : ''}
+    ${api.probe ? '' : html`<div class="zwei"><form id="pw"><h2>Passwort ändern</h2><label>Altes Passwort<input type="password" name="alt" autocomplete="current-password" required></label><label>Neues Passwort<input type="password" name="neu" autocomplete="new-password" minlength="6" required></label><button class="leise">Passwort ändern</button></form>
+    <section><h2>Als App installieren</h2><p><b>Windows:</b> In Chrome oder Edge oben rechts im Menü auf „Installieren“ klicken.</p><p><b>iPhone:</b> In Safari auf Teilen, dann „Zum Home-Bildschirm“.</p><p><b>Android:</b> In Chrome im Menü „App installieren“.</p></section></div>
+    <div class="abschied"><button class="leise" id="raus">Abmelden</button><button class="leise gefahr" id="weg">Konto löschen</button></div>`}</div>`));
   if (api.probe) return;
   $('#raus').onclick = async () => { try { await api.ruf('logout', {}); } finally { abgemeldet(); } };
+  $('#weg').onclick = kontoLoeschen;
   $('#pw').onsubmit = async (e) => {
     e.preventDefault();
     try { await api.ruf('passwort', Object.fromEntries(new FormData(e.target))); e.target.reset(); live(); croupier('Passwort geändert. Deine anderen Geräte sind abgemeldet.', '', 'hinweis'); } catch (x) { croupier(x.message, '', 'hinweis'); }
   };
   if (ich.chef) chefListe();
 }
+/** Konto endgültig löschen: nur mit Passwort. */
+function kontoLoeschen() {
+  const d = bau(html`<dialog><form><h2>Konto „${ich.name}“ löschen?</h2><p>Geld, Skins, Erfolge und alle Einträge in der Rangliste sind dann endgültig weg. Das lässt sich nicht rückgängig machen.</p><label>Dein Passwort<input type="password" name="pw" autocomplete="current-password" required></label><p class="fehler" role="alert"></p><div class="reihe"><button type="button" class="leise">Abbrechen</button><button class="haupt gefahr">Endgültig löschen</button></div></form></dialog>`);
+  document.body.append(d); d.onclose = () => d.remove(); $('.leise', d).onclick = () => d.close();
+  $('form', d).onsubmit = async (e) => {
+    e.preventDefault(); $('.gefahr', d).disabled = true; $('.fehler', d).textContent = '';
+    try { liveAus?.(); await api.ruf('loeschen', { pw: new FormData(e.target).get('pw') }); d.close(); merke('name', ''); abgemeldet(); croupier('Konto gelöscht. Es war uns ein Vergnügen. Also mir.', '', 'hinweis'); } catch (x) { live(); $('.fehler', d).textContent = x.message; $('.gefahr', d).disabled = false; }
+  };
+  d.showModal();
+}
 async function chefListe() {
   await holeTafel();
   const ol = $('.chef ol');
   if (!ol || !tafelDaten) return;
-  ol.innerHTML = zeilen(tafelDaten.jetzt.filter((p) => p.id !== ich.id), false, (p) => html`<button class="leise" data-id="${p.id}" data-tun="passwort">Neues Passwort</button><button class="leise" data-id="${p.id}" data-tun="loeschen">Löschen</button>`) || '<li>Noch keine anderen Spieler.</li>';
+  ol.innerHTML = zeilen(tafelDaten.jetzt.filter((p) => p.id !== ich.id), false, (p) => html`<span class="tun"><button class="leise" data-id="${p.id}" data-tun="chef">Zum Chef machen</button><button class="leise" data-id="${p.id}" data-tun="passwort">Neues Passwort</button><button class="leise gefahr" data-id="${p.id}" data-tun="loeschen">Löschen</button></span>`) || '<li>Noch keine anderen Spieler.</li>';
   ol.onclick = async (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     const { id, tun } = b.dataset, name = tafelDaten.jetzt.find((p) => p.id === id).name;
-    const ok = await (tun === 'loeschen' ? frage(`${name} löschen?`, 'Konto und Geld sind dann endgültig weg.', 'Löschen') : frage(`Neues Passwort für ${name}?`, 'Das alte Passwort gilt dann nicht mehr.', 'Neues Passwort'));
+    const ok = await (tun === 'loeschen' ? frage(`${name} löschen?`, 'Konto und Geld sind dann endgültig weg.', 'Löschen') : tun === 'chef' ? frage(`${name} zum Chef machen?`, `Nur ${name} kann dann noch Spieler verwalten. Du bist danach ein normaler Spieler.`, 'Zum Chef machen') : frage(`Neues Passwort für ${name}?`, 'Das alte Passwort gilt dann nicht mehr.', 'Neues Passwort'));
     if (!ok) return;
     try {
       const a = await api.ruf('chef', { id, tun });
       if (a.neu) await frage(`Passwort für ${name}`, `Das neue Passwort lautet: ${a.neu}. Gib es ${name} weiter, danach lässt es sich im Profil ändern.`, 'Notiert');
-      chefListe();
+      if (tun === 'chef') { ich.chef = false; zeigeSeite(); croupier(`${name} ist jetzt der Chef.`, '', 'hinweis'); } else chefListe();
     } catch (x) { croupier(x.message, '', 'hinweis'); }
   };
 }
 
 /* ---------- Anmeldung ---------- */
-function abgemeldet() { liveAus?.(); liveAus = null; spiel?.ende?.(); spiel = null; clearInterval(uhr); ich = null; tuer(); }
+function abgemeldet() { liveAus?.(); liveAus = null; spiel?.ende?.(); spiel = null; rad?.ende(); rad = null; clearInterval(uhr); aufbau++; ich = null; verdeckt = unterwegs = 0; halt = false; document.body.classList.remove('imspiel'); tuer(); }
 async function tuer(mitCode) {
   kopf.hidden = true; rufer.innerHTML = '';
   if (mitCode === undefined) { try { mitCode = (await api.ruf('ich')).code; } catch { mitCode = false; } }
   let neu = !merke('name');
-  const el = bau(html`<div class="tuer"><div class="schild"><p class="logo">Casino <b>Zero</b></p><p>Das einzige Casino, in dem das Haus nichts verdient. Du leider auch nicht.</p></div>
+  const el = bau(html`<div class="tuer"><div class="schild"><p class="logo">${LOGO}<span>Casino Zero</span></p><h2>Das einzige Casino, in dem das Haus nichts verdient.</h2><p>Du leider auch nicht.</p><div class="ausstellung" aria-hidden="true">${['roulette', 'rad', 'crash'].map((k) => html`<img src="bilder/spiel/${k}.webp" alt="" class="a-${k}">`)}</div></div>
     <form><h1></h1><label>Name<input name="name" autocomplete="username" autocapitalize="off" spellcheck="false" minlength="3" maxlength="16" required value="${merke('name') || ''}"></label>
     <label>Passwort<input name="pw" type="password" minlength="6" required></label>
     ${mitCode ? html`<label class="code">Einladungscode<input name="code" autocomplete="off"></label>` : ''}
-    <p class="fehler" role="alert"></p><button class="haupt"></button><button type="button" class="link"></button></form></div>`);
+    <p class="fehler" role="alert"></p><button class="haupt gross"></button><button type="button" class="link"></button></form></div>`);
   const mal = () => {
     $('h1', el).textContent = neu ? 'Konto anlegen' : 'Willkommen zurück';
     $('.haupt', el).textContent = neu ? 'Konto anlegen und 10.000 € abholen' : 'Anmelden';
@@ -363,14 +474,22 @@ function live() {
     if (m.feed) { feed = m.feed; zeigeFunk(); if (seite === '' || seite === 'rangliste') holeTafel(); }
   }, holeStand);
 }
-function rein(a) { ich = ctx.ich = a; halt = false; kopfzeile(); live(); zeigeSeite(); }
+function rein(a) { ich = ctx.ich = a; nimmDesign(a.design); halt = false; kopfzeile(); live(); zeigeSeite(); }
 
 addEventListener('hashchange', zeigeSeite);
+// Leertaste löst den großen Knopf aus, wenn gerade nichts anderes ausgewählt ist.
+addEventListener('keydown', (e) => {
+  if (e.code !== 'Space' || !document.body.classList.contains('imspiel') || e.target.closest('input,button,a,select,dialog')) return;
+  e.preventDefault();
+  const b = $$('.pult button.haupt').find((x) => !x.disabled && x.offsetParent);
+  if (b && !e.repeat) b.click();
+});
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ich && !halt) holeStand(); });
+await document.fonts.load('700 40px Geist').catch(() => {});
 try {
   const a = await api.ruf('ich');
   if (a.ich) rein(a.ich); else tuer(a.code);
 } catch (e) {
-  haupt.replaceChildren(bau(html`<div class="tuer"><div class="schild"><p class="logo">Casino <b>Zero</b></p><p>${e.message}</p><button class="haupt">Nochmal versuchen</button></div></div>`));
+  haupt.replaceChildren(bau(html`<div class="tuer"><div class="schild"><p class="logo">${LOGO}<span>Casino Zero</span></p><p>${e.message}</p><button class="haupt">Nochmal versuchen</button></div></div>`));
   $('button', haupt).onclick = () => location.reload();
 }

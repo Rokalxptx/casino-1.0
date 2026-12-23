@@ -3,7 +3,7 @@ import { POKER, pokerHand } from '../odds.js';
 
 export default function (el, ctx) {
   let halten = new Set(), beschaeftigt = false;
-  el.append(bau(html`<div class="poker"><div class="buehne filz blau">
+  el.append(bau(html`<div class="tisch"><div class="buehne">
     <ul class="gewinnplan zwei">${Object.entries(POKER).map(([k, [n, m]]) => html`<li data-h="${k}"><span>${n}</span><b>${m}×</b></li>`)}</ul>
     <div class="fuenf"></div><p class="info"></p></div><div class="pult"></div></div>`));
   const e = einsatzFeld(ctx), knopf = bau(html`<button class="haupt"></button>`);
@@ -31,11 +31,11 @@ export default function (el, ctx) {
     beschaeftigt = true; knopf.disabled = true;
     if (!ctx.ich.poker) {
       const c = e.cent, r = await ctx.zug('poker.deal', { einsatz: c }, c);
-      if (r) { halten = new Set(); lege(r.karten, () => true); markiere(pokerHand(r.karten)); ctx.zeigeGeld(); ton.chip(); await warte(dauer(500)); }
+      if (r) { halten = new Set(); lege(r.karten, () => true); markiere(pokerHand(r.karten)); ctx.zeigeGeld(); ton.chip(); await warte(dauer(1150)); }
     } else {
       const h = [...halten], r = await ctx.zug('poker.draw', { halten: h });
       if (r) {
-        lege(r.karten, (i) => !halten.has(i)); await warte(dauer(700));
+        lege(r.karten, (i) => !halten.has(i)); await warte(dauer(620 + Math.max(0, ...[0, 1, 2, 3, 4].filter((i) => !halten.has(i))) * 160));
         markiere(r.hand); halten = new Set();
         ctx.fertig(r, r.hand ? POKER[r.hand][0] : 'Nichts');
       }

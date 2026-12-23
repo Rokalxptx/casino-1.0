@@ -3,6 +3,7 @@
 cd "$(dirname "$0")/.." && rm -rf dist && mkdir -p dist
 cp -r public src dist/ && rm dist/src/worker.js dist/public/index.html dist/public/manifest.webmanifest dist/public/icon-512.png dist/public/api.js
 printf 'export const api = null;\n' > dist/public/api.js
+mv dist/public/bilder dist/bilder
 cp probe/probe.js dist/
 cat > dist/index.html <<'H'
 <!DOCTYPE html>
@@ -11,9 +12,9 @@ cat > dist/index.html <<'H'
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Casino Zero Testversion</title>
-<meta name="claude:search" content="Casino-Spiel mit Spielgeld auf Deutsch: Glücksrad, Roulette, Blackjack, Spielautomat, Crash, Video Poker, Mines, Plinko und Baccarat mit echten Wahrscheinlichkeiten und ohne Hausvorteil. Dazu Ride the Bus, Rubbellose, Kisten, Pferderennen, Würfel und Münzwurf. Weinroter Teppich, bunte Spieltische, freche Croupier-Sprüche. Testversion für einen Spieler.">
+<meta name="claude:search" content="Casino-Spiel mit Spielgeld auf Deutsch: 20 Spiele wie Roulette, Blackjack, Texas Hold’em, Crash, Plinko, Mines, Kisten mit Skins und Automaten, dazu Glücksrad, Lexikon mit Erfolgen und 14 wählbare Designs. Schwarz, 3D-Grafiken, leuchtende Farben, freche Sprüche, ohne Hausvorteil. Testversion für einen Spieler.">
 <link rel="stylesheet" href="public/style.css">
-<style>.probe{background:#f8eed9;color:#2b0c18;text-align:center;padding:7px 14px;font-size:15px}</style>
+<style>.probe{background:#16161a;color:#c9c9d2;text-align:center;padding:7px 14px;font-size:15px}</style>
 </head>
 <body>
 <p class="probe">Testversion für dich allein. Dein Stand bleibt nur in diesem Browser.</p>

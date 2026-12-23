@@ -2,15 +2,17 @@
 
 Casino mit Spielgeld für mehrere Spieler: echte Wahrscheinlichkeiten, Hausvorteil 0. Läuft im Browser auf Windows und Handy, alle Geräte sind live synchron.
 
-15 Spiele: Roulette, Blackjack, Video Poker, Baccarat, zwei Automaten, Crash, Mines, Plinko, Ride the Bus, Rubbellose, Kisten, Pferderennen, Würfel und Münzwurf.
+20 Spiele: Roulette, Blackjack, Texas Hold’em, Baccarat, Sic Bo, Video Poker, Ride the Bus, Hi-Lo, zwei Automaten, Crash, Plinko, Mines, Turm, Keno, Rubbellose, Kisten mit 88 Skins, Pferderennen, Würfel und Münzwurf. Dazu ein Lexikon mit Skins und Erfolgen und 14 Designs, die jeder Spieler für sich einstellt.
 
 ## Regeln
 
 - Jeder startet mit 10.000 € und hat ein eigenes Konto mit Passwort.
-- Glücksrad: 3 Drehungen pro Tag für jeden, neu um 0 Uhr deutscher Zeit.
+- Glücksrad: 3 Drehungen pro Tag für jeden, bis zu 100.000 € pro Dreh, neu um 0 Uhr deutscher Zeit.
 - Zwischenstand jeden Tag um Mitternacht, Wochenrangliste von Montag bis Sonntag.
 - Jedes reine Glücksspiel hat den Erwartungswert 0. `npm test` rechnet das exakt nach.
-- Blackjack und Video Poker hängen vom Können ab.
+- Blackjack, Video Poker und Texas Hold’em hängen vom Können ab.
+- Crash startet bei 0,5×. Jede fünfte Rakete kommt nicht bis 1,25×, ab da ist jeder Ausstieg genau fair.
+- Jeder kann sein Konto unter Profil selbst löschen. Der Chef übergibt vorher seine Rolle.
 
 ## Online stellen (Cloudflare, kostenlos)
 
@@ -38,4 +40,7 @@ npm test
 | `src/casino.js` | Spieler, Tageswechsel, Ranglisten |
 | `src/worker.js` | HTTP, Anmeldung, Datenbank, Live-Verbindung |
 | `public/spiele/` | Oberfläche je Spiel |
+| `public/design.js` | Wählbare Designs, Kontrast und Kartenrücken |
+| `public/drei/` | 3D-Modelle und Bühne, `three.js` ist gebündelt |
+| `werkstatt/` | Erzeugt alle Bilder in `public/bilder/` aus den 3D-Modellen |
 | `probe/` | Testversion ohne Server (`sh probe/bauen.sh`) |

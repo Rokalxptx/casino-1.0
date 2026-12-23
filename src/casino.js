@@ -1,12 +1,14 @@
 // Das Casino: Spieler, Tageswechsel, Ranglisten. Kennt weder HTTP noch Datenbank,
 // der Speicher wird hereingereicht (siehe worker.js).
 import { START, SPINS_PER_DAY } from '../public/odds.js';
-import { AKTIONEN, Fehler, bjDarf, crashEnde, crashPruefen, imSpiel } from './spiele.js';
+import { gueltig } from '../public/design.js';
+import { ERFOLGE } from '../public/erfolge.js';
+import { AKTIONEN, Fehler, bjDarf, crashEnde, crashPruefen, hiloSicht, imSpiel } from './spiele.js';
 import { mitternacht, montag, plusTage, tag } from './zeit.js';
 
 export { Fehler, crashEnde };
 export const vermoegen = (p) => p.bal + imSpiel(p);
-const GROSS = 5_000_00;
+const GROSS = 5_000_00, GROSS_RAD = 25_000_00;
 
 export class Casino {
   /** store: { players(): p[], save(p), remove(id), get(key), set(key, wert) } */
@@ -35,9 +37,26 @@ export class Casino {
     return p;
   }
 
+  /** Löscht ein Konto samt allen Spuren in Ranglisten und Flurfunk. */
   entferne(id) {
+    const name = this.players.get(id)?.name;
     this.players.delete(id);
     this.store.remove(id);
+    this.feed = this.feed.filter((m) => m.name !== name);
+    this.store.set('feed', this.feed);
+    this.store.set('tage', (this.store.get('tage') || []).map((t) => ({ ...t, stand: t.stand.filter((p) => p.id !== id) })));
+    this.store.set('wochen', (this.store.get('wochen') || []).map((w) => ({ ...w, liste: w.liste.filter((p) => p.id !== id) })));
+  }
+
+  /** Selbst löschen: Der Chef muss seine Rolle vorher weitergeben, solange noch jemand anderes da ist. */
+  loescheSelbst(p) {
+    if (p.chef && this.players.size > 1) throw new Fehler('Du bist der Chef. Mach erst unter „Spieler verwalten“ jemand anderen zum Chef.');
+    this.entferne(p.id);
+  }
+  design(p, d) { p.design = gueltig(d); this.store.save(p); }
+  chefWechsel(alt, neu) {
+    alt.chef = false; neu.chef = true;
+    this.store.save(alt); this.store.save(neu);
   }
 
   /**
@@ -49,7 +68,7 @@ export class Casino {
     if (!this.heute) { this.heute = heute; this.store.set('heute', heute); }
     if (this.heute >= heute) return;
     // Laufende Crash-Runden, die vor Mitternacht endeten, zählen noch zum alten Tag.
-    for (const p of this.players.values()) if (crashPruefen(p, now)) this.store.save(p);
+    for (const p of this.players.values()) { const r = crashPruefen(p, now); if (r) { this.merke(p, r, now); this.store.save(p); } }
     const stand = [...this.players.values()].map((p) => ({ id: p.id, name: p.name, v: vermoegen(p) })).sort((a, b) => b.v - a.v);
     const tage = this.store.get('tage') || [];
     const wochen = this.store.get('wochen') || [];
@@ -80,18 +99,34 @@ export class Casino {
     const kopie = structuredClone(p);
     const result = AKTIONEN[aktion](kopie, daten || {}, now, this.heute);
     Object.assign(p, kopie);
+    this.merke(p, result, now);
     this.store.save(p);
     return { result, laut: this.melden(p, result, now) };
   }
 
   crashNachholen(p, now) {
     const r = crashPruefen(p, now);
-    if (r) { this.store.save(p); this.melden(p, r, now); }
+    if (r) { this.merke(p, r, now); this.store.save(p); this.melden(p, r, now); }
     return r;
   }
 
+  /** Verlauf für das Profil: Vermögen nach jeder Runde und die letzten Ergebnisse. */
+  merke(p, r, now) {
+    if (!r.fertig && r.plus == null) return;
+    p.kurve = [...(p.kurve || []), vermoegen(p)].slice(-60);
+    if (r.spiel === 'kiste') {
+      const k = `${r.kiste}-${r.ding}`, s = ((p.skins ||= {})[k] ||= { n: 0, z: 1, t: now });
+      s.n++; s.z = Math.min(s.z, r.zustand);
+      if (s.n === 1) r.neuerSkin = true;
+    }
+    if (r.netto > 0) p.top = [...(p.top || []), { s: r.spiel, n: r.netto, m: Math.round((r.zurueck / r.gesetzt) * 100) / 100, t: now }].sort((a, b) => b.n - a.n).slice(0, 10);
+    const e = (p.erfolge ||= {}), neu = Object.keys(ERFOLGE).filter((k) => !e[k] && ERFOLGE[k].pruefe(p, r));
+    if (neu.length) { r.erfolge = neu; for (const k of neu) e[k] = now; }
+    if (r.fertig) p.letzte = [{ s: r.spiel, n: r.netto, t: now }, ...(p.letzte || [])].slice(0, 12);
+  }
+
   melden(p, r, now) {
-    if (r.plus >= GROSS) return this.melde({ t: now, name: p.name, art: 'rad', cent: r.plus });
+    if (r.plus >= GROSS_RAD) return this.melde({ t: now, name: p.name, art: 'rad', cent: r.plus });
     if (!r.fertig) return false;
     if (r.netto < 0 && vermoegen(p) < 1_00) return this.melde({ t: now, name: p.name, art: 'pleite', spiel: r.spiel, cent: -r.netto });
     if (Math.abs(r.netto) >= GROSS) return this.melde({ t: now, name: p.name, art: r.netto > 0 ? 'gewinn' : 'verlust', spiel: r.spiel, cent: Math.abs(r.netto) });
@@ -107,15 +142,21 @@ export class Casino {
   sicht(p, now) {
     this.wechsel(now);
     this.crashNachholen(p, now);
+    // Laufende Nummer, damit bei vielen schnellen Zügen nie ein älterer Stand einen neueren überschreibt.
+    this.nr = Math.max((this.nr || 0) + 1, now * 1000);
     return {
-      id: p.id, name: p.name, chef: !!p.chef, bal: p.bal, imSpiel: imSpiel(p),
+      nr: this.nr, id: p.id, name: p.name, chef: !!p.chef, bal: p.bal, imSpiel: imSpiel(p),
       woche: vermoegen(p) - p.wocheStart, seit: p.seit,
       rad: { rest: SPINS_PER_DAY - (p.radTag === this.heute ? p.radN : 0), naechste: mitternacht(plusTage(this.heute, 1)), summe: p.radSumme || 0 },
-      stats: p.stats, best: p.best, kugel: p.kugel || [], crashs: p.crashs || [],
+      stats: p.stats, best: p.best, kurve: p.kurve || [], letzte: p.letzte || [],
+      skins: p.skins || {}, erfolge: p.erfolge || {}, top: p.top || [], design: gueltig(p.design), kugel: p.kugel || [], crashs: p.crashs || [],
       mines: p.mines && { bet: p.mines.bet, minen: p.mines.lage.length, offen: p.mines.offen },
       crash: p.crash && { bet: p.crash.bet, auto: p.crash.auto, seit: now - p.crash.t0 },
       bus: p.bus && { bet: p.bus.bet, k: p.bus.k, mult: p.bus.num / p.bus.den },
       muenze: p.muenze && { bet: p.muenze.bet, n: p.muenze.n },
+      sicbos: p.sicbos || [],
+      holdem: p.holdem && { bet: p.holdem.bet, H: p.holdem.used.slice(0, 2), B: p.holdem.used.slice(2, 5) },
+      turm: p.turm || null, hilo: hiloSicht(p.hilo),
       poker: p.poker && { bet: p.poker.bet, karten: p.poker.used.slice(0, 5) },
       bj: p.bj && { bet: p.bj.bet, D: [p.bj.D[0]], i: p.bj.i, H: p.bj.H.map((h) => ({ k: h.k, bet: h.bet })), darf: bjDarf(p) },
     };
@@ -128,7 +169,7 @@ export class Casino {
       heute: this.heute, montag: montag(this.heute),
       naechsterTag: mitternacht(plusTage(this.heute, 1)),
       wochenende: mitternacht(plusTage(montag(this.heute), 7)),
-      jetzt: alle.map((p) => ({ id: p.id, name: p.name, v: vermoegen(p) })).sort((a, b) => b.v - a.v),
+      jetzt: alle.map((p) => ({ id: p.id, name: p.name, v: vermoegen(p), chef: !!p.chef })).sort((a, b) => b.v - a.v),
       woche: alle.map((p) => ({ id: p.id, name: p.name, v: vermoegen(p) - p.wocheStart })).sort((a, b) => b.v - a.v),
       tage: this.store.get('tage') || [], wochen: this.store.get('wochen') || [], feed: this.feed,
     };

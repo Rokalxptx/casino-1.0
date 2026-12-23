@@ -7,7 +7,7 @@ export const MIN_BET = 1_00;
 export const MAX_BET = 1_000_000_00;
 
 /** Glücksrad: 16 gleich große Felder, Werte in Euro. */
-export const WHEEL = [100, 500, 1000, 250, 2500, 500, 0, 1500, 250, 1000, 5000, 100, 750, 2000, 500, 10000];
+export const WHEEL = [1000, 5000, 10000, 2500, 25000, 5000, 0, 15000, 2500, 10000, 50000, 1000, 7500, 20000, 5000, 100000];
 export const SPINS_PER_DAY = 3;
 
 /* ---------- Roulette: echter europäischer Kessel, 37 Fächer ---------- */
@@ -50,6 +50,8 @@ export const PLINKO = {
   hoch: spiegeln([1701, 244, 83, 20, 7, 2, 2]),
 };
 
+export const PLINKO_MAX = 50;
+
 /* ---------- Baccarat: exakte Kombinationen bei 8 Decks ---------- */
 const BP = 2230518282592256n, BB = 2292252566437888n, BT = 475627426473216n;
 export const BACCARAT = {
@@ -69,11 +71,17 @@ export function minesPays(minen, offen) {
   return [num, den];
 }
 
-/* ---------- Crash: P(Crash >= x) = 1/x ---------- */
-export const CRASH_K = 0.12;
+/* ---------- Crash: startet bei 0,5x ---------- */
+// Ab CRASH_FAIR ist jeder Ausstieg genau fair: P(erreicht x) = 1/x. Davor stürzen 20 % der Raketen ab,
+// ein früherer Ausstieg kostet deshalb im Schnitt Geld.
+export const CRASH_START = 0.5;
+export const CRASH_FAIR = 1.25;
+export const CRASH_K = 0.16;
 export const CRASH_MAX = 10_000;
-export const crashMult = (ms) => Math.exp((CRASH_K * ms) / 1000);
-export const crashMs = (mult) => (Math.log(mult) / CRASH_K) * 1000;
+/** Absturzpunkt aus einer Zufallszahl u in (0, 1]. */
+export const crashPunkt = (u) => (u <= 1 / CRASH_FAIR ? 1 / u : CRASH_START + ((CRASH_FAIR - CRASH_START) * (1 - u)) / (1 - 1 / CRASH_FAIR));
+export const crashMult = (ms) => CRASH_START * Math.exp((CRASH_K * ms) / 1000);
+export const crashMs = (mult) => (Math.log(mult / CRASH_START) / CRASH_K) * 1000;
 
 /* ---------- Video Poker (Buben oder besser, 9/6) ---------- */
 export const POKER = {
@@ -184,9 +192,13 @@ export const KISTE_STUFE = [0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4];
 /** Wert je Gegenstand in Prozent des Kistenpreises. */
 export const KISTEN = {
   hinterhof: { name: 'Hinterhof', preis: 10_00, wert: [8, 23, 49, 97, 169, 406, 679, 1880, 3226, 6920, 11338] },
+  spaeti: { name: 'Späti', preis: 50_00, wert: [9, 20, 41, 92, 175, 390, 720, 1733, 3267, 7327, 12872] },
   neon: { name: 'Neonlicht', preis: 100_00, wert: [8, 24, 34, 76, 128, 438, 777, 1920, 3471, 7870, 14766] },
+  dschungel: { name: 'Dschungel', preis: 250_00, wert: [6, 17, 33, 80, 150, 420, 760, 1963, 3532, 8048, 15214] },
   tresor: { name: 'Tresorraum', preis: 1000_00, wert: [4, 11, 24, 71, 153, 432, 785, 2180, 3742, 8730, 16878] },
+  tiefsee: { name: 'Tiefsee', preis: 2500_00, wert: [3, 8, 19, 60, 130, 380, 820, 2246, 4099, 9666, 19044] },
   drachen: { name: 'Drachenhort', preis: 10000_00, wert: [1, 5, 10, 37, 83, 268, 689, 2530, 5037, 12390, 23474] },
+  kosmos: { name: 'Kosmos', preis: 25000_00, wert: [1, 3, 8, 30, 75, 260, 700, 2415, 5017, 12820, 25081] },
 };
 
 /* ---------- Pferderennen: Siegchance in Prozent, zahlt 100 / Chance ---------- */
@@ -195,3 +207,103 @@ export const PFERDE = [['Blitz von Böblingen', 30], ['Rüdiger', 24], ['Döners
 /* ---------- Würfel (0,00 bis 99,99) und Münzwurf ---------- */
 export const WUERFEL_MIN = 1, WUERFEL_MAX = 95;
 export const MUENZE_MAX = 20;
+
+/* ---------- Texas Hold'em gegen den Croupier (Casino Hold'em) ---------- */
+// Nach dem Flop: aussteigen oder den doppelten Ante nachlegen. Der Croupier braucht mindestens ein Paar Vieren.
+// Gewinn auf den Ante nach Stärke der eigenen Hand; Mitgehen zahlt 1 zu 1.
+export const HOLDEM = [
+  ['Royal Flush', 100], ['Straight Flush', 20], ['Vierling', 10], ['Full House', 4], ['Flush', 2], ['Straße oder weniger', 1],
+];
+const ARTEN = ['Höchste Karte', 'Paar', 'Zwei Paare', 'Drilling', 'Straße', 'Flush', 'Full House', 'Vierling', 'Straight Flush', 'Royal Flush'];
+export const handName = (w) => ARTEN[w[0]];
+/** Bewertet genau fünf Karten: [Art, Ränge ...], elementweise vergleichbar. */
+function wert5(k) {
+  const n = {};
+  for (const x of k) n[rang(x)] = (n[rang(x)] || 0) + 1;
+  const g = Object.entries(n).map(([r, c]) => [c, +r]).sort((a, b) => b[0] - a[0] || b[1] - a[1]);
+  const r = g.map((x) => x[1]), flush = k.every((x) => farbe(x) === farbe(k[0]));
+  let hoch = g.length === 5 && (r[0] - r[4] === 4 ? r[0] : r.join() === '12,3,2,1,0' ? 3 : -1);
+  if (hoch === false) hoch = -1;
+  if (flush && hoch >= 0) return [hoch === 12 ? 9 : 8, hoch];
+  if (g[0][0] === 4) return [7, ...r];
+  if (g[0][0] === 3 && g[1][0] === 2) return [6, ...r];
+  if (flush) return [5, ...r];
+  if (hoch >= 0) return [4, hoch];
+  if (g[0][0] === 3) return [3, ...r];
+  if (g[0][0] === 2) return [g[1][0] === 2 ? 2 : 1, ...r];
+  return [0, ...r];
+}
+export function vergleiche(a, b) {
+  for (let i = 0; i < Math.max(a.length, b.length); i++) if ((a[i] ?? -1) !== (b[i] ?? -1)) return (a[i] ?? -1) - (b[i] ?? -1);
+  return 0;
+}
+/** Beste Fünferhand aus fünf bis sieben Karten: { w, k }. */
+export function besteHand(karten) {
+  let best = null;
+  const n = karten.length;
+  const nimm = (i, h) => {
+    if (h.length === 5) { const w = wert5(h); if (!best || vergleiche(w, best.w) > 0) best = { w, k: h }; return; }
+    if (n - i < 5 - h.length) return;
+    nimm(i + 1, [...h, karten[i]]); nimm(i + 1, h);
+  };
+  nimm(0, []);
+  return best;
+}
+export const holdemAnte = (w) => HOLDEM[Math.min(5, 9 - w[0])][1];
+export const holdemQualifiziert = (w) => w[0] > 1 || (w[0] === 1 && w[1] >= 2);
+
+/* ---------- Sic Bo: drei Würfel, 216 Würfe ---------- */
+export const SICBO = {
+  klein: (s, a, b, c) => s <= 10 && !(a === b && b === c),
+  gross: (s, a, b, c) => s >= 11 && !(a === b && b === c),
+  ungerade: (s) => s % 2 === 1,
+  gerade: (s) => s % 2 === 0,
+  drilling: (s, a, b, c) => a === b && b === c,
+};
+for (let n = 1; n <= 6; n++) {
+  SICBO['t' + n] = (s, a, b, c) => a === n && b === n && c === n;
+  SICBO['p' + n] = (s, ...w) => w.filter((x) => x === n).length >= 2;
+  SICBO['e' + n] = (s, ...w) => w.includes(n);
+  for (let m = n + 1; m <= 6; m++) SICBO[`k${n}${m}`] = (s, ...w) => w.includes(n) && w.includes(m);
+}
+for (let n = 4; n <= 17; n++) SICBO['s' + n] = (s) => s === n;
+/** Treffer unter allen 216 Würfen. */
+export const SICBO_N = Object.fromEntries(Object.entries(SICBO).map(([k, f]) => {
+  let n = 0;
+  for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) for (let c = 1; c <= 6; c++) if (f(a + b + c, a, b, c)) n++;
+  return [k, n];
+}));
+/** Einzelne Zahl: 1, 2 oder 3 Treffer. 75 x 2 + 15 x 3 + 1 x 21 = 216. */
+export const SICBO_EINZEL = [0, 2, 3, 21];
+export function sicboPays(k, w) {
+  if (k[0] === 'e') return [SICBO_EINZEL[w.filter((x) => x === +k[1]).length], 1];
+  return SICBO[k](w[0] + w[1] + w[2], ...w) ? [216, SICBO_N[k]] : [0, 1];
+}
+
+/* ---------- Keno: 20 aus 80 ---------- */
+const ueber = (n, k) => { let r = 1n; for (let i = 0; i < k; i++) r = (r * BigInt(n - i)) / BigInt(i + 1); return r; };
+// Grundform je Anzahl getippter Zahlen und Treffer. Die Auszahlung wird daraus so gestreckt, dass genau der Einsatz zurückkommt.
+const KENO_FORM = [null,
+  [0, 4], [0, 1, 9], [0, 0, 3, 40], [0, 0, 2, 7, 90], [0, 0, 1, 3, 15, 500], [0, 0, 0, 3, 8, 70, 1500],
+  [0, 0, 0, 1, 5, 25, 250, 5000], [0, 0, 0, 0, 4, 14, 90, 1200, 15000], [0, 0, 0, 0, 2, 8, 40, 300, 4000, 25000], [5, 0, 0, 0, 0, 5, 24, 130, 1000, 8000, 50000],
+];
+export const KENO_MAX = 10;
+export const KENO_ALLE = (k) => ueber(80, k);
+/** Zahl der Möglichkeiten, von k Tipps genau h zu treffen (von KENO_ALLE(k)). */
+export const kenoFaelle = (k, h) => ueber(20, h) * ueber(60, k - h);
+const KENO_SUMME = KENO_FORM.map((f, k) => f && f.reduce((a, m, h) => a + BigInt(m) * kenoFaelle(k, h), 0n));
+export const kenoPays = (k, h) => [BigInt(KENO_FORM[k][h]) * KENO_ALLE(k), KENO_SUMME[k]];
+export const kenoMult = (k, h) => { const [a, b] = kenoPays(k, h); return Number((a * 10000n) / b) / 10000; };
+
+/* ---------- Turm: acht Etagen ---------- */
+export const TURM_HOCH = 8;
+/** Felder je Etage und davon Fallen. */
+export const TURM = { leicht: [4, 1], mittel: [3, 1], schwer: [2, 1], irre: [3, 2] };
+export const turmPays = (stufe, n) => { const [f, x] = TURM[stufe]; return [BigInt(f) ** BigInt(n), BigInt(f - x) ** BigInt(n)]; };
+
+/* ---------- Hi-Lo: jede Karte aus einem frischen Deck ---------- */
+export const HILO_MAX = 1_000_000;
+/** Wie viele der 13 Ränge gewinnen? Auszahlung ist 13 / Anzahl. */
+export const hiloChance = (tipp, k) => (tipp === 'hoeher' ? 12 - rang(k) : tipp === 'tiefer' ? rang(k) : 1);
+export const hiloTrifft = (tipp, alt, neu) => { const d = rang(neu) - rang(alt); return tipp === 'hoeher' ? d > 0 : tipp === 'tiefer' ? d < 0 : d === 0; };
+export const hiloPays = (schritte) => schritte.reduce(([a, b], n) => [a * 13n, b * BigInt(n)], [1n, 1n]);

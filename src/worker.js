@@ -160,6 +160,19 @@ export class CasinoServer extends DurableObject {
       await this.setzePw(ich, String(d.neu));
       return this.anmelden(ich, url);
     }
+    if (pfad === 'design') {
+      this.casino.design(ich, d);
+      this.anSpieler(ich.id, this.casino.sicht(ich, Date.now()));
+      return antwort({ ok: true });
+    }
+    if (pfad === 'loeschen') {
+      this.bremse('pw:' + ich.id, 8, 15);
+      if (!gleich(await pwHash(String(d.pw || '').slice(0, 200), ich.salt), ich.hash)) throw new Fehler('Das Passwort stimmt nicht.');
+      if (!this.casino.players.has(ich.id)) throw new Fehler('Dieses Konto gibt es nicht mehr.');
+      this.casino.loescheSelbst(ich);
+      this.raus(ich.id);
+      return antwort({ ok: true }, 200, cookie('', url, 0));
+    }
     if (pfad === 'chef') {
       if (!ich.chef) return antwort({ fehler: 'Das darf nur der Chef.' }, 403);
       const p = this.casino.players.get(String(d.id));
@@ -170,16 +183,25 @@ export class CasinoServer extends DurableObject {
         return antwort({ neu });
       }
       if (d.tun === 'loeschen') {
-        this.sql.exec(`DELETE FROM sitzung WHERE spieler = ?`, p.id);
-        this.trenne(p.id);
         this.casino.entferne(p.id);
-        this.anAlle();
+        this.raus(p.id);
+        return antwort({ ok: true });
+      }
+      if (d.tun === 'chef') {
+        this.casino.chefWechsel(ich, p);
+        for (const x of [ich, p]) this.anSpieler(x.id, this.casino.sicht(x, Date.now()));
         return antwort({ ok: true });
       }
     }
     return antwort({ fehler: 'Nicht gefunden.' }, 404);
   }
 
+  /** Meldet einen gelöschten Spieler überall ab und sagt es allen anderen. */
+  raus(id) {
+    this.sql.exec(`DELETE FROM sitzung WHERE spieler = ?`, id);
+    this.trenne(id);
+    this.anAlle();
+  }
   async setzePw(p, pw) {
     const salt = zufall(16), hash = await pwHash(pw, salt);
     p.salt = salt; p.hash = hash;
@@ -197,7 +219,7 @@ export class CasinoServer extends DurableObject {
   sende(ws, msg) { try { ws.send(JSON.stringify(msg)); } catch { /* Verbindung ist schon zu */ } }
   anSpieler(id, ich) { for (const ws of this.ctx.getWebSockets(id)) this.sende(ws, { ich }); }
   anAlle() { for (const ws of this.ctx.getWebSockets()) this.sende(ws, { feed: this.casino.feed }); }
-  trenne(id) { for (const ws of this.ctx.getWebSockets(id)) { try { ws.close(4001, 'abgemeldet'); } catch { /* egal */ } } }
+  trenne(id) { for (const ws of this.ctx.getWebSockets(id)) { this.sende(ws, { raus: true }); try { ws.close(4001, 'abgemeldet'); } catch { /* egal */ } } }
   webSocketMessage() { /* Der Client sendet nichts, er hört nur zu. */ }
   webSocketClose(ws) { try { ws.close(); } catch { /* schon zu */ } }
 }

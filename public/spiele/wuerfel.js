@@ -3,10 +3,10 @@ import { WUERFEL_MIN, WUERFEL_MAX } from '../odds.js';
 
 export default function (el, ctx) {
   let chance = Math.min(WUERFEL_MAX, Math.max(WUERFEL_MIN, +merke('chance') || 50)), hoch = false;
-  el.append(bau(html`<div class="wuerfel"><div class="buehne filz stahl"><output class="mult">50,00</output><div class="skala"><i class="gut"></i><i class="nadel"></i></div><div class="striche"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div></div>
-    <div class="pult"><div class="wahl" role="radiogroup" aria-label="Richtung"><button role="radio" data-h=""></button><button role="radio" data-h="1"></button></div><div class="regler"><label for="chance">Gewinnchance: <output class="ch"></output></label><input type="range" id="chance" min="${WUERFEL_MIN}" max="${WUERFEL_MAX}"></div></div></div>`));
+  el.append(bau(html`<div class="tisch"><div class="buehne"><output class="mult">50,00</output><div class="skala"><i class="gut"></i><i class="nadel"></i></div><div class="striche"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div></div>
+    <div class="pult"><div class="wahl" role="radiogroup" aria-label="Richtung"><button role="radio" data-h=""></button><button role="radio" data-h="1"></button></div><div class="regler"><label for="chance"><span>Gewinnchance: <output class="ch"></output></span></label><input type="range" id="chance" min="${WUERFEL_MIN}" max="${WUERFEL_MAX}"></div></div></div>`));
   const e = einsatzFeld(ctx), knopf = bau(html`<button class="haupt">Würfeln</button>`), regler = $('#chance', el);
-  $('.pult', el).append(e.el, knopf);
+  $('.pult', el).prepend(e.el); $('.pult', el).append(knopf);
   regler.value = chance;
   function zeige() {
     $('.ch', el).textContent = `${chance} %, zahlt ${komma(100 / chance)}×`;
@@ -23,7 +23,7 @@ export default function (el, ctx) {
     const r = await ctx.zug('wuerfel', { einsatz: e.cent, chance, hoch }, e.cent);
     if (r) {
       const flackern = setInterval(() => { anz.textContent = komma(Math.random() * 100); ton.tick(); }, 60), n = $('.nadel', el);
-      await n.animate([{ left: n.style.left || '50%' }, { left: `${Math.random() * 100}%` }, { left: `${r.wurf / 100}%` }], { duration: dauer(900), easing: 'ease-out' }).finished.catch(() => {});
+      await n.animate([{ left: n.style.left || '50%', transform: 'translateY(0) rotate(0)' }, { left: `${Math.random() * 100}%`, transform: 'translateY(-70px) rotate(420deg)', offset: 0.4 }, { left: `${r.wurf / 100 + (Math.random() - 0.5) * 14}%`, transform: 'translateY(0) rotate(690deg)', offset: 0.7, easing: 'ease-out' }, { transform: 'translateY(-16px) rotate(730deg)', offset: 0.84, easing: 'ease-in' }, { left: `${r.wurf / 100}%`, transform: 'translateY(0) rotate(720deg)' }], { duration: dauer(1250), easing: 'cubic-bezier(.3,.6,.4,1)' }).finished.catch(() => {});
       clearInterval(flackern);
       n.style.left = `${r.wurf / 100}%`; anz.textContent = komma(r.wurf / 100); anz.classList.add(r.ok ? 'ja' : 'nein');
       ctx.fertig(r, komma(r.wurf / 100));

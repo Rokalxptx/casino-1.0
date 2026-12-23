@@ -1,0 +1,283 @@
+// 3D-Modelle, alle aus Grundkörpern gebaut. Benutzt von den Spielen und von werkstatt/ für die Bilder.
+import * as T from './three.js';
+import { KESSEL, ROT, WHEEL } from '../odds.js';
+import { FONT, zeichneKarte, zeichneRuecken } from '../karten.js';
+export { FONT };
+
+const TAU = Math.PI * 2;
+
+/* ---------- Material ---------- */
+export const mat = (color, rough = 0.4, metal = 0, extra = {}) => new T.MeshPhysicalMaterial({ color, roughness: rough, metalness: metal, ...extra });
+export const lack = (color, rough = 0.35, extra = {}) => mat(color, rough, 0, { clearcoat: 1, clearcoatRoughness: 0.08, ...extra });
+export const gold = (r = 0.24) => mat('#e0a94a', r, 1);
+export const chrom = (r = 0.14) => mat('#dfe3ea', r, 1);
+export const stahl = (r = 0.4) => mat('#4a4d55', r, 1);
+export const glas = (color, extra = {}) => mat(color, 0.04, 0, { clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.6, ...extra });
+
+const mesh = (g, m, x = 0, y = 0, z = 0) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; return o; };
+const gruppe = (...k) => { const g = new T.Group(); g.add(...k); return g; };
+const lathe = (pts, m, seg = 96) => mesh(new T.LatheGeometry(pts.map(([x, y]) => new T.Vector2(x, y)), seg), m);
+
+export function leinwand(w, h, zeichne) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  zeichne(c.getContext('2d'), w, h);
+  const t = new T.CanvasTexture(c);
+  t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+
+/** Studio aus Softboxen auf Schwarz: gibt Metall und Lack ihre Reflexe. */
+export function studio(renderer, staerke = 1) {
+  const s = new T.Scene();
+  s.background = new T.Color('#050506');
+  const box = (w, h, x, y, z, i, c = '#ffffff') => {
+    const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(i * staerke), side: T.DoubleSide }));
+    m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m);
+  };
+  box(9, 5, 0, 9, 2, 9); box(2.2, 9, -9, 2, 3, 7, '#eef3ff'); box(2.2, 9, 9, 3, 1, 6, '#fff2e2');
+  box(12, 1.2, 0, 3, -10, 6); box(7, 2, 0, -1, 11, 1.4); box(1, 6, -5, 4, 9, 4);
+  box(24, 11, 0, 4, 15, 1.9); box(5, 1.2, 5, 3, 11, 5, '#eaf0ff');
+  const p = new T.PMREMGenerator(renderer), e = p.fromScene(s, 0.02).texture;
+  p.dispose();
+  return e;
+}
+
+/* ---------- Formen ---------- */
+export function rundbox(w, h, d, r = 0.1, m = lack('#222'), seg = 5) {
+  const s = new T.Shape(), x = w / 2 - r, y = h / 2 - r;
+  s.absarc(x, y, r, 0, Math.PI / 2); s.absarc(-x, y, r, Math.PI / 2, Math.PI); s.absarc(-x, -y, r, Math.PI, 1.5 * Math.PI); s.absarc(x, -y, r, 1.5 * Math.PI, TAU);
+  const b = Math.min(r, d / 2 - 0.001);
+  // Kante als Fase, damit sie Licht fängt; die Form wird um die Fase kleiner angesetzt.
+  const k = new T.Shape(), x2 = w / 2 - b, y2 = h / 2 - b, r2 = Math.max(r - b, 0.001);
+  k.absarc(x2 - r2, y2 - r2, r2, 0, Math.PI / 2); k.absarc(-x2 + r2, y2 - r2, r2, Math.PI / 2, Math.PI); k.absarc(-x2 + r2, -y2 + r2, r2, Math.PI, 1.5 * Math.PI); k.absarc(x2 - r2, -y2 + r2, r2, 1.5 * Math.PI, TAU);
+  const g = new T.ExtrudeGeometry(k, { depth: d - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: seg, curveSegments: 10 });
+  g.translate(0, 0, -(d - 2 * b) / 2);
+  return mesh(g, m);
+}
+/** Extrudiert eine Form aus SVG-ähnlichen Punkten: [x, y] Linie, [cx, cy, x, y] Kurve. */
+export function platte(punkte, tiefe, m, { fase = 0.06, loecher = [] } = {}) {
+  const pfad = (ziel, p) => { ziel.moveTo(p[0][0], p[0][1]); for (const q of p.slice(1)) q.length === 2 ? ziel.lineTo(...q) : ziel.quadraticCurveTo(...q); ziel.closePath(); return ziel; };
+  const s = pfad(new T.Shape(), punkte);
+  for (const l of loecher) s.holes.push(Array.isArray(l[0]) ? pfad(new T.Path(), l) : new T.Path().absellipse(l[0], l[1], l[2], l[3] ?? l[2], 0, TAU));
+  const g = new T.ExtrudeGeometry(s, { depth: tiefe, bevelEnabled: fase > 0, bevelThickness: fase, bevelSize: fase, bevelSegments: 4, curveSegments: 24 });
+  g.translate(0, 0, -tiefe / 2);
+  return mesh(g, m);
+}
+
+/* ---------- Roulette ---------- */
+export function roulette() {
+  const holz = (c) => lack(c, 0.42, { map: maserung(c), color: '#ffffff' });
+  const schale = lathe([[5.55, -0.5], [5.6, 0.75], [5.45, 0.98], [5.1, 1.02], [4.92, 0.92], [4.88, 0.72], [4.72, 0.58], [4.5, 0.6], [4.36, 0.56], [3.62, 0.1], [3.6, -0.5]], holz('#3a1a0e'), 160);
+  const ring = mesh(new T.TorusGeometry(4.95, 0.035, 12, 160), chrom(), 0, 0.98); ring.rotation.x = Math.PI / 2;
+  const ring2 = mesh(new T.TorusGeometry(3.62, 0.03, 12, 160), chrom(), 0, 0.11); ring2.rotation.x = Math.PI / 2;
+  const rauten = Array.from({ length: 8 }, (_, i) => {
+    const d = mesh(new T.OctahedronGeometry(0.16), chrom(0.1)), a = (i / 8) * TAU;
+    d.scale.set(0.45, 0.5, i % 2 ? 1.6 : 1); d.position.set(Math.sin(a) * 4.12, 0.44, Math.cos(a) * 4.12); d.rotation.set(0, a + (i % 2 ? Math.PI / 2 : 0), 0);
+    return d;
+  });
+  const rotor = new T.Group();
+  const band = leinwand(4096, 256, (c, w, h) => {
+    KESSEL.forEach((n, i) => {
+      const x = (i / 37) * w, b = w / 37;
+      c.fillStyle = n === 0 ? '#0b8a4c' : ROT.has(n) ? '#b3111f' : '#0a0a0c'; c.fillRect(x, 0, b + 1, h);
+      c.fillStyle = '#d9b777'; c.fillRect(x - 2.5, 0, 5, h);
+      c.save(); c.translate(x + b / 2, h * 0.5); c.scale(1, 1); c.fillStyle = '#fff'; c.font = `600 104px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, 0, 6); c.restore();
+    });
+  });
+  // Zahlenkranz als Kegelring; Textur läuft einmal herum, Fach i liegt bei Winkel i/37.
+  const kranz = (r1, y1, r2, y2, m) => {
+    const g = new T.BufferGeometry(), p = [], uv = [], ix = [], N = 222;
+    for (let i = 0; i <= N; i++) { const a = Math.PI / 37 - (i / N) * TAU; p.push(Math.sin(a) * r1, y1, Math.cos(a) * r1, Math.sin(a) * r2, y2, Math.cos(a) * r2); uv.push(i / N, 1, i / N, 0); if (i < N) { const k = i * 2; ix.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); } }
+    g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals();
+    m.side = T.DoubleSide;
+    return mesh(g, m);
+  };
+  const farben = leinwand(2048, 8, (c, w, h) => KESSEL.forEach((n, i) => { c.fillStyle = n === 0 ? '#0a7a44' : ROT.has(n) ? '#980f1b' : '#08080a'; c.fillRect((i / 37) * w, 0, w / 37 + 1, h); }));
+  rotor.add(kranz(3.56, 0.1, 2.96, 0.0, lack('#fff', 0.3, { map: band })));
+  rotor.add(kranz(2.96, 0.0, 2.9, -0.26, lack('#fff', 0.4, { map: farben })), kranz(2.9, -0.26, 2.3, -0.24, lack('#fff', 0.45, { map: farben })), kranz(2.3, -0.24, 2.26, 0.06, lack('#fff', 0.4, { map: farben })));
+  for (let i = 0; i < 37; i++) {
+    const a = ((i + 0.5) / 37) * TAU, s = mesh(new T.BoxGeometry(0.03, 0.24, 0.72), chrom(0.2)); s.position.set(Math.sin(a) * 2.62, -0.12, Math.cos(a) * 2.62); s.rotation.y = a; rotor.add(s);
+  }
+  for (const [r, y] of [[2.96, 0.01], [2.26, 0.07]]) { const t = mesh(new T.TorusGeometry(r, 0.028, 10, 160), gold(0.18), 0, y); t.rotation.x = Math.PI / 2; rotor.add(t); }
+  rotor.add(lathe([[2.26, 0.05], [1.9, 0.2], [1.1, 0.42], [0.72, 0.55], [0.7, 0.6]], holz('#4a2312'), 120));
+  rotor.add(lathe([[0.72, 0.55], [0.6, 0.66], [0.3, 0.72], [0.2, 0.95], [0.26, 1.12], [0.17, 1.25], [0.13, 1.5], [0.24, 1.62], [0.24, 1.72], [0.1, 1.86], [0, 1.9]], gold(0.16), 64));
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * TAU, arm = mesh(new T.CylinderGeometry(0.055, 0.075, 1.05, 20), gold(0.16)); arm.rotation.z = Math.PI / 2;
+    const k = mesh(new T.SphereGeometry(0.15, 28, 20), gold(0.12), 0.98), g = gruppe(arm, k); arm.position.x = 0.5; g.position.y = 1.18; g.rotation.y = a; rotor.add(g);
+  }
+  const kugel = mesh(new T.SphereGeometry(0.135, 32, 24), lack('#fbfaf5', 0.12));
+  const g = gruppe(schale, ring, ring2, ...rauten, rotor, kugel);
+  kugel.position.set(0, 0.74, 4.62);
+  return Object.assign(g, { rotor, kugel });
+}
+function maserung(farbe) {
+  const t = leinwand(1024, 256, (c, w, h) => {
+    c.fillStyle = farbe; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 260; i++) { const y = Math.random() * h; c.strokeStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '190,110,60'},${0.03 + Math.random() * 0.09})`; c.lineWidth = 0.5 + Math.random() * 2.4; c.beginPath(); c.moveTo(0, y); for (let x = 0; x <= w; x += 64) c.lineTo(x, y + Math.sin(x / 130 + i) * 5); c.stroke(); }
+  });
+  t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(4, 1);
+  return t;
+}
+
+/* ---------- Glücksrad ---------- */
+const JUWEL = ['#7d0f26', '#0c4a6e', '#0b5c40', '#43207a'];
+export function gluecksrad() {
+  const n = WHEEL.length, s = 2048;
+  const tex = leinwand(s, s, (c) => {
+    c.translate(s / 2, s / 2);
+    WHEEL.forEach((v, i) => {
+      const a0 = ((i - 0.5) / n) * TAU - Math.PI / 2, a1 = a0 + TAU / n, top = v === 100000, zweit = v === 50000, g = c.createRadialGradient(0, 0, 120, 0, 0, 1010);
+      const f = top ? ['#fff1c2', '#d99a2b'] : v === 0 ? ['#26262a', '#050506'] : zweit ? ['#f4f4f6', '#9b9ba6'] : [JUWEL[i % 4], new T.Color(JUWEL[i % 4]).multiplyScalar(2.1).getStyle()];
+      g.addColorStop(0, f[0]); g.addColorStop(1, f[1]); c.fillStyle = g; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 1016, a0, a1); c.fill();
+      c.save(); c.rotate((i / n) * TAU); c.translate(0, -640); c.rotate(Math.PI / 2);
+      c.fillStyle = top || zweit ? '#141008' : '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 ${top ? 178 : 158}px ${FONT}`; c.letterSpacing = '-5px';
+      c.fillText(v ? v.toLocaleString('de-DE') : 'Niete', 0, 6, 560); c.restore();
+      c.save(); c.rotate(((i + 0.5) / n) * TAU); c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(-2, -1016, 4, 840); c.restore();
+    });
+    c.strokeStyle = 'rgba(255,255,255,.2)'; c.lineWidth = 3; for (const r of [960, 300]) { c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke(); }
+  });
+  const scheibe = new T.Group();
+  const flaeche = mesh(new T.CircleGeometry(4.6, 128), lack('#fff', 0.42, { map: tex, clearcoat: 0.35, envMapIntensity: 0.45 }), 0, 0, 0.2);
+  const koerper = mesh(new T.CylinderGeometry(4.62, 4.62, 0.36, 128), lack('#0a0a0c')); koerper.rotation.x = Math.PI / 2;
+  const reif = mesh(new T.TorusGeometry(4.78, 0.24, 28, 160), gold(0.2), 0, 0, 0.1);
+  scheibe.add(koerper, flaeche, reif, mesh(new T.TorusGeometry(4.5, 0.03, 10, 160), chrom(), 0, 0, 0.22));
+  const licht = [];
+  for (let i = 0; i < n; i++) {
+    const a = ((i + 0.5) / n) * TAU, stift = mesh(new T.CylinderGeometry(0.06, 0.06, 0.5, 16), chrom(0.1), Math.sin(a) * 4.72, Math.cos(a) * 4.72, 0.46); stift.rotation.x = Math.PI / 2;
+    const b = mesh(new T.SphereGeometry(0.085, 18, 12), new T.MeshStandardMaterial({ color: '#fff', emissive: '#fff0cf', emissiveIntensity: 1.6 }), Math.sin(a + TAU / n / 2) * 4.78, Math.cos(a + TAU / n / 2) * 4.78, 0.33); b.castShadow = false;
+    licht.push(b); scheibe.add(stift, b);
+  }
+  const nabe = lathe([[1.05, 0], [1.02, 0.12], [0.8, 0.2], [0.78, 0.26], [0.55, 0.42], [0.2, 0.5], [0, 0.51]], gold(0.18), 80); nabe.rotation.x = Math.PI / 2; nabe.position.z = 0.2;
+  const null0 = mesh(new T.TorusGeometry(0.2, 0.055, 16, 48), lack('#0a0a0c'), 0, 0, 0.66); null0.scale.y = 1.45;
+  scheibe.add(nabe, null0);
+  // Zunge: Drehpunkt oben, Spitze zeigt nach unten zwischen die Stifte.
+  const zunge = gruppe(platte([[-0.2, 0.25], [0.2, 0.25], [0.24, -0.1], [0.03, -1.02], [-0.03, -1.02], [-0.24, -0.1]], 0.1, lack('#f6f6f8', 0.2), { fase: 0.03 }), (() => { const m = mesh(new T.CylinderGeometry(0.13, 0.13, 0.26, 28), chrom(), 0, 0.08, 0.04); m.rotation.x = Math.PI / 2; return m; })());
+  zunge.position.set(0, 5.32, 0.5);
+  return Object.assign(gruppe(scheibe, zunge), { scheibe, zunge, licht });
+}
+
+/* ---------- Karten ---------- */
+export function karte3d(k, h = 2.8) {
+  const w = (h * 5) / 7, m = (z) => lack('#fff', 0.42, { clearcoat: 0.5, map: leinwand(500, 700, z) }), rund = () => { const s = new T.Shape(), r = 0.13, x = w / 2 - r, y = h / 2 - r; s.absarc(x, y, r, 0, Math.PI / 2); s.absarc(-x, y, r, Math.PI / 2, Math.PI); s.absarc(-x, -y, r, Math.PI, 1.5 * Math.PI); s.absarc(x, -y, r, 1.5 * Math.PI, TAU); const g = new T.ShapeGeometry(s, 10), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / w + 0.5, p.getY(i) / h + 0.5); return g; };
+  const v = mesh(rund(), m((c) => zeichneKarte(c, k)), 0, 0, 0.012), z = mesh(rund(), m(zeichneRuecken), 0, 0, -0.012); z.rotation.y = Math.PI;
+  return gruppe(v, z);
+}
+
+/* ---------- Chips, Würfel, Münze ---------- */
+export function chip(farbe, wert = '') {
+  const streif = leinwand(1024, 64, (c, w, h) => { c.fillStyle = farbe; c.fillRect(0, 0, w, h); c.fillStyle = '#f7f7f9'; for (let i = 0; i < 8; i++) c.fillRect((i / 8) * w + 20, 0, w / 17, h); });
+  const top = leinwand(512, 512, (c) => {
+    c.translate(256, 256); c.fillStyle = farbe; c.beginPath(); c.arc(0, 0, 256, 0, TAU); c.fill(); c.fillStyle = '#f7f7f9';
+    for (let i = 0; i < 8; i++) { c.save(); c.rotate((i / 8) * TAU + 0.24); c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 256, -0.185, 0.185); c.fill(); c.restore(); }
+    c.fillStyle = farbe; c.beginPath(); c.arc(0, 0, 190, 0, TAU); c.fill(); c.strokeStyle = '#f7f7f9'; c.lineWidth = 5; c.beginPath(); c.arc(0, 0, 172, 0, TAU); c.stroke(); c.setLineDash([12, 12]); c.lineWidth = 4; c.beginPath(); c.arc(0, 0, 150, 0, TAU); c.stroke();
+    c.fillStyle = '#f7f7f9'; c.font = `700 ${wert.length > 3 ? 92 : 122}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.letterSpacing = '-4px'; c.fillText(wert, 0, 8);
+  });
+  const d = lack('#fff', 0.45, { map: top, clearcoat: 0.4 });
+  return mesh(new T.CylinderGeometry(1, 1, 0.24, 80), [lack('#fff', 0.45, { map: streif, clearcoat: 0.4 }), d, d]);
+}
+export function wuerfel(farbe = '#f5f5f2', auge = '#0a0a0c', durchsichtig = false) {
+  const m = durchsichtig ? glas(farbe, { roughness: 0.05, transparent: true, opacity: 0.93 }) : lack(farbe, 0.2), g = gruppe(rundbox(2, 2, 2, 0.3, m, 6)), a = mat(auge, 0.35), s = new T.SphereGeometry(0.2, 24, 14);
+  const o = 0.52, P = { 1: [[0, 0]], 2: [[-o, o], [o, -o]], 3: [[-o, o], [0, 0], [o, -o]], 4: [[-o, o], [o, o], [-o, -o], [o, -o]], 5: [[-o, o], [o, o], [0, 0], [-o, -o], [o, -o]], 6: [[-o, o], [o, o], [-o, 0], [o, 0], [-o, -o], [o, -o]] };
+  // Oben 1, unten 6, vorne 2, hinten 5, rechts 3, links 4
+  const S = [[1, (x, y) => [x, 1, y], 'y'], [6, (x, y) => [x, -1, y], 'y'], [2, (x, y) => [x, y, 1], 'z'], [5, (x, y) => [x, y, -1], 'z'], [3, (x, y) => [1, x, y], 'x'], [4, (x, y) => [-1, x, y], 'x']];
+  for (const [n, ort, achse] of S) for (const [x, y] of P[n]) { const p = mesh(s, a, ...ort(x, y)); p.scale[achse] = 0.16; p.castShadow = false; g.add(p); }
+  return g;
+}
+/** Drehung, bei der die Augenzahl n oben liegt. */
+export const wuerfelLage = (n) => new T.Quaternion().setFromEuler(new T.Euler(...{ 1: [0, 0, 0], 6: [Math.PI, 0, 0], 2: [-Math.PI / 2, 0, 0], 5: [Math.PI / 2, 0, 0], 3: [0, 0, Math.PI / 2], 4: [0, 0, -Math.PI / 2] }[n]));
+export function muenze() {
+  const relief = (zeichne) => { const t = leinwand(1024, 1024, (c) => { c.fillStyle = '#777'; c.fillRect(0, 0, 1024, 1024); c.translate(512, 512); c.strokeStyle = '#fff'; c.lineWidth = 34; c.beginPath(); c.arc(0, 0, 482, 0, TAU); c.stroke(); c.fillStyle = '#ddd'; for (let i = 0; i < 72; i++) { c.save(); c.rotate((i / 72) * TAU); c.beginPath(); c.arc(0, -436, 9, 0, TAU); c.fill(); c.restore(); } c.filter = 'blur(2px)'; zeichne(c); }); t.colorSpace = T.NoColorSpace; return t; };
+  const kopf = relief((c) => { c.fillStyle = '#fff'; c.scale(3.3, 3.3); c.fill(new Path2D('M-62 34L-78-46l38 28L0-72l40 54 38-28-16 80z')); c.fillStyle = '#555'; c.fillRect(-60, 40, 120, 7); c.fillStyle = '#fff'; c.fillRect(-62, 52, 124, 18); for (const [x, y] of [[-78, -56], [0, -82], [78, -56]]) { c.beginPath(); c.arc(x, y, 11, 0, TAU); c.fill(); } c.fillStyle = '#666'; for (const x of [-34, 0, 34]) { c.beginPath(); c.arc(x, 12, 9, 0, TAU); c.fill(); } });
+  const zahl = relief((c) => { c.strokeStyle = '#fff'; c.lineWidth = 92; c.beginPath(); c.ellipse(0, 0, 130, 205, 0, 0, TAU); c.stroke(); c.lineWidth = 9; c.strokeStyle = '#bbb'; c.beginPath(); c.arc(0, 0, 350, 0, TAU); c.stroke(); });
+  const kopie = (b) => { const m = mat('#eba63c', 0.38, 0.72); m.envMapIntensity = 0.8; m.bumpMap = b; m.bumpScale = 9; return m; };
+  const g = new T.CylinderGeometry(2, 2, 0.26, 180, 1), rand = gold(0.28);
+  const p = g.attributes.position; for (let i = 0; i < 362; i++) if (i % 2) { p.setX(i, p.getX(i) * 0.985); p.setZ(i, p.getZ(i) * 0.985); }
+  const a = mesh(new T.CircleGeometry(1.985, 128), kopie(kopf), 0, 0, 0.133), b = mesh(new T.CircleGeometry(1.985, 128), kopie(zahl), 0, 0, -0.133), k = mesh(g, rand);
+  k.rotation.x = Math.PI / 2; b.rotation.set(0, Math.PI, Math.PI); // Rückseite steht aufrecht, wenn die Münze um die X-Achse kippt
+  return gruppe(a, b, k);
+}
+
+/* ---------- Walzensymbole ---------- */
+const blatt = (f = '#2f9e4f') => platte([[0, 0], [0.15, 0.55, 0.75, 0.62], [1.25, 0.6, 1.5, 0.2], [0.8, -0.28, 0, 0]], 0.05, lack(f, 0.3), { fase: 0.05 });
+const stiel = (pts, r = 0.05, f = '#5c7a2c') => mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map((p) => new T.Vector3(...p))), 40, r, 12), lack(f, 0.4));
+export function diamant(farbe = '#2fb4ff') {
+  // Brillantschliff: Tafel, Kronenfacetten, Rundiste, Pavillon. Jede Facette bekommt eine eigene Helligkeit.
+  const ringe = [[0, 0.95, 0], [0.92, 0.95, 0], [1.38, 0.68, 0.5], [1.62, 0.34, 0], [1.62, 0.26, 0.5], [0.86, -0.62, 0], [0, -1.5, 0]], N = 8, p = [], c = [], F = new T.Color(farbe), W = new T.Color('#ffffff');
+  const pkt = ([r, y, v], i) => [Math.sin(((i + v) / N) * TAU) * r, y, Math.cos(((i + v) / N) * TAU) * r];
+  let z = 5; const tri = (...d) => { z = (z * 16807) % 2147483647; const h = z / 2147483647, k = F.clone().lerp(W, h > 0.72 ? 0.75 : h * 0.35).multiplyScalar(0.35 + h * 0.8); for (const q of d) { p.push(...q); c.push(k.r, k.g, k.b); } };
+  for (let k = 0; k < ringe.length - 1; k++) for (let i = 0; i < N; i++) { const A = ringe[k], B = ringe[k + 1], j = B[2] > A[2] ? 0 : 1; if (B[0]) tri(pkt(A, i), pkt(B, i), pkt(B, i + 1)); if (A[0]) tri(pkt(A, i), pkt(B, i + (A[2] > B[2] ? 1 : A[2] < B[2] ? 0 : 1)), pkt(A, i + 1)); if (A[2] > B[2]) tri(pkt(A, i), pkt(B, i), pkt(B, i + 1)); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.computeVertexNormals();
+  return mesh(g, mat('#fff', 0.03, 0.15, { vertexColors: true, flatShading: true, side: T.DoubleSide, clearcoat: 1, envMapIntensity: 1.7, emissive: farbe, emissiveIntensity: 0.1 }));
+}
+export const SYMBOL = {
+  sieben() {
+    const p = [[-1.2, 1.5], [1.25, 1.5], [1.25, 0.95], [0.2, -0.1, 0.25, -1.55], [-0.62, -1.55], [-0.6, -0.15, 0.3, 0.72], [-0.7, 0.72], [-0.72, 0.42], [-1.2, 0.42]];
+    const g = gruppe(platte(p, 0.35, gold(0.2), { fase: 0.2 })), v = platte(p, 0.35, lack('#d3122b', 0.18), { fase: 0.07 }); v.position.z = 0.2; g.add(v); return g;
+  },
+  bar() {
+    const g = new T.Group(), t = leinwand(1024, 384, (c, w, h) => { c.fillStyle = '#0a0a0c'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = `800 280px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.letterSpacing = '10px'; c.fillText('BAR', w / 2, h / 2 + 14); });
+    g.add(rundbox(3.6, 1.6, 0.5, 0.24, chrom(0.12))); const f = rundbox(3.3, 1.3, 0.5, 0.16, lack('#0a0a0c', 0.2)); f.position.z = 0.1; const s = mesh(new T.PlaneGeometry(3.05, 1.14), lack('#fff', 0.25, { map: t }), 0, 0, 0.356); g.add(f, s); return g;
+  },
+  glocke() {
+    const g = gruppe(lathe([[0, 1.35], [0.35, 1.32], [0.62, 1.05], [0.72, 0.5], [0.85, -0.1], [1.15, -0.62], [1.42, -0.88], [1.45, -1.02], [1.3, -1.08], [0, -0.95]].reverse(), gold(0.24)), mesh(new T.SphereGeometry(0.34, 32, 24), gold(0.3), 0, -1.22), mesh(new T.TorusGeometry(0.22, 0.08, 16, 40), gold(0.2), 0, 1.5));
+    const b = mesh(new T.TorusGeometry(1.2, 0.05, 12, 80), lack('#d3122b'), 0, -0.68); b.rotation.x = Math.PI / 2; g.add(b); return g;
+  },
+  pflaume() {
+    const g = new T.SphereGeometry(1.35, 72, 56), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), a = Math.atan2(x, z), k = 1 - 0.09 * Math.exp(-(a * a) * 45); p.setXYZ(i, x * k, p.getY(i) * 1.1, z * k); } g.computeVertexNormals();
+    const b = blatt(); b.position.set(0.05, 1.42, 0); b.rotation.z = 0.2; const q = gruppe(mesh(g, lack('#5a1b8a', 0.32, { sheen: 1, sheenColor: '#b9a0ff', sheenRoughness: 0.4 })), stiel([[0, 1.4, 0], [0.02, 1.7, 0], [-0.12, 1.95, 0]], 0.07, '#6b4a24'), b); q.children[0].rotation.y = -0.5; return q;
+  },
+  zitrone() {
+    const g = lathe([[0, 1.72], [0.12, 1.68], [0.2, 1.5], [0.55, 1.28], [0.95, 0.8], [1.12, 0.1], [1.0, -0.65], [0.62, -1.2], [0.25, -1.42], [0.16, -1.6], [0, -1.66]], lack('#ffd21f', 0.36, { bumpMap: narbe(), bumpScale: 2 })); g.rotation.z = 0.95;
+    const b = blatt(); b.position.set(-1.3, 1.0, 0); b.rotation.z = 0.5; b.scale.setScalar(0.85); return gruppe(g, b);
+  },
+  kirsche() {
+    const m = lack('#c90d25', 0.1), k = (x, y) => { const g = new T.SphereGeometry(0.88, 56, 40), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const r = Math.hypot(p.getX(i), p.getZ(i)); if (p.getY(i) > 0) p.setY(i, p.getY(i) - 0.28 * Math.exp(-r * r * 9)); } g.computeVertexNormals(); return mesh(g, m, x, y, 0); };
+    const b = blatt(); b.position.set(0.35, 1.72, 0); b.rotation.z = -0.25;
+    return gruppe(k(-0.95, -0.75), k(0.85, -0.95), stiel([[-0.95, -0.2, 0], [-0.7, 0.8, 0], [0.35, 1.72, 0]]), stiel([[0.85, -0.4, 0], [0.8, 0.8, 0], [0.35, 1.72, 0]]), b);
+  },
+  zero() {
+    const s = (a, b) => { const p = new T.Shape().absellipse(0, 0, a, b, 0, TAU); return p; }, ring = (a, b, i, d, f, m) => { const q = s(a, b); q.holes.push(new T.Path().absellipse(0, 0, a - i, b - i, 0, TAU)); const g = new T.ExtrudeGeometry(q, { depth: d, bevelEnabled: true, bevelThickness: f, bevelSize: f, bevelSegments: 5, curveSegments: 72 }); g.translate(0, 0, -d / 2); return mesh(g, m); };
+    const a = ring(1.25, 1.6, 0.62, 0.35, 0.16, chrom(0.12)), b = ring(1.22, 1.57, 0.56, 0.35, 0.05, lack('#0fae62', 0.15)); b.position.z = 0.18; return gruppe(a, b);
+  },
+  diamant: () => { const d = diamant(); d.rotation.set(0.32, 0.2, 0); return gruppe(d); },
+};
+const narbe = () => { const t = leinwand(512, 512, (c) => { c.fillStyle = '#888'; c.fillRect(0, 0, 512, 512); for (let i = 0; i < 2600; i++) { c.fillStyle = Math.random() < 0.5 ? '#6e6e6e' : '#a5a5a5'; c.beginPath(); c.arc(Math.random() * 512, Math.random() * 512, 2 + Math.random() * 2.5, 0, TAU); c.fill(); } }); t.colorSpace = T.NoColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(3, 2); return t; };
+
+/* ---------- Weitere Objekte ---------- */
+export function bombe() {
+  const g = gruppe(mesh(new T.SphereGeometry(1.4, 64, 48), lack('#101014', 0.22)), (() => { const m = mesh(new T.CylinderGeometry(0.42, 0.5, 0.45, 40), stahl(0.3), 0, 1.45); return m; })(), stiel([[0, 1.6, 0], [0.1, 2.1, 0], [0.6, 2.35, 0.1], [1, 2.1, 0.2]], 0.09, '#b99a6a'));
+  const f = mesh(new T.IcosahedronGeometry(0.2, 1), new T.MeshBasicMaterial({ color: '#ffd27a' }), 1, 2.1, 0.2), f2 = mesh(new T.IcosahedronGeometry(0.36, 1), new T.MeshBasicMaterial({ color: '#ff7a1f', transparent: true, opacity: 0.5 }), 1, 2.1, 0.2); f.castShadow = f2.castShadow = false; g.add(f, f2); return g;
+}
+export function rakete() {
+  const g = gruppe(lathe([[0, 2.5], [0.25, 2.2], [0.55, 1.6], [0.72, 0.8]], lack('#d3122b', 0.15)), lathe([[0.72, 0.8], [0.78, 0.2], [0.74, -0.8], [0.56, -1.4], [0.5, -1.42], [0, -1.42]], lack('#f4f5f8', 0.18)), lathe([[0.3, -1.4], [0.5, -1.85], [0.44, -1.85], [0.25, -1.4]], stahl(0.25)));
+  const r = mesh(new T.TorusGeometry(0.33, 0.07, 18, 48), chrom(), 0, 0.35, 0.72), f = mesh(new T.CircleGeometry(0.31, 40), glas('#123a5c'), 0, 0.35, 0.74); g.add(r, f);
+  for (let i = 0; i < 3; i++) { const a = platte([[0, 0], [0.75, -0.55, 0.8, -1.45], [0.4, -1.15, 0, -1.1]], 0.05, lack('#d3122b', 0.15), { fase: 0.04 }), q = gruppe(a); a.position.set(0.62, -0.25, 0); q.rotation.y = (i / 3) * TAU; g.add(q); }
+  const b = mesh(new T.TorusGeometry(0.775, 0.03, 10, 80), chrom(), 0, 0.02); b.rotation.x = Math.PI / 2; g.add(b); return g;
+}
+export function kiste(farbe, licht) {
+  const g = new T.Group(), m = lack(farbe, 0.45), s = stahl(0.32), rippe = new T.Color(farbe).multiplyScalar(0.62);
+  const korpus = rundbox(4, 1.9, 2.6, 0.14, m); korpus.position.y = -0.45;
+  const deckel = rundbox(4.12, 0.72, 2.72, 0.16, m); deckel.position.y = 0.92;
+  const spalt = mesh(new T.BoxGeometry(3.9, 0.1, 2.52), new T.MeshBasicMaterial({ color: licht }), 0, 0.53); spalt.castShadow = false;
+  g.add(korpus, deckel, spalt);
+  for (const x of [-1.35, 1.35]) { const a = rundbox(0.42, 2.02, 2.76, 0.06, s); a.position.set(x, -0.44, 0); const b = rundbox(0.42, 0.84, 2.88, 0.06, s); b.position.set(x, 0.93, 0); g.add(a, b); for (const y of [-1.15, -0.65, -0.1, 0.95]) { const n = mesh(new T.CylinderGeometry(0.055, 0.055, 0.06, 16), chrom(), x, y, y > 0 ? 1.46 : 1.4); n.rotation.x = Math.PI / 2; g.add(n); } }
+  for (let i = -2; i <= 2; i++) { const r = rundbox(0.1, 1.2, 0.08, 0.03, lack(rippe, 0.5)); r.position.set(i * 0.33, -0.55, 1.31); g.add(r); }
+  const schloss = rundbox(0.74, 0.86, 0.26, 0.1, chrom(0.2)); schloss.position.set(0, 0.42, 1.44); const l = rundbox(0.44, 0.13, 0.1, 0.04, new T.MeshBasicMaterial({ color: licht })); l.position.set(0, 0.55, 1.57); g.add(schloss, l);
+  for (const x of [-2.1, 2.1]) { const q = mesh(new T.TorusGeometry(0.42, 0.06, 14, 40, Math.PI), s, x, -0.3, 0); q.rotation.set(0, Math.PI / 2, Math.PI); g.add(q); }
+  return g;
+}
+export function hufeisen() {
+  const p = [], A = 1.5, B = 0.92; for (let i = 0; i <= 40; i++) { const a = -0.95 + (i / 40) * (Math.PI + 1.9); p.push([Math.cos(a) * A, Math.sin(a) * A * 1.12]); } for (let i = 40; i >= 0; i--) { const a = -0.95 + (i / 40) * (Math.PI + 1.9); p.push([Math.cos(a) * B, Math.sin(a) * B * 1.15]); }
+  const l = []; for (let i = 0; i < 8; i++) { const a = -0.55 + (i / 7) * (Math.PI + 1.1); l.push([Math.cos(a) * 1.21, Math.sin(a) * 1.36, 0.07, 0.1]); } return platte(p, 0.22, gold(0.22), { fase: 0.09, loecher: l });
+}
+export function zahlenkugel(n, farbe) {
+  return mesh(new T.SphereGeometry(1, 64, 48), lack('#fff', 0.12, { map: leinwand(1024, 512, (c, w, h) => { c.fillStyle = farbe; c.fillRect(0, 0, w, h); for (const x of [w * 0.25, w * 0.75]) { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(x, h / 2, 92, 92, 0, 0, TAU); c.fill(); c.fillStyle = '#0a0a0c'; c.font = `700 112px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.letterSpacing = '-5px'; c.fillText(n, x, h / 2 + 8); } }) }));
+}
+export function bus() {
+  const g = new T.Group(), rot = lack('#c8102e', 0.16), k = rundbox(5.4, 2.75, 1.7, 0.32, rot, 6); k.position.y = 0.35; g.add(k);
+  for (const y of [1.02, -0.12]) { const f = rundbox(y > 0 ? 5.0 : 3.9, 0.66, 1.74, 0.1, glas('#0b1016')); f.position.set(y > 0 ? 0 : -0.45, y, 0); g.add(f); for (let i = 0; i < (y > 0 ? 6 : 4); i++) { const s = rundbox(0.07, 0.7, 1.78, 0.02, rot); s.position.set(-1.9 + i * 0.83, y, 0); g.add(s); } }
+  const st = rundbox(5.44, 0.1, 1.74, 0.03, lack('#f7f7f9')); st.position.y = 0.46; g.add(st); const t = rundbox(0.62, 1.15, 1.75, 0.06, glas('#0b1016')); t.position.set(2.08, -0.35, 0); g.add(t);
+  for (const x of [-1.7, 1.45]) for (const z of [-0.72, 0.72]) { const r = mesh(new T.CylinderGeometry(0.52, 0.52, 0.34, 48), mat('#0c0c0e', 0.7), x, -1.05, z), f = mesh(new T.CylinderGeometry(0.28, 0.28, 0.37, 32), chrom(), x, -1.05, z); r.rotation.x = f.rotation.x = Math.PI / 2; g.add(r, f); }
+  for (const z of [-0.55, 0.55]) { const l = mesh(new T.SphereGeometry(0.13, 24, 16), new T.MeshBasicMaterial({ color: '#fff3d0' }), 2.68, -0.62, z); g.add(l); } return g;
+}

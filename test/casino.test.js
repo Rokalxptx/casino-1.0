@@ -10,7 +10,7 @@ const speicher = () => {
   return { players: () => [...s.values()], save: (p) => s.set(p.id, structuredClone(p)), remove: (id) => s.delete(id), get: (k) => m.get(k), set: (k, v) => m.set(k, structuredClone(v)) };
 };
 const T = Date.parse('2026-12-23T10:00:00Z');
-const neu = () => { const c = new Casino(speicher()); return [c, c.neu('a', 'Robin', {}, T)]; };
+const neu = () => { const c = new Casino(speicher()); return [c, c.neu('a', 'Anna', {}, T)]; };
 
 test('Start mit 10.000 €, erster Spieler ist Chef', () => {
   const [c, p] = neu();

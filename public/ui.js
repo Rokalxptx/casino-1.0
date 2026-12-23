@@ -1,4 +1,5 @@
 // Kleine Helfer für die Oberfläche.
+import { kartenBild } from './karten.js';
 export const $ = (s, el = document) => el.querySelector(s);
 export const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -28,35 +29,33 @@ export function merke(k, v) {
 }
 
 /* ---------- Spielkarten ---------- */
-const RANG = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'B', 'D', 'K', 'A'];
-const FARBE = ['♣', '♦', '♥', '♠'];
+const RANG = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'Bube', 'Dame', 'König', 'Ass'];
 const NAME = ['Kreuz', 'Karo', 'Herz', 'Pik'];
-export function karte(k, { neu = false, i = 0 } = {}) {
-  if (k == null) return html`<div class="karte zu ${neu ? 'neu' : ''}" style="--i:${i}" role="img" aria-label="Verdeckte Karte"></div>`;
-  const f = Math.floor(k / 13), r = RANG[k % 13];
-  return html`<div class="karte ${f === 1 || f === 2 ? 'rot' : ''} ${neu ? 'neu' : ''}" style="--i:${i}" role="img" aria-label="${NAME[f]} ${r}"><b>${r}</b><i>${FARBE[f]}&#xFE0E;</i></div>`;
+export const kartenName = (k) => `${NAME[Math.floor(k / 13)]} ${RANG[k % 13]}`;
+/** neu: fliegt aus dem Schlitten auf den Tisch und dreht sich um. i verzögert, damit Karten nacheinander kommen. */
+export function karte(k, { neu = false, i = 0, dreh = false } = {}) {
+  return html`<div class="karte ${k == null ? 'zu' : ''} ${neu ? 'neu' : ''} ${dreh ? 'dreh' : ''}" style="--i:${i}" role="img" aria-label="${k == null ? 'Verdeckte Karte' : kartenName(k)}"><div><img src="${kartenBild(null)}" alt="" class="hinten">${k == null ? '' : html`<img src="${kartenBild(k)}" alt="" class="vorn">`}</div></div>`;
 }
+export const bild = (n, alt = '', art = '') => html`<img src="bilder/${n}.webp" alt="${alt}" class="${art}" loading="lazy" decoding="async" draggable="false">`;
 
-/* ---------- Rad mit Segmenten (Glücksrad und Roulette) ---------- */
-export function radSvg(felder, { r = 200, innen = 0, schrift = 18, text = 0.86 } = {}) {
-  const n = felder.length, w = (2 * Math.PI) / n;
-  const pt = (a, x) => `${(Math.sin(a) * x).toFixed(2)} ${(-Math.cos(a) * x).toFixed(2)}`;
-  return roh(felder.map((f, i) => {
-    const a = i * w - w / 2, b = a + w;
-    return `<path d="M${pt(a, innen)}L${pt(a, r)}A${r} ${r} 0 0 1 ${pt(b, r)}L${pt(b, innen)}Z" fill="${f.farbe}"/>` +
-      `<text transform="rotate(${(i * 360) / n}) translate(0 ${-r * text}) rotate(${f.quer ? 90 : 0})" fill="${f.tinte || '#f8eed9'}" font-size="${schrift}" text-anchor="middle" dominant-baseline="central">${esc(f.text)}</text>`;
-  }).join(''));
+/* ---------- Bewegung ---------- */
+/** Ruft f(sekunden, dt) in jedem Bild auf, bis f false zurückgibt. Gibt eine Stopp-Funktion zurück. */
+export function lauf(f) {
+  let id, start, vor;
+  const s = (t) => { start ??= t; const dt = Math.min(0.05, (t - (vor ?? t)) / 1000); vor = t; if (f((t - start) / 1000, dt) !== false) id = requestAnimationFrame(s); };
+  id = requestAnimationFrame(s);
+  return () => cancelAnimationFrame(id);
 }
-/** Dreht el auf den Zielwinkel (Grad) mit einigen Umdrehungen und sanftem Auslauf. */
-export async function drehe(el, ziel, umdrehungen, ms) {
-  const von = el._w || 0;
-  let diff = (ziel - von) % 360;
-  if (umdrehungen > 0 && diff < 0) diff += 360;
-  if (umdrehungen < 0 && diff > 0) diff -= 360;
-  const nach = von + diff + umdrehungen * 360;
-  el._w = nach;
-  const a = el.animate([{ transform: `rotate(${von}deg)` }, { transform: `rotate(${nach}deg)` }], { duration: dauer(ms), easing: 'cubic-bezier(.12,.6,.16,1)', fill: 'forwards' });
-  await a.finished.catch(() => {});
+/** Leinwand in voller Schärfe, die mit ihrem Rahmen mitwächst. */
+export function flaeche(cv, beiGroesse) {
+  const c = cv.getContext('2d'), m = { c, b: 0, h: 0 };
+  const o = new ResizeObserver(() => {
+    const r = Math.min(2, devicePixelRatio || 1), b = cv.clientWidth, h = cv.clientHeight;
+    if (!b || !h) return;
+    cv.width = b * r; cv.height = h * r; c.setTransform(r, 0, 0, r, 0, 0); m.b = b; m.h = h; beiGroesse?.();
+  });
+  o.observe(cv); m.ende = () => o.disconnect();
+  return m;
 }
 
 /* ---------- Töne ---------- */

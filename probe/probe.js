@@ -21,6 +21,7 @@ globalThis.ZERO_API = {
   async ruf(pfad, d) {
     if (pfad === 'ich') return { ich: kopie(casino.sicht(ich, Date.now())) };
     if (pfad === 'tafel') return kopie(casino.tafel(Date.now()));
+    if (pfad === 'design') { casino.design(ich, d); return {}; }
     if (pfad === 'spiel') {
       try {
         const { result } = casino.spiele(ich, d.aktion, d.daten, Date.now());
