@@ -83,8 +83,8 @@ export default function (el, ctx) {
   const zeile = (p, betrag, art = '') => html`<li class="${p.id === ctx.ich.id ? 'ich' : ''} ${art}">${avatar(p)}<span><b>${p.name}</b><small>${p.pferd + 1}, ${PFERDE[p.pferd][0]}${p.bereit ? ', bereit' : ''}</small></span><em class="${art === 'sieger' ? 'plus' : art === 'raus' ? 'minus' : ''}">${betrag}</em></li>`;
   function neu() {
     $$('.tischwahl button', el).forEach((b) => { b.setAttribute('aria-checked', (b.dataset.m === 'alle') === alle); b.disabled = laeuft; });
-    const d = ctx.ich.derby, ich = drin(); $('.tischwahl i', el).textContent = d.e.length || ''; leute.hidden = !alle; ahnen.hidden = !alle || !d.letzte.length; if (laeuft) return;
-    ahnen.innerHTML = html`Letzte Sieger ${d.letzte.slice(0, 8).map(nummer)}`; if (sieger < 0) podest.hidden = true;
+    const d = ctx.ich.derby, ich = drin(); $('.tischwahl i', el).textContent = d.e.length || ''; leute.hidden = !alle; if (!alle) ahnen.hidden = true; if (laeuft) return;
+    ahnen.hidden = !alle || !d.letzte.length; ahnen.innerHTML = html`Letzte Sieger ${d.letzte.slice(0, 8).map(nummer)}`; if (sieger < 0) podest.hidden = true;
     if (!alle) { knopf.disabled = false; knopf.textContent = 'Rennen starten'; wegda.hidden = uhr.hidden = true; e.sperre(false); zeige(); return; }
     wetter = d.e; start = d.rest == null ? 0 : performance.now() + d.rest; if (ich) wahl = ich.pferd;
     leute.innerHTML = d.e.length ? d.e.map((p) => zeile(p, geld(p.cent))).join('') : '<li class="leer">Noch keine Wette. Trau dich als Erster.</li>';
