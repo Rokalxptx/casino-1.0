@@ -1,10 +1,9 @@
-import { $, $$, bau, bild, html, dauer, geld, komma, ton, warte } from '../ui.js';
+import { $, $$, bau, bild, chipReihe, html, dauer, geld, komma, ton, warte, zuViel } from '../ui.js';
 import { SICBO, SICBO_N } from '../odds.js';
 import { buehne3d } from '../drei/buehne.js';
 import { wuerfelwurf } from '../drei/wuerfelwurf.js';
 import { kurz } from './roulette.js';
 
-const CHIPS = [10, 100, 500, 1000, 5000, 25000];
 export const PUNKTE = { 1: [[12, 12]], 2: [[7, 7], [17, 17]], 3: [[6, 6], [12, 12], [18, 18]], 4: [[7, 7], [17, 7], [7, 17], [17, 17]], 5: [[6, 6], [18, 6], [12, 12], [6, 18], [18, 18]], 6: [[7, 5.5], [17, 5.5], [7, 12], [17, 12], [7, 18.5], [17, 18.5]] };
 export const auge = (n) => html`<svg viewBox="0 0 24 24" class="auge" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="5"/>${PUNKTE[n].map(([x, y]) => html`<circle cx="${x}" cy="${y}" r="2.5"/>`)}</svg>`;
 const quote = (k) => { const q = 216 / SICBO_N[k]; return (q >= 10 && Number.isInteger(q) ? q : komma(q).replace(/,00$/, '')) + '×'; };
@@ -23,13 +22,13 @@ export default function (el, ctx) {
         ${drei.flatMap((n) => drei.filter((m) => m > n).map((m) => feld(`k${n}${m}`, html`<span class="augen">${auge(n)}${auge(m)}</span>`, 6, `${n} und ${m}`)))}
         ${drei.map((n) => feld('e' + n, auge(n), 4, `Mindestens eine ${n}`))}${feld('drilling', 'Drilling', 6, 'Beliebiger Drilling', 'stark')}
       </div></div>
-    <div class="pult"><div class="chips" role="radiogroup" aria-label="Chip wählen">${CHIPS.map((c) => html`<button role="radio" class="chip c${c}" data-c="${c}">${c >= 1000 ? c / 1000 + 'k' : c}</button>`)}</div>
+    <div class="pult"><div class="chips" role="radiogroup" aria-label="Chip wählen"></div>
       <div class="gewuerfelt"></div>
       <div class="knoepfe"><button class="leise" data-t="zurueck">Zurück</button><button class="leise" data-t="leer">Abräumen</button><button class="leise breit" data-t="nochmal">Letzte Wette</button><button class="haupt" data-t="los">Würfeln</button></div></div></div>`));
   const summe = (w = wetten) => Object.values(w).reduce((x, y) => x + y, 0);
   function zeige() {
     $$('.z', el).forEach((f) => { const c = wetten[f.dataset.k], j = $('.jeton', f); if (!c) j?.remove(); else if (j) j.textContent = kurz(c); else f.append(bau(html`<span class="jeton">${kurz(c)}</span>`)); });
-    $$('.chip', el).forEach((x) => x.setAttribute('aria-checked', +x.dataset.c === chip));
+    chip = chipReihe($('.chips', el), ctx, chip);
     const s = summe(), k = $('[data-t=los]', el);
     k.textContent = s ? `${geld(s)} setzen und würfeln` : 'Würfeln'; k.disabled = !s || laeuft;
     $('[data-t=nochmal]', el).disabled = laeuft || !summe(letzte); $('[data-t=zurueck]', el).disabled = laeuft || !verlauf.length; $('[data-t=leer]', el).disabled = laeuft || !s;
@@ -58,7 +57,7 @@ export default function (el, ctx) {
   el.onclick = (e) => {
     const x = e.target.closest('button');
     if (!x || laeuft) return;
-    const lege = (neu) => { if (summe(neu) > ctx.ich.bal) return ctx.meldung('So viel Geld hast du nicht. Nimm einen kleineren Chip.'); verlauf.push({ ...wetten }); wetten = neu; ton.chip(); };
+    const lege = (neu) => { const nein = zuViel(summe(neu), ctx.ich.bal); if (nein) return ctx.meldung(nein); verlauf.push({ ...wetten }); wetten = neu; ton.chip(); };
     if (x.dataset.c) { chip = +x.dataset.c; ton.chip(); }
     else if (x.dataset.k) lege({ ...wetten, [x.dataset.k]: (wetten[x.dataset.k] || 0) + chip * 100 });
     else if (x.dataset.t === 'leer') { verlauf.push({ ...wetten }); wetten = {}; }

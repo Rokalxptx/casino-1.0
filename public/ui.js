@@ -1,6 +1,7 @@
 // Kleine Helfer für die Oberfläche.
 import { kartenBild } from './karten.js';
 import { ton } from './ton.js';
+import { MAX_BET } from './odds.js';
 export { ton };
 export const $ = (s, el = document) => el.querySelector(s);
 export const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -69,8 +70,8 @@ export function einsatzFeld(ctx) {
     <div class="schnell">
       <button type="button" data-x="0.5" aria-label="Einsatz halbieren">½</button>
       <button type="button" data-x="2" aria-label="Einsatz verdoppeln">2×</button>
-      <button type="button" data-w="100">100</button>
-      <button type="button" data-w="1000">1.000</button>
+      <button type="button" data-w></button>
+      <button type="button" data-w></button>
       <button type="button" data-w="alles" class="alles">All-in</button>
     </div></div>`);
   const inp = $('input', el);
@@ -78,10 +79,15 @@ export function einsatzFeld(ctx) {
     const s = inp.value.trim().replace(/\./g, '').replace(',', '.');
     return /^\d+(\.\d{1,2})?$/.test(s) ? Math.round(parseFloat(s) * 100) : NaN;
   };
+  /** Die Schnellbeträge wachsen mit dem Kontostand. */
+  const stufen = () => {
+    const w = ctx.ich.bal >= 10_000_000_00 ? [1e6, 1e7] : ctx.ich.bal >= 100_000_00 ? [1e4, 1e5] : [100, 1000];
+    $$('.schnell [data-w]', el).forEach((b, i) => { if (i < 2) { b.dataset.w = w[i]; b.textContent = w[i] >= 1e6 ? w[i] / 1e6 + ' Mio' : zahl(w[i]); } else b.textContent = ctx.ich.bal > MAX_BET ? 'Max' : 'All-in'; });
+  };
   const setze = (c) => {
-    c = Math.max(100, Math.min(c, 100_000_000, Math.max(ctx.ich.bal, 100)));
+    c = Math.max(100, Math.min(c, MAX_BET, Math.max(ctx.ich.bal, 100)));
     inp.value = c % 100 ? komma(c / 100) : zahl(c / 100);
-    merke('einsatz', c);
+    merke('einsatz', c); stufen();
   };
   setze(+merke('einsatz') || 10_000);
   inp.onchange = () => { const c = lies(); if (Number.isFinite(c)) setze(c); };
@@ -91,14 +97,30 @@ export function einsatzFeld(ctx) {
     ton.chip();
     if (b.dataset.x) setze(Math.round((lies() || 100) * +b.dataset.x));
     else setze(b.dataset.w === 'alles' ? ctx.ich.bal : +b.dataset.w * 100);
-    if (b.dataset.w === 'alles') ctx.sage?.('allin');
+    if (b.dataset.w === 'alles' && ctx.ich.bal <= MAX_BET) ctx.sage?.('allin');
   };
   return {
     el, setze,
     get cent() { const c = lies(); if (Number.isFinite(c)) merke('einsatz', c); return c; },
-    sperre(x) { $$('input,button', el).forEach((b) => (b.disabled = x)); },
+    sperre(x) { stufen(); $$('input,button', el).forEach((b) => (b.disabled = x)); },
   };
 }
+
+/* ---------- Chips ---------- */
+/** Zeichnet die Chips passend zum Vermögen und gibt den gewählten zurück. */
+export function chipReihe(el, ctx, chip) {
+  const v = ctx.ich.bal + (ctx.ich.imSpiel || 0);
+  const l = v >= 10_000_000_00 ? [1e3, 1e4, 1e5, 1e6, 1e7, 1e8] : v >= 250_000_00 ? [100, 1000, 5000, 25000, 1e5, 5e5] : [10, 100, 500, 1000, 5000, 25000];
+  if (el.dataset.satz !== String(l)) {
+    el.dataset.satz = l;
+    el.innerHTML = l.map((c) => html`<button role="radio" class="chip c${c}" data-c="${c}">${c >= 1e6 ? c / 1e6 + 'M' : c >= 1000 ? c / 1000 + 'k' : c}</button>`).join('');
+  }
+  if (!l.includes(chip)) chip = l[1];
+  $$('.chip', el).forEach((x) => x.setAttribute('aria-checked', +x.dataset.c === chip));
+  return chip;
+}
+/** Warum diese Chips nicht gehen, oder nichts. */
+export const zuViel = (summe, bal) => (summe > bal ? 'So viel Geld hast du nicht. Nimm einen kleineren Chip.' : summe > MAX_BET ? 'Mehr als 100.000.000 € pro Runde nimmt der Tisch nicht an.' : '');
 
 /** Rückfrage im Spiel statt confirm(). */
 export function frage(titel, text, knopf) {

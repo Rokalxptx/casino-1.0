@@ -552,7 +552,7 @@ function quoten() {
   haupt.append(bau(html`<div class="quoten"><h1>Das Haus verdient hier nichts</h1>
     <p class="gross">In echten Casinos bleibt von jedem Euro ein Teil beim Haus. Hier sind die Wahrscheinlichkeiten echt, aber die Quoten so berechnet, dass im Schnitt jeder Euro zurückkommt. Wer verliert, hatte Pech. Oder spielt schlecht Blackjack.</p>
     <dl>${Object.entries(SPIELE).map(([k, s]) => html`<div style="--a:${s.a}"><dt><a href="#${k}">${bild('spiel/' + k)}${s.t}</a></dt><dd>${s.r.slice(-1)[0]}</dd><dd class="vorteil"><span>Hausvorteil</span><b>${s.h}</b></dd></div>`)}</dl>
-    <p>Der Server würfelt mit einem kryptografischen Zufallsgenerator. Bruchteile eines Cents werden fair ausgelost, statt sie abzuschneiden.</p>
+    <p>Der Server würfelt mit einem kryptografischen Zufallsgenerator. Bruchteile eines Cents werden fair ausgelost, statt sie abzuschneiden. Der Höchsteinsatz liegt bei 100 Millionen Euro, der Höchstgewinn einer Runde bei 50 Billionen.</p>
     <p>Alles hier ist Spielgeld. Wenn dich echtes Glücksspiel belastet: Das Bundesinstitut für Öffentliche Gesundheit berät kostenlos und anonym unter <a href="tel:08001372700">0800 1 37 27 00</a>.</p></div>`));
 }
 

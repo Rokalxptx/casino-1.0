@@ -1,11 +1,11 @@
-import { $, $$, bau, bild, html, dauer, geld, komma, ton, warte } from '../ui.js';
+import { $, $$, bau, bild, chipReihe, html, dauer, geld, komma, ton, warte, zuViel } from '../ui.js';
 import { CRAPS, CRAPSPUNKT } from '../odds.js';
 import { buehne3d } from '../drei/buehne.js';
 import { wuerfelwurf } from '../drei/wuerfelwurf.js';
 import { kurz } from './roulette.js';
 import { auge } from './sicbo.js';
 
-const CHIPS = [10, 100, 500, 1000, 5000, 25000], LINIE = ['pass', 'gegen'];
+const LINIE = ['pass', 'gegen'];
 const NAME = { pass: 'Mit dem Würfler', gegen: 'Gegen den Würfler', feld: 'Feld', sieben: 'Sieben', elf: 'Elf', zwei: 'Zwei Einsen', zwoelf: 'Zwei Sechsen', craps: '2, 3 oder 12' };
 for (const n of CRAPSPUNKT) NAME['p' + n] = `${n} vor der 7`;
 for (const n of [4, 6, 8, 10]) NAME['h' + n] = `Pasch ${n / 2} vor der 7`;
@@ -23,7 +23,7 @@ export default function (el, ctx) {
         <h3>Bleibt liegen: Pasch vor der 7</h3>${feld('h4', paar(2), 8)}${feld('h6', paar(3), 7)}${feld('h8', paar(4), 7)}${feld('h10', paar(5), 8)}
         <h3>Nur der nächste Wurf</h3>${feld('feld', '2, 3, 4, 9, 10, 11, 12', 12, 'stark')}${feld('sieben', '7', 6)}${feld('elf', '11', 6)}${feld('craps', '2, 3, 12', 6)}${feld('zwei', paar(1), 15)}${feld('zwoelf', paar(6), 15)}
       </div></div>
-    <div class="pult"><div class="chips" role="radiogroup" aria-label="Chip wählen">${CHIPS.map((c) => html`<button role="radio" class="chip c${c}" data-c="${c}">${c >= 1000 ? c / 1000 + 'k' : c}</button>`)}</div>
+    <div class="pult"><div class="chips" role="radiogroup" aria-label="Chip wählen"></div>
       <p class="info"></p><div class="gewuerfelt"></div>
       <div class="knoepfe"><button class="leise" data-t="zurueck">Zurück</button><button class="leise" data-t="weg">Abräumen</button><button class="haupt" data-t="los">Würfeln</button></div></div></div>`));
   const summe = (w = neu) => Object.values(w).reduce((x, y) => x + y, 0);
@@ -35,7 +35,7 @@ export default function (el, ctx) {
       f.classList.toggle('liegt', !!c.w[k]); f.classList.toggle('an', k === 'p' + c.punkt);
       f.disabled = LINIE.includes(k) && !!c.punkt;
     });
-    $$('.chip', el).forEach((x) => x.setAttribute('aria-checked', +x.dataset.c === chip));
+    chip = chipReihe($('.chips', el), ctx, chip);
     const s = summe(), liegt = summe(c.w), k = $('[data-t=los]', el);
     k.textContent = s ? `${geld(s)} setzen und würfeln` : 'Würfeln'; k.disabled = laeuft || !(s || liegt);
     $('[data-t=zurueck]', el).disabled = laeuft || !verlauf.length;
@@ -73,7 +73,7 @@ export default function (el, ctx) {
     if (!x || laeuft) return;
     if (x.dataset.c) { chip = +x.dataset.c; ton.chip(); }
     else if (x.dataset.k) {
-      if (summe() + chip * 100 > ctx.ich.bal) return ctx.meldung('So viel Geld hast du nicht. Nimm einen kleineren Chip.');
+      const nein = zuViel(summe() + chip * 100, ctx.ich.bal); if (nein) return ctx.meldung(nein);
       verlauf.push({ ...neu }); neu = { ...neu, [x.dataset.k]: (neu[x.dataset.k] || 0) + chip * 100 }; ton.chip();
     } else if (x.dataset.t === 'zurueck') neu = verlauf.pop() || {};
     else if (x.dataset.t === 'weg') {

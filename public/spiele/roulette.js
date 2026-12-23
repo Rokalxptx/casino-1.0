@@ -1,10 +1,9 @@
-import { $, $$, avatar, bau, bild, html, dauer, geld, komma, merke, plus, ton, warte, zahl } from '../ui.js';
+import { $, $$, avatar, bau, bild, chipReihe, html, dauer, geld, komma, merke, plus, ton, warte, zahl, zuViel } from '../ui.js';
 import { KESSEL, ROT, ROULETTE } from '../odds.js';
 import { buehne3d, klemme } from '../drei/buehne.js';
 import { kugelFarbe } from '../design.js';
 
 const AUSSEN = [['tief', '1–18'], ['gerade', 'Gerade'], ['rot', 'Rot'], ['schwarz', 'Schwarz'], ['ungerade', 'Ungerade'], ['hoch', '19–36']];
-const CHIPS = [10, 100, 500, 1000, 5000, 25000];
 export const kurz = (c) => (c >= 1e8 ? komma(c / 1e8).replace(/,00$/, '') + 'M' : c >= 1e5 ? String(+(c / 1e5).toFixed(1)).replace('.', ',') + 'k' : zahl(c / 100));
 const TAU = Math.PI * 2;
 
@@ -54,7 +53,7 @@ export default function (el, ctx) {
     <div class="pult">
       <div class="wahl tischwahl" role="radiogroup" aria-label="Tisch"><button role="radio" data-m="">Allein</button><button role="radio" data-m="alle">Mit allen <i></i></button></div>
       <section class="runde" hidden><ol class="leute"></ol></section>
-      <div class="chips" role="radiogroup" aria-label="Chip wählen">${CHIPS.map((c) => html`<button role="radio" class="chip c${c}" data-c="${c}">${c >= 1000 ? c / 1000 + 'k' : c}</button>`)}</div>
+      <div class="chips" role="radiogroup" aria-label="Chip wählen"></div>
       <p class="info">Chip wählen, Felder antippen, drehen.</p>
       <div class="knoepfe">
         <button class="leise" data-t="zurueck">Zurück</button><button class="leise" data-t="leer">Abräumen</button>
@@ -122,7 +121,7 @@ export default function (el, ctx) {
       const c = wetten[f.dataset.k], j = $('.jeton', f);
       if (!c) j?.remove(); else if (j) j.textContent = kurz(c); else f.append(bau(html`<span class="jeton">${kurz(c)}</span>`));
     });
-    $$('.chip', el).forEach((x) => x.setAttribute('aria-checked', +x.dataset.c === chip));
+    chip = chipReihe($('.chips', el), ctx, chip);
     const s = summe();
     $('.info', el).textContent = alle ? 'Alle setzen auf denselben Tisch, eine Kugel entscheidet für jeden.' : 'Chip wählen, Felder antippen, drehen.';
     if (alle) { const ich = mein(), andere = ctx.ich.tisch.e.length > (ich ? 1 : 0); $('[data-t=dreh]', el).textContent = dreht ? 'Die Kugel rollt' : ich?.bereit && !offen ? 'Warte auf die anderen' : andere ? 'Ich bin bereit' : 'Kugel rollen lassen'; } else $('[data-t=dreh]', el).textContent = s ? `${geld(s)} setzen und drehen` : 'Drehen';
@@ -191,7 +190,7 @@ export default function (el, ctx) {
     if (!x || dreht) return;
     if ('m' in x.dataset) { if (offen) schicke(); alle = x.dataset.m === 'alle'; merke('tisch', x.dataset.m); wetten = {}; verlauf = []; ton.chip(); kugeln(alle ? ctx.ich.tisch.kugeln : ctx.ich.kugel); return zeige(); }
     if (alle && rest() < 500 && !x.dataset.c) return ctx.meldung('Nichts geht mehr.');
-    const lege = (neu) => { if (summe(neu) > ctx.ich.bal + (alle ? mein()?.cent || 0 : 0)) return ctx.meldung('So viel Geld hast du nicht. Nimm einen kleineren Chip.'); verlauf.push({ ...wetten }); wetten = neu; ton.chip(); };
+    const lege = (neu) => { const nein = zuViel(summe(neu), ctx.ich.bal + (alle ? mein()?.cent || 0 : 0)); if (nein) return ctx.meldung(nein); verlauf.push({ ...wetten }); wetten = neu; ton.chip(); };
     if (x.dataset.c) { chip = +x.dataset.c; ton.chip(); }
     else if (x.dataset.k) lege({ ...wetten, [x.dataset.k]: (wetten[x.dataset.k] || 0) + chip * 100 });
     else if (x.dataset.t === 'leer') { verlauf.push({ ...wetten }); wetten = {}; }

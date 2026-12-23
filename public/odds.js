@@ -4,7 +4,9 @@
 /** Alle Beträge im Spiel sind ganze Cent. */
 export const START = 10_000_00;
 export const MIN_BET = 1_00;
-export const MAX_BET = 1_000_000_00;
+export const MAX_BET = 100_000_000_00;
+/** Höchster Gewinn einer Runde und höchster Kontostand. Darüber rechnet JavaScript nicht mehr centgenau. */
+export const MAX_GEWINN = 5e15, MAX_BAL = 9e15;
 
 /** Glücksrad: 16 gleich große Felder, Werte in Euro. */
 export const WHEEL = [1000, 5000, 10000, 2500, 25000, 5000, 0, 15000, 2500, 10000, 50000, 1000, 7500, 20000, 5000, 100000];

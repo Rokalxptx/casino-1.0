@@ -8,15 +8,17 @@ import { randInt, randUnit, anteil, malFaktor } from './rng.js';
 export class Fehler extends Error {}
 const muss = (ok, text) => { if (!ok) throw new Fehler(text); };
 
-export function einsatz(p, cent) {
+/** max gilt nur für Nachsetzer: Beim Mitgehen darf mehr dazukommen als der Grundeinsatz. */
+export function einsatz(p, cent, max = O.MAX_BET) {
   muss(Number.isSafeInteger(cent) && cent >= O.MIN_BET, 'Mindesteinsatz ist 1 €.');
-  muss(cent <= O.MAX_BET, 'Mehr als 1.000.000 € nimmt der Tisch nicht an.');
+  muss(cent <= max, 'Mehr als 100.000.000 € nimmt der Tisch nicht an.');
   muss(cent <= p.bal, 'So viel Geld hast du nicht.');
   p.bal -= cent;
 }
 /** Schließt eine Runde ab: Auszahlung buchen, Statistik führen. */
 export function ende(p, spiel, gesetzt, zurueck) {
-  p.bal += zurueck;
+  zurueck = Math.min(zurueck, O.MAX_GEWINN);
+  p.bal = Math.min(p.bal + zurueck, O.MAX_BAL);
   const s = (p.stats[spiel] ||= { n: 0, ein: 0, aus: 0 });
   s.n++; s.ein += gesetzt; s.aus += zurueck;
   p.best = Math.max(p.best || 0, zurueck - gesetzt);
@@ -33,7 +35,7 @@ function craps(p, d) {
     muss(Object.hasOwn(O.CRAPS, k) && Number.isSafeInteger(c) && c >= O.MIN_BET, 'Ungültiger Einsatz.');
     muss(!punkt || (k !== 'pass' && k !== 'gegen'), 'Auf den Würfler kannst du erst wieder setzen, wenn die Runde vorbei ist.');
     w[k] = (w[k] || 0) + c; summe += c;
-    muss(w[k] <= O.MAX_BET, 'Mehr als 1.000.000 € nimmt das Feld nicht an.');
+    muss(w[k] <= O.MAX_BET, 'Mehr als 100.000.000 € nimmt das Feld nicht an.');
   }
   muss(Object.keys(w).length, 'Setz erst etwas auf den Tisch.');
   if (summe) einsatz(p, summe);
@@ -110,7 +112,7 @@ function plinko(p, d) {
   muss(Object.hasOwn(O.PLINKO, d.risiko), 'Unbekannte Risikostufe.');
   const n = d.anzahl ?? 1;
   muss(Number.isInteger(n) && n >= 1 && n <= O.PLINKO_MAX, `Höchstens ${O.PLINKO_MAX} Bälle auf einmal.`);
-  muss(Number.isSafeInteger(d.einsatz) && d.einsatz >= O.MIN_BET && d.einsatz <= O.MAX_BET, 'Zwischen 1 € und 1.000.000 € pro Ball.');
+  muss(Number.isSafeInteger(d.einsatz) && d.einsatz >= O.MIN_BET && d.einsatz <= O.MAX_BET, 'Zwischen 1 € und 100.000.000 € pro Ball.');
   muss(d.einsatz * n <= p.bal, n > 1 ? 'Für so viele Bälle reicht dein Geld nicht.' : 'So viel Geld hast du nicht.');
   p.bal -= d.einsatz * n;
   const baelle = Array.from({ length: n }, () => {
@@ -451,7 +453,7 @@ function holdemZug(p, d) {
   const H = r.used.slice(0, 2);
   p.holdem = null;
   if (d.zug === 'raus') return { raus: true, H, B: r.used.slice(2, 5), ...ende(p, 'holdem', r.bet, 0) };
-  einsatz(p, r.bet * 2);
+  einsatz(p, r.bet * 2, O.MAX_BET * 2);
   for (let i = 0; i < 4; i++) ziehe(r.used, 1);
   const B = r.used.slice(2, 7), D = r.used.slice(7, 9);
   const ich = O.besteHand([...H, ...B]), er = O.besteHand([...D, ...B]);

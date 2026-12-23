@@ -6,7 +6,7 @@ import { stufe } from '../public/level.js';
 import { festtag, standVon, zaehle } from '../public/aufgaben.js';
 import { ERFOLGE } from '../public/erfolge.js';
 import { STICHEL } from '../public/sprueche.js';
-import { MAX_BET, kistenWert } from '../public/odds.js';
+import { MAX_BAL, MAX_BET, kistenWert } from '../public/odds.js';
 import { randGross, randInt } from './rng.js';
 import { AKTIONEN, Fehler, bjDarf, crashEnde, crashPruefen, einsatz, ende, hiloSicht, imSpiel, rouletteEnde, rouletteSumme } from './spiele.js';
 import { mitternacht, montag, plusTage, tag } from './zeit.js';
@@ -18,7 +18,7 @@ export const TOPF_ZEIT = 25_000;
 /** Roulette für alle: so lange darf gesetzt werden, und so lange dreht danach das Rad. */
 export const TISCH_ZEIT = 20_000, TISCH_DREHT = 10_000;
 /** Name des Verwaltungskontos und das meiste, was auf ein Konto passt (in Cent, noch genau rechenbar). */
-export const ADMIN = 'Admin', MAX_KONTO = 1e14;
+export const ADMIN = 'Admin', MAX_KONTO = MAX_BAL;
 const HAUS = ['Rüdiger', 'Oma Gerda', 'Der Croupier'];
 const GROSS = 5_000_00, GROSS_RAD = 25_000_00;
 
@@ -208,7 +208,7 @@ export class Casino {
     return { e: this.topfTeile().map((p) => ({ id: p.id, name: p.name, bild: p.bild, cent: p.topf.bet })), rest: this.topfEnde && Math.max(0, this.topfEnde - now) };
   }
   topfRein(p, d, now) {
-    if ((p.topf?.bet || 0) + d.einsatz > MAX_BET) throw new Fehler('Mehr als 1.000.000 € pro Spieler passen nicht in den Topf.');
+    if ((p.topf?.bet || 0) + d.einsatz > MAX_BET) throw new Fehler('Mehr als 100.000.000 € pro Spieler passen nicht in den Topf.');
     einsatz(p, d.einsatz);
     p.topf = { bet: (p.topf?.bet || 0) + d.einsatz, t: p.topf?.t || now };
     this.store.save(p);
