@@ -371,6 +371,8 @@ export const CRAPSPUNKT = [4, 5, 6, 8, 9, 10];
 
 /* ---------- Hütchenspiel und Bowling ---------- */
 export const HUETCHEN = [3, 4, 5];
+/** So viele Kisten lassen sich auf einmal öffnen. */
+export const KISTEN_AUFEINMAL = [1, 2, 3, 5];
 /** Greifautomat: Quote je Preis, die Kralle hält in einem von so vielen Versuchen. */
 export const GREIFER = { ente: 2, teddy: 4, robo: 10, krone: 50 };
 /** Murmelrennen: [Quote, trifft der Platz (0 = Erste)]. */

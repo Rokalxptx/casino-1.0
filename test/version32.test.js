@@ -26,3 +26,8 @@ test('Vitrine zeigt anderen nur Zahlen zum Angeben', () => {
   const v = c.vitrine('a'); assert.equal(v.runden, 32); assert.equal(v.oft.s, 'murmel'); assert.ok(v.vorn.length && v.vorn.length <= 4 && v.skins >= v.vorn.length);
   assert.deepEqual(Object.keys(v).sort(), ['erfolge', 'oft', 'runden', 'skins', 'tief', 'top', 'vorn']); assert.equal(c.vitrine('fremd'), null);
 });
+test('Mehrere Kisten auf einmal: Preis, Wert und Skins stimmen', () => {
+  const [c, p] = neu(), { preis, wert } = O.KISTEN.hinterhof;
+  for (const n of O.KISTEN_AUFEINMAL) { p.bal = 1e9; const { result: r } = c.spiele(p, 'kiste', { kiste: 'hinterhof', n }, T); assert.equal(r.gesetzt, preis * n); assert.equal(r.funde.length, n); assert.equal(r.zurueck, r.funde.reduce((a, [i]) => a + (preis / 100) * wert[i], 0)); assert.equal(p.bal, 1e9 - r.gesetzt + r.zurueck); assert.equal(r.ding, Math.max(...r.funde.map(([i]) => i))); }
+  for (const n of [0, 4, 6, -1, 1.5, '2', null]) if (n !== null) assert.throws(() => c.spiele(p, 'kiste', { kiste: 'hinterhof', n }, T));
+});

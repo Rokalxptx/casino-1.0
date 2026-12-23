@@ -6,7 +6,7 @@ export const LOHN = [1_000_00, 2_500_00, 5_000_00];
 const POOL = [
   [
     A('Spiel 20 Runden', 20, '', () => 1), A('Verlier 10 Runden. Das kannst du.', 10, '', (r) => (r.netto < 0 ? 1 : 0)), A('Dreh 15 Mal am Vulkan', 15, 'vulkan', von('vulkan')),
-    A('Öffne 10 Kisten', 10, 'kiste', von('kiste')), A('Rubbel 5 Lose', 5, 'los', von('los')), A('Spiel 10 Runden Blackjack', 10, 'blackjack', von('blackjack')), A('Zieh 15 Mal am Banditen', 15, 'slot', von('slot')),
+    A('Öffne 10 Kisten', 10, 'kiste', von('kiste', (r) => r.anzahl || 1)), A('Rubbel 5 Lose', 5, 'los', von('los')), A('Spiel 10 Runden Blackjack', 10, 'blackjack', von('blackjack')), A('Zieh 15 Mal am Banditen', 15, 'slot', von('slot')),
   ],
   [
     A('Gewinn 12 Runden', 12, '', sieg), A('Spiel 6 verschiedene Spiele', 6, '', null), A('Bring Hühner über 15 Spuren', 15, 'huhn', von('huhn', (r) => r.n || 0)), A('Schieß 8 Tore', 8, 'elfer', von('elfer', (r) => r.n || 0)),

@@ -369,10 +369,11 @@ function los(p, d) {
 const ziehKiste = () => { let z = randInt(10_000), i = 0; while (z >= O.KISTE_CHANCE[i]) z -= O.KISTE_CHANCE[i++]; return i; };
 function kiste(p, d) {
   muss(Object.hasOwn(O.KISTEN, d.kiste), 'Diese Kiste gibt es nicht.');
+  const n = d.n ?? 1; muss(O.KISTEN_AUFEINMAL.includes(n), 'So viele Kisten auf einmal gehen nicht.');
   const { preis, wert } = O.KISTEN[d.kiste];
-  einsatz(p, preis);
-  const i = ziehKiste(), zustand = randInt(10_000) / 10_000;
-  return { kiste: d.kiste, ding: i, zustand, skins: [[d.kiste, i, zustand]], ...ende(p, 'kiste', preis, (preis / 100) * wert[i]) };
+  einsatz(p, preis * n);
+  const funde = Array.from({ length: n }, () => [ziehKiste(), randInt(10_000) / 10_000]), [ding, zustand] = funde.reduce((a, b) => (b[0] > a[0] ? b : a));
+  return { kiste: d.kiste, anzahl: n, funde, ding, zustand, skins: funde.map(([i, z]) => [d.kiste, i, z]), ...ende(p, 'kiste', preis * n, funde.reduce((a, [i]) => a + (preis / 100) * wert[i], 0)) };
 }
 
 /* ---------- Pferderennen ---------- */
