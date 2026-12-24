@@ -9,7 +9,7 @@ Casino mit Spielgeld für mehrere Spieler: echte Wahrscheinlichkeiten, Hausvorte
 - Jeder startet mit 10.000 € und hat ein eigenes Konto mit Passwort.
 - Glücksrad: 3 Drehungen pro Tag für jeden, bis zu 100.000 € pro Dreh, neu um 0 Uhr deutscher Zeit.
 - Zwischenstand jeden Tag um Mitternacht, Wochenrangliste von Montag bis Sonntag.
-- Die meisten Glücksspiele haben den Erwartungswert 0. Plinko, Rubbellose, Nachtangeln und die drei Automaten zahlen im Schnitt bis zu 0,5 % mehr aus, als man setzt. `npm test` rechnet das exakt nach.
+- Die meisten Glücksspiele haben den Erwartungswert 0. Plinko, Rubbellose, Nachtangeln und die drei Automaten zahlen im Schnitt bis zu 0,125 % mehr aus, als man setzt. `npm test` rechnet das exakt nach.
 - Blackjack, Video Poker und Texas Hold’em hängen vom Können ab.
 - Crash startet bei 0,5×. Jede fünfte Rakete kommt nicht bis 1,25×, ab da ist jeder Ausstieg genau fair.
 - Beim Pferderennen für alle setzt jeder auf sein Pferd, dann sehen alle dasselbe Rennen. Die Pferde sind 3D-Formen aus `werkstatt/pferd` (`pferd.c` rendert, `farbe.py` färbt).

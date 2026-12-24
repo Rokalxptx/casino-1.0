@@ -13,12 +13,12 @@ const speicher = () => {
 const T = Date.parse('2026-12-23T10:00:00Z');
 const neu = () => { const c = new Casino(speicher()); return [c, c.neu('a', 'Anna', {}, T)]; };
 
-test('Vulkan: exakt gerechnet kommen 0,48 % mehr zurück, samt Wellen und Freispielen', () => {
+test('Vulkan: exakt gerechnet kommen 0,11 % mehr zurück, samt Wellen und Freispielen', () => {
   const s = O.VULKAN_CHANCE.reduce((a, b) => a + b), p = O.VULKAN_CHANCE.map((x) => x / s), f = p.slice(0, 6).map((x) => x / (1 - p[6]));
   const plan = (i, n) => O.vulkanPlan(i, n) / 10;
   const frei = wert(f, plan, O.VULKAN_FREI, () => 0);
   const ev = wert(p, plan, O.VULKAN_STUFEN, (c) => (c[6] >= O.VULKAN_BONUS ? O.VULKAN_SPINS * frei : 0));
-  assert.ok(Math.abs(ev - 1.0048100) < 2e-6, `${ev}`);
+  assert.ok(Math.abs(ev - 1.0011215) < 2e-6, `${ev}`);
 });
 test('Vulkan: Server rechnet, was er zeigt', () => {
   const [c, p] = neu(); p.bal = 1e10; let frei = 0;
