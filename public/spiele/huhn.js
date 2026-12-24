@@ -36,20 +36,8 @@ export default function (el, ctx) {
     deckel.forEach((d, i) => { d.material.emissiveIntensity = i < k ? 1.1 : i === k ? 0.75 : 0.28; d.material.color.set(i < k ? '#7dffb8' : '#fff'); });
   };
   function welt() {
-    const { T, M, szene } = b, L = 17 * B, box = (w, h, d, m, x, y, z = 0) => { const g = new T.Mesh(new T.BoxGeometry(w, h, d), m); g.position.set(x, y, z); g.receiveShadow = true; szene.add(g); return g; };
-    const asphalt = M.mat('#24262d', 0.92), weiss = new T.MeshStandardMaterial({ color: '#cfd4e2', emissive: '#aab4d0', emissiveIntensity: 0.35, roughness: 0.7 }), gelb = new T.MeshStandardMaterial({ color: '#ffc53a', emissive: '#ff9a1a', emissiveIntensity: 0.6, roughness: 0.6 }), weg_ = M.mat('#4a4d58', 0.9), gras = M.mat('#12522e', 0.95);
-    box(16 * B, 0.3, 46, asphalt, 8.5 * B, -0.15, -6);
-    for (const [x, w] of [[-0.05 * B, 1.1 * B], [17.05 * B, 1.1 * B]]) { box(w, 0.44, 46, weg_, x, -0.06, -6); }
-    box(18, 0.4, 46, gras, -0.6 * B - 9, -0.06, -6); box(18, 0.4, 46, gras, 17.6 * B + 9, -0.06, -6);
-    const strich = new T.InstancedMesh(new T.BoxGeometry(0.1, 0.02, 1.3), weiss, 15 * 15), m4 = new T.Matrix4(); let z_ = 0;
-    for (let i = 1; i < 16; i++) for (let j = 0; j < 15; j++) strich.setMatrixAt(z_++, m4.makeTranslation((i + 0.5) * B, 0.011, 12 - j * 2.9)); szene.add(strich);
-    for (const x of [0.5 * B + 0.12, 16.5 * B - 0.12]) box(0.12, 0.03, 46, gelb, x, 0.01, -6);
-    // Bäume, Laternen, Stall
-    const stamm = M.mat('#5b3a22', 0.9), laub = M.mat('#1f8f4a', 0.85, 0, { flatShading: true }), baum = (x, z, s) => { const g = new T.Group(); g.add(new T.Mesh(new T.CylinderGeometry(0.14, 0.2, 1.1, 8), stamm)); g.children[0].position.y = 0.55; for (const [y, r] of [[1.4, 0.95], [2.1, 0.75], [2.7, 0.5]]) { const k = new T.Mesh(new T.IcosahedronGeometry(r, 0), laub); k.position.y = y; k.rotation.y = y * 3; g.add(k); } g.traverse((o) => { o.castShadow = true; }); g.position.set(x, 0.1, z); g.scale.setScalar(s); szene.add(g); };
-    for (const [x, z, s] of [[-4.4, -4, 1.1], [-6.5, -8.5, 1.4], [-4.8, -13, 1.2], [-7, 1.5, 1], [-9, -3.5, 1.3], [L + 4.6, -4.5, 1.2], [L + 7, -9, 1.5], [L + 6.8, 1.8, 1.1]]) baum(x, z, s);
-    const mast = M.mat('#2b2e38', 0.5, 0.6), birne = new T.MeshStandardMaterial({ color: '#fff', emissive: '#ffe2a8', emissiveIntensity: 2.2 });
-    for (const x of [-1.05 * B, 17.75 * B]) for (const z of [-3.6, -11]) { box(0.12, 3.6, 0.12, mast, x, 1.8, z).castShadow = true; box(0.9, 0.1, 0.16, mast, x + (x < 0 ? 0.4 : -0.4), 3.6, z); box(0.4, 0.06, 0.2, birne, x + (x < 0 ? 0.65 : -0.65), 3.53, z); }
-    const stall = new T.Group(), rot = M.lack('#b3202c', 0.45), dach = M.mat('#2a2c34', 0.8); stall.add(new T.Mesh(new T.BoxGeometry(3, 2, 2.4), rot)); stall.children[0].position.y = 1; for (const s of [-1, 1]) { const d = new T.Mesh(new T.BoxGeometry(2.1, 0.14, 2.9), dach); d.position.set(s * 0.85, 2.42, 0); d.rotation.z = -s * 0.52; stall.add(d); } const tuer = new T.Mesh(new T.PlaneGeometry(1.1, 1.3), new T.MeshStandardMaterial({ color: '#000', emissive: '#ffb43a', emissiveIntensity: 1.1 })); tuer.position.set(0, 0.7, 1.21); stall.add(tuer); stall.traverse((o) => { o.castShadow = true; }); stall.position.set(L + 3.4, 0.14, -1.6); stall.rotation.y = -0.35; szene.add(stall);
+    const { T, M, szene } = b, { mast } = M.strasse(szene, B);
+    szene.environmentIntensity = 0.62; b.licht.intensity = 1.9; b.licht.color.set('#dfe6ff');
     // Gullydeckel mit Quote
     deckel = Array.from({ length: 16 }, (_, i) => {
       const cv = document.createElement('canvas'); cv.width = cv.height = 256; const c = cv.getContext('2d'), tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8;
@@ -60,7 +48,9 @@ export default function (el, ctx) {
     const rw = M.leinwand(512, 96, (c) => { c.fillStyle = '#fff'; c.fillRect(0, 0, 512, 96); c.fillStyle = '#e8172f'; for (let x = -96; x < 512; x += 102) { c.beginPath(); c.moveTo(x, 96); c.lineTo(x + 51, 96); c.lineTo(x + 102, 0); c.lineTo(x + 51, 0); c.fill(); } }), brett = new T.MeshStandardMaterial({ map: rw, emissiveMap: rw, emissive: '#fff', emissiveIntensity: 0.25, roughness: 0.4 });
     zaeune = Array.from({ length: 16 }, (_, i) => { const g = new T.Group(); for (const y of [0.55, 0.95]) { const p = new T.Mesh(new T.BoxGeometry(2, 0.28, 0.1), brett); p.position.y = y; g.add(p); } for (const x of [-0.8, 0.8]) { const p = new T.Mesh(new T.BoxGeometry(0.1, 1.15, 0.12), mast); p.position.set(x, 0.57, -0.06); g.add(p); const l = new T.Mesh(new T.SphereGeometry(0.11, 14, 10), new T.MeshStandardMaterial({ color: '#ff9a1a', emissive: '#ff8a00', emissiveIntensity: 1.8 })); l.position.set(x, 1.22, 0); g.add(l); } g.traverse((o) => { o.castShadow = true; }); g.position.set(xVon(i + 1), 0, ZAUN); g.visible = false; szene.add(g); return g; });
     huhn = b.M.huhn(); huhn.scale.setScalar(0.92); szene.add(huhn);
-    autos = FUHRPARK.map(([art, farbe], i) => { const g = M.auto(art, farbe); g.rotation.y = -Math.PI / 2; g.visible = false; szene.add(g); return { g, spur: 0, z: 99, v: 0, ruhe: i * 0.35, art, lang: g.lang }; });
+    // Die ersten Wagen stehen sofort bereit, der Rest rollt nach und nach aus der Werkstatt, damit die Seite nicht hängt.
+    const wagen = (i) => { const [art, farbe] = FUHRPARK[i], g = M.auto(art, farbe); g.rotation.y = -Math.PI / 2; g.visible = false; szene.add(g); autos.push({ g, spur: 0, z: 99, v: 0, ruhe: i > 2 ? 0.2 : i * 0.35, art, lang: g.lang }); }; for (let i = 0; i < 3; i++) wagen(i);
+    const nach = (i) => { if (weg || i >= FUHRPARK.length) return; wagen(i); setTimeout(nach, 180, i + 1); }; setTimeout(nach, 700, 3);
     szene.add(b.licht.target);
   }
   /* Verkehr auf den Spuren vor dem Huhn. Auf freigegebenen Spuren bremsen die Autos an der Absperrung. */

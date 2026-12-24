@@ -1,6 +1,7 @@
 import { $, $$, avatar, bau, bild, chipReihe, html, dauer, einfach, geld, komma, merke, plus, setzLeiste, ton, warte, zahl, zuViel } from '../ui.js';
 import { KESSEL, MAX_ROULETTE, ROT, ROULETTE } from '../odds.js';
 import { buehne3d, klemme } from '../drei/buehne.js';
+import { kasinotisch } from '../drei/raeume.js';
 import { kugelFarbe } from '../design.js';
 
 const AUSSEN = [['tief', '1–18'], ['gerade', 'Gerade'], ['rot', 'Rot'], ['schwarz', 'Schwarz'], ['ungerade', 'Ungerade'], ['hoch', '19–36']];
@@ -137,7 +138,7 @@ export default function (el, ctx) {
   }
   buehne3d($('.kesselplatz', el), { fov: 27, von: [0, 14.2, 14.6], ziel: [0, -0.1, 0.35], weite: 12.4 }).then((x) => {
     if (!x) return; if (weg) return x.ende();
-    b = x; kessel = b.M.roulette(); { const f = kugelFarbe(Math.floor(Math.random() * 8)), m = kessel.kugel.material; if (f) { m.color.set(f); m.emissive.set(f); m.emissiveIntensity = 0.35; } } b.szene.add(kessel); $('.kesselplatz img', el).hidden = true; kugel(ruhelage, 0); b.zeichne(); leerlauf();
+    b = x; kessel = b.M.roulette(); { const f = kugelFarbe(Math.floor(Math.random() * 8)), m = kessel.kugel.material; if (f) { m.color.set(f); m.emissive.set(f); m.emissiveIntensity = 0.35; } } b.szene.add(kessel); kasinotisch(b); Object.assign(b.licht.shadow.camera, { left: -13, right: 13, top: 8, bottom: -8 }); $('.kesselplatz img', el).hidden = true; kugel(ruhelage, 0); b.zeichne(); leerlauf();
   });
   async function rolle(nr) {
     if (!b) return warte(dauer(1200));

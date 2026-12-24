@@ -4,7 +4,7 @@ import { $, dauer, ruhig, ton, warte } from './ui.js';
 import { buehne3d, klemme } from './drei/buehne.js';
 
 /** n Felder, modell baut das Rad, dauerMs und runden bestimmen den Schwung. */
-export function gluecksrad(el, { n: felder = WHEEL.length, modell = (M) => M.gluecksrad(), weite = 11.6, runden = 6, dauerMs = 7200 } = {}) {
+export function gluecksrad(el, { n: felder = WHEEL.length, modell = (M) => M.gluecksrad(), weite = 11.6, runden = 6, dauerMs = 7200, kulisse } = {}) {
   const TAU = Math.PI * 2, feld = TAU / felder;
   let b = null, rad, weg = false, w = 0.18, alt = 0, zunge = 0, treffer = -1, sichtbar = true;
   const o = { dreht: false, drehe, ende() { weg = true; io.disconnect(); b?.ende(); } };
@@ -27,7 +27,7 @@ export function gluecksrad(el, { n: felder = WHEEL.length, modell = (M) => M.glu
   }
   buehne3d(el, { fov: 24, von: [0, 0.6, 27], ziel: [0, 0.2, 0], weite }).then((x) => {
     if (!x) return; if (weg) return x.ende();
-    b = x; rad = modell(b.M); rad.rotation.y = -0.28; b.szene.add(rad);
+    b = x; rad = modell(b.M); rad.rotation.y = -0.28; b.szene.add(rad); kulisse?.(b);
     b.licht.position.set(7, 11, 9); b.licht.intensity = 1.9;
     const im = $('img', el); if (im) im.hidden = true; stelle(0, 0.05); b.zeichne(); io.observe(el);
   });

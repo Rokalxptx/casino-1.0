@@ -1,3 +1,4 @@
+import { showbuehne } from '../drei/raeume.js';
 import { $, $$, bau, bild, chipReihe, html, dauer, geld, setzLeiste, ton, warte, zuViel } from '../ui.js';
 import { MEGARAD, MEGA_QUOTEN } from '../odds.js';
 import { gluecksrad } from '../rad.js';
@@ -15,7 +16,7 @@ export default function (el, ctx) {
       <div class="megafelder">${MEGA_QUOTEN.map((q, i) => html`<button class="z" data-k="${q}" style="--m:${FARBE[q]}" aria-label="Auf ${q} setzen"><b>${q}×</b><small>${mal[i]} von 53</small></button>`)}</div></div>
     <div class="pult">${setzLeiste('los', 'Drehen')}
       <p class="info">Auf ×2 und ×3 dreht das Rad noch einmal, und deine Quote wird verdoppelt oder verdreifacht.</p></div></div>`));
-  const f = funken($('.buehne', el)), rad = gluecksrad($('.megaplatz', el), { n: MEGARAD.length, modell: (M) => M.megarad(MEGARAD), weite: 12.4, runden: 3, dauerMs: 7800 });
+  const f = funken($('.buehne', el)), rad = gluecksrad($('.megaplatz', el), { n: MEGARAD.length, modell: (M) => M.megarad(MEGARAD), weite: 12.4, runden: 3, dauerMs: 7800, kulisse: showbuehne });
   const summe = (w = wetten) => Object.values(w).reduce((x, y) => x + y, 0), taste = (t) => $(`[data-t=${t}]`, el);
   function zeige() {
     $$('.z', el).forEach((x) => { const c = wetten[x.dataset.k], j = $('.jeton', x); if (!c) j?.remove(); else if (j) j.textContent = kurz(c); else x.append(bau(html`<span class="jeton">${kurz(c)}</span>`)); });

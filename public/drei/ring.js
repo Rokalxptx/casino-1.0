@@ -39,7 +39,7 @@ export async function jackpotrad(platz) {
     male(teile) {
       for (const k of [...schmuck.children]) { schmuck.remove(k); k.geometry.dispose(); k.material.dispose(); }
       grenzen = teile.map((x) => x.von);
-      if (!teile.length) teil(b, stueck(b, 3.46, 4.74, 0, TAU, 0.26), M.lack('#221a12', 0.35), 0, schmuck);
+      if (!teile.length) for (let i = 0; i < 24; i++) { const w = (i / 24) * TAU; teil(b, stueck(b, 3.46, 4.74, w, TAU / 24, i % 2 ? 0.26 : 0.31), M.mat(i % 2 ? '#0e0a08' : '#3a0d14', 0.55, 0.1, { envMapIntensity: 0.22 }), 0, schmuck); teil(b, stueck(b, 3.46, 4.74, w - 0.006, 0.012, 0.36), M.gold(0.3), 0, schmuck); }
       for (const { von, w, farbe } of teile) { const c = new T.Color(farbe); teil(b, stueck(b, 3.46, 4.74, von, w, 0.34), M.mat(new T.Color(farbe).multiplyScalar(0.62), 0.4, 0.2, { emissive: c, emissiveIntensity: 0.14, envMapIntensity: 0.3, clearcoat: 0.2 }), 0, schmuck); if (w > 0.12) teil(b, stueck(b, 3.62, 3.7, von + 0.03, w - (w > 6.2 ? 0 : 0.06), 0.02, 0.01), lampe(T, '#ffffff', 0.9), 0.42, schmuck); }
       if (teile.length > 1) for (const { von } of teile) { const k = teil(b, M.rundbox(0.09, 1.34, 0.3, 0.04, M.chrom()).geometry, M.gold(0.12), 0.34, schmuck); k.position.x = Math.sin(von) * 4.1; k.position.y = Math.cos(von) * 4.1; k.rotation.z = -von; }
       b.zeichne();

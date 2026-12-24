@@ -2,6 +2,7 @@ import { $, $$, bau, bild, html, dauer, einsatzFeld, geld, komma, merke, ruhig, 
 import { KOEDER } from '../odds.js';
 import { FISCHE, FISCHFARBE, FISCHSTUFE, gewicht } from '../fische.js';
 import { aus, buehne3d, klemme } from '../drei/buehne.js';
+import { seeufer } from '../drei/raeume.js';
 
 const NAME = { wurm: 'Wurm', blinker: 'Blinker', dynamit: 'Dynamit' };
 const TEXT = { wurm: 'Ruhig: Zwei von drei Würfen bringen etwas Lebendiges.', blinker: 'Für Größeres: Etwa jeder zweite Wurf fängt, bis zu 40,2×.', dynamit: 'Verboten und laut: Meistens Schrott, aber bis zu 78,2×.' };
@@ -21,7 +22,7 @@ export default function (el, ctx) {
   }
 
   /* ---------- Der See bei Nacht ---------- */
-  let wasser, ruhe, pose, stab, schnur, laterne, licht, tropfen, ringe = [], fang = null, aufgabe = null, nr = 0, sicht = true, biegung = 0, zeit = 0;
+  let wasser, ruhe, pose, stab, schnur, laterne, ufer, kraus, licht, tropfen, ringe = [], fang = null, aufgabe = null, nr = 0, sicht = true, biegung = 0, zeit = 0;
   const welle = (x, z, t) => Math.sin(x * 0.55 + t * 0.9) * 0.05 + Math.sin(z * 0.8 - t * 1.15 + x * 0.25) * 0.045 + Math.sin((x + z) * 1.7 + t * 1.9) * 0.018;
   function welt() {
     const { T, M, szene } = b, zufall = (a, c) => a + Math.random() * (c - a);
@@ -36,15 +37,16 @@ export default function (el, ctx) {
     });
     const hinten = new T.Mesh(new T.PlaneGeometry(64, 32), new T.MeshBasicMaterial({ map: himmel, toneMapped: false })); hinten.position.set(0, 9.4, -27); szene.add(hinten);
     const geo = new T.PlaneGeometry(64, 34, 84, 48); geo.rotateX(-Math.PI / 2); ruhe = geo.attributes.position.array.slice();
-    wasser = new T.Mesh(geo, M.mat('#0b3148', 0.34, 0.1, { envMapIntensity: 0.16 })); wasser.position.z = -10; wasser.receiveShadow = true; szene.add(wasser);
+    // Feine Kräusel als Relief, zwei Lagen wandern gegeneinander über die großen Wellen
+    kraus = M.leinwand(512, 512, (c) => { c.fillStyle = '#808080'; c.fillRect(0, 0, 512, 512); c.filter = 'blur(2.5px)'; for (let i = 0; i < 1500; i++) { const x = Math.random() * 512, y = Math.random() * 512, w = 12 + Math.random() * 46; c.strokeStyle = i % 2 ? 'rgba(255,255,255,.3)' : 'rgba(0,0,0,.3)'; c.lineWidth = 1.5 + Math.random() * 3; for (const [dx, dy] of [[0, 0], [-512, 0], [512, 0], [0, -512], [0, 512]]) { c.beginPath(); c.moveTo(x + dx, y + dy); c.quadraticCurveTo(x + dx + w / 2, y + dy - 5, x + dx + w, y + dy); c.stroke(); } } }); kraus.colorSpace = T.NoColorSpace; kraus.wrapS = kraus.wrapT = T.RepeatWrapping; kraus.repeat.set(15, 8);
+    wasser = new T.Mesh(geo, M.mat('#073048', 0.3, 0.1, { envMapIntensity: 0.14, bumpMap: kraus, bumpScale: 0.55 })); wasser.position.z = -10; wasser.receiveShadow = true; szene.add(wasser);
     const spur = M.leinwand(256, 1024, (c) => { for (let i = 0; i < 900; i++) { const y = Math.random() * 1024, w = 14 + (y / 1024) * 95; c.fillStyle = `rgba(220,232,255,${Math.random() * 0.34})`; c.fillRect(128 + (Math.random() + Math.random() - 1) * w, y, 5 + Math.random() * 28, 1.5 + (y / 1024) * 3); } });
     licht = new T.Mesh(new T.PlaneGeometry(7, 26), new T.MeshBasicMaterial({ map: spur, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); licht.rotation.x = -Math.PI / 2; licht.position.set(-5.6, 0.13, -13); szene.add(licht);
     // Steg mit Laterne, Schilf am Rand
     const holz = ['#5b4028', '#4d3520', '#664a30']; for (let i = 0; i < 7; i++) { const d = M.rundbox(6.6, 0.16, 0.62, 0.05, M.mat(holz[i % 3], 0.85), 2); d.position.set(0.3 + zufall(-0.06, 0.06), 0.34, 3.7 + i * 0.68); d.rotation.y = zufall(-0.012, 0.012); szene.add(d); }
     for (const x of [-2.7, 3.3]) { const q = new T.Mesh(new T.CylinderGeometry(0.17, 0.19, 1.9, 20), M.mat('#3b2817', 0.9)); q.position.set(x, 0.3, 3.55); q.castShadow = true; szene.add(q); }
     laterne = new T.PointLight('#ffb257', 26, 13, 1.7); laterne.position.set(-2.7, 1.62, 3.55); szene.add(laterne);
-    const glas = new T.Mesh(new T.CylinderGeometry(0.16, 0.16, 0.34, 24), new T.MeshBasicMaterial({ color: '#ffd08a' })); glas.position.set(-2.7, 1.5, 3.55); szene.add(glas); for (const y of [1.3, 1.7]) { const q = new T.Mesh(new T.CylinderGeometry(y > 1.5 ? 0.08 : 0.22, 0.22, 0.09, 24), M.stahl(0.5)); q.position.set(-2.7, y, 3.55); szene.add(q); }
-    const schilf = M.mat('#1d4a2c', 0.8), kolben = M.mat('#4a2a14', 0.9); for (let i = 0; i < 46; i++) { const s = i % 2 ? 1 : -1, h = zufall(1.1, 2.6), q = new T.Group(), a = new T.Mesh(new T.CylinderGeometry(0.018, 0.035, h, 6), schilf); a.position.y = h / 2; q.add(a); if (i % 3 === 0) { const k = new T.Mesh(new T.CapsuleGeometry(0.07, 0.26, 6, 10), kolben); k.position.y = h; q.add(k); } q.position.set(s * zufall(4.3, 7.2), -0.1, zufall(-3, 3)); q.rotation.set(zufall(-0.1, 0.1), 0, zufall(-0.13, 0.13)); szene.add(q); }
+    ufer = seeufer(b, welle, () => zeit);
     // Rute, Schnur, Pose
     stab = new T.Mesh(new T.BufferGeometry(), M.lack('#1b1c22', 0.25)); szene.add(stab);
     schnur = new T.Line(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(new Float32Array(25 * 3), 3)), new T.LineBasicMaterial({ color: '#dfe8ff', transparent: true, opacity: 0.65 })); schnur.frustumCulled = false; szene.add(schnur);
@@ -57,7 +59,7 @@ export default function (el, ctx) {
   function biege(k) { if (Math.abs(k - bogen) < 0.004) return; bogen = k; const { T } = b, c = new T.QuadraticBezierCurve3(new T.Vector3(2.7, 0.7, 7), new T.Vector3(1.9, 2.5, 4.2), new T.Vector3(SPITZE[0] - k * 0.25, SPITZE[1] - k * 1.3, SPITZE[2] - k * 0.5)); stab.geometry.dispose(); stab.geometry = new T.TubeGeometry(c, 26, 0.035, 8); const p = stab.geometry.attributes.position, q = new T.Vector3(); for (let u = 0; u <= 26; u++) { c.getPointAt(u / 26, q); const s = 1.7 - (u / 26) * 1.4; for (let j = 0; j <= 8; j++) { const n = u * 9 + j; p.setXYZ(n, q.x + (p.getX(n) - q.x) * s, q.y + (p.getY(n) - q.y) * s, q.z + (p.getZ(n) - q.z) * s); } } }
   function platsch(x, z, n, kraft) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = kraft * (0.25 + Math.random() * 0.75); tropfen.l[tropfen.i++ % 150] = { x, y: 0.1, z, vx: Math.cos(a) * v * 0.45, vy: v * (0.9 + Math.random() * 0.7), vz: Math.sin(a) * v * 0.45, s: 0.5 + Math.random() * 1.1 }; } for (let i = 0; i < Math.min(4, 1 + n / 14); i++) { const q = ringe.reduce((a, c) => (c.t > a.t ? c : a)); q.t = -i * 0.16; q.k = 0.7 + kraft * 0.32; q.position.x = x; q.position.z = z; } }
   function bild_(t, dt) {
-    zeit += dt; const g = wasser.geometry.attributes.position, a = g.array;
+    zeit += dt; ufer(); kraus.offset.set(zeit * 0.012, -zeit * 0.02); const g = wasser.geometry.attributes.position, a = g.array;
     for (let i = 0; i < a.length; i += 3) a[i + 1] = welle(ruhe[i], ruhe[i + 2] - 10, zeit); g.needsUpdate = true; wasser.geometry.computeVertexNormals();
     licht.material.opacity = 0.85 + Math.sin(zeit * 2.3) * 0.15; licht.position.x = -5.6 + Math.sin(zeit * 0.9) * 0.08; laterne.intensity = 25 + Math.sin(zeit * 9) * 1.3 + Math.sin(zeit * 23) * 0.9;
     const m = new b.T.Matrix4(); tropfen.l.forEach((q, i) => { if (q) { q.vy -= 9.5 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; if (q.y < -0.1) tropfen.l[i] = q = null; } if (q) m.makeScale(q.s, q.s * 1.25, q.s).setPosition(q.x, q.y, q.z); else m.makeScale(0, 0, 0); tropfen.setMatrixAt(i, m); }); tropfen.instanceMatrix.needsUpdate = true;
