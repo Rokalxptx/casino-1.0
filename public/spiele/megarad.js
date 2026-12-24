@@ -14,7 +14,7 @@ export default function (el, ctx) {
       <ol class="verlauf mega" aria-label="Letzte Felder"></ol>
       <div class="megafelder">${MEGA_QUOTEN.map((q, i) => html`<button class="z" data-k="${q}" style="--m:${FARBE[q]}" aria-label="Auf ${q} setzen"><b>${q}×</b><small>${mal[i]} von 53</small></button>`)}</div></div>
     <div class="pult">${setzLeiste('los', 'Drehen')}
-      <p class="info">Auf ×2 und ×5 dreht das Rad noch einmal, und deine Quote wird verdoppelt oder verfünffacht.</p></div></div>`));
+      <p class="info">Auf ×2 und ×3 dreht das Rad noch einmal, und deine Quote wird verdoppelt oder verdreifacht.</p></div></div>`));
   const f = funken($('.buehne', el)), rad = gluecksrad($('.megaplatz', el), { n: MEGARAD.length, modell: (M) => M.megarad(MEGARAD), weite: 12.4, runden: 3, dauerMs: 7800 });
   const summe = (w = wetten) => Object.values(w).reduce((x, y) => x + y, 0), taste = (t) => $(`[data-t=${t}]`, el);
   function zeige() {

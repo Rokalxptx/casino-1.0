@@ -97,7 +97,7 @@ export default function (el, ctx) {
     const w = dx - Math.max(3, dx * 0.09), h = 40, x = X(R, i) - w / 2, y = Y(R) + 12 + Math.sin(an * Math.PI) * 11, f = FARBE(m);
     c.save(); c.shadowColor = f; c.shadowBlur = (m >= 11 ? 12 + an * 34 : an * 24) * (c === F.c ? 1 : scharf); const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, f); g.addColorStop(1, `color-mix(in srgb, ${f} 52%, #000)`); c.fillStyle = g; c.beginPath(); c.roundRect(x, y, w, h, Math.min(10, w * 0.24)); c.fill(); c.restore();
     c.fillStyle = 'rgba(255,255,255,.34)'; c.beginPath(); c.roundRect(x + 2, y + 1.5, w - 4, 2, 1); c.fill();
-    c.fillStyle = m >= 10 && m < 100 && m !== 27 && m !== 40 ? '#1a0d00' : '#fff'; c.font = `700 ${Math.min(17, dx * (m >= 1000 ? 0.29 : 0.36))}px Geist`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(m / 10).replace('.', ','), X(R, i), y + h / 2 + 1);
+    c.fillStyle = m >= 10 && m < 100 && m !== 35 && m !== 40 ? '#1a0d00' : '#fff'; c.font = `700 ${Math.min(17, dx * (m >= 1000 ? 0.29 : 0.36))}px Geist`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(m / 10).replace('.', ','), X(R, i), y + h / 2 + 1);
   }
   let bewegt = '';
   function male() {

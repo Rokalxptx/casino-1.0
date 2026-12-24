@@ -4,7 +4,7 @@ import { FISCHE, FISCHFARBE, FISCHSTUFE, gewicht } from '../fische.js';
 import { aus, buehne3d, klemme } from '../drei/buehne.js';
 
 const NAME = { wurm: 'Wurm', blinker: 'Blinker', dynamit: 'Dynamit' };
-const TEXT = { wurm: 'Ruhig: Zwei von drei Würfen bringen etwas Lebendiges.', blinker: 'Für Größeres: Etwa jeder zweite Wurf fängt, bis zu 40×.', dynamit: 'Verboten und laut: Meistens Schrott, aber bis zu 78×.' };
+const TEXT = { wurm: 'Ruhig: Zwei von drei Würfen bringen etwas Lebendiges.', blinker: 'Für Größeres: Etwa jeder zweite Wurf fängt, bis zu 40,8×.', dynamit: 'Verboten und laut: Meistens Schrott, aber bis zu 79×.' };
 const P = [-0.3, 0, -1.6], SPITZE = [1.15, 3.1, 2.1], ZEIG = [0, 2.05, 2.4];
 
 export default function (el, ctx) {
