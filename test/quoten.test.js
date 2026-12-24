@@ -17,9 +17,9 @@ test('Spielautomat: alle 8000 Stellungen zahlen zusammen 8010 Einsätze (+0,125 
   assert.equal(summe, 8010);
 });
 
-test('Plinko: über alle 4096 Wege kommen 0,12 % mehr zurück', () => {
+test('Plinko: über alle 4096 Wege kommen 0,05 % mehr zurück', () => {
   const C = [1, 12, 66, 220, 495, 792, 924, 792, 495, 220, 66, 12, 1];
-  for (const [k, m] of Object.entries(O.PLINKO)) assert.equal(m.reduce((s, x, i) => s + x * C[i], 0), 41008, k);
+  for (const [k, m] of Object.entries(O.PLINKO)) assert.equal(m.reduce((s, x, i) => s + x * C[i], 0), 40980, k);
 });
 
 test('Baccarat: alle drei Wetten haben Erwartungswert 0', () => {

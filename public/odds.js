@@ -46,12 +46,12 @@ export function slotPays(a, b, c) {
   return [a, b, c].filter((s) => s === 5).length === 2 ? SLOT_ZWEI_KIRSCHEN : 0;
 }
 
-/* ---------- Plinko: 12 Reihen, Multiplikatoren in Zehnteln, im Schnitt 0,12 % über dem Einsatz ---------- */
+/* ---------- Plinko: 12 Reihen, Multiplikatoren in Zehnteln, im Schnitt 0,05 % über dem Einsatz ---------- */
 const spiegeln = (h) => [...h, ...h.slice(0, 6).reverse()];
 export const PLINKO = {
-  niedrig: spiegeln([103, 29, 16, 13, 11, 10, 6]),
-  mittel: spiegeln([331, 109, 40, 19, 11, 6, 4]),
-  hoch: spiegeln([1701, 246, 83, 20, 7, 2, 2]),
+  niedrig: spiegeln([113, 27, 16, 13, 11, 10, 6]),
+  mittel: spiegeln([341, 107, 40, 19, 11, 6, 4]),
+  hoch: spiegeln([1711, 244, 83, 20, 7, 2, 2]),
 };
 
 export const PLINKO_MAX = 500;
